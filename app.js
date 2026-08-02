@@ -83,13 +83,12 @@ let renderedExercises = [];       // flat list built each render; handlers index
 let renderedSuggestions = [];     // Phase 4 suggestion banners built each render; handlers index into it
 let renderedMoves = [];           // Move-viewer rows built each render; mv handlers index into it
 // v3.1 day preview: how many sessions ahead the Today view is peeking. TRANSIENT —
-// never persisted, never migrated; reset to 0 on finish. 0 = today (live, editable).
+// never persisted, never migrated; reset to 0 on day rollover. 0 = today (live, editable).
 let previewOffset = 0;
 const PREVIEW_MAX = 13;            // cap: peek up to ~2 weeks ahead
 function inPreview() { return previewOffset > 0; }
 const ui = {
   expanded: new Set(),
-  finishing: false,
   adjustOpen: false,              // v3.4: Gym-tab "Adjust session" panel open/collapsed (transient)
   readinessOpen: false,           // v4.1: Gym-tab "Readiness check-in" panel open/collapsed (transient)
   // v3.9 Coach: ALL transient / in-memory. messages = [{ role:'user'|'assistant', text }]
@@ -198,6 +197,7 @@ function freshState(routine) {
     routine: routine,
     routineHistory: [],           // [{ timestamp, routine }] most-recent first, max 10
     log: [],                      // Phase 2 session log
+    dailyLog: [],                 // v4.8.9 daily-practice history, recorded at the calendar-day rollover
     lastFinished: null,
     dismissed: {},                // Phase 4: { [suggestionKey]: sessionIndexWhenDismissed }
     autoSuperset: true,           // v2.5: group same-location skill/core moves into supersets (default ON)
@@ -1371,6 +1371,7 @@ function normalizeState(obj) {
     rest: obj.rest && typeof obj.rest === 'object' ? obj.rest : { name: null, startedAt: null },
     routineHistory: obj.routineHistory || [],
     log: obj.log || [],
+    dailyLog: Array.isArray(obj.dailyLog) ? obj.dailyLog : [],
     dismissed: obj.dismissed || {},
     // v2.5 Auto Superset — state-level toggle, default ON (NOT part of the routine migration).
     autoSuperset: typeof obj.autoSuperset === 'boolean' ? obj.autoSuperset : true,
@@ -1535,7 +1536,7 @@ const WARMUP_ROLE_ORDER = ['raise', 'care', 'mobilize', 'activate', 'potentiate'
 const COOLDOWN_ROLES = ['flex', 'care', 'downshift'];
 const COOLDOWN_ROLE_ORDER = ['flex', 'care', 'downshift'];
 // v4.5 (Phase 7): daily practice engine. Modules reuse the warm-up module shape; roles are
-// stim → skill → armor, which is also the assembled output order. Daily is UNLOGGED — its loads
+// stim → skill → armor, which is also the assembled output order. Daily history is separate — its loads
 // gate on readiness only (like the cool-down); they never feed recency or region-status decay.
 const DAILY_ROLES = ['stim', 'skill', 'armor'];
 const DAILY_ROLE_ORDER = ['stim', 'skill', 'armor'];
@@ -2683,8 +2684,8 @@ function buildCooldown(st, context) {
 /* --- v4.5 (Phase 7): daily practice engine --------------------------------- *
  * buildDaily is a simpler cousin of buildCooldown — always the 'daily' context, no rotating slot
  * (just 3 modules). Pure & deterministic, reusing the same generic module helpers. The Daily tab
- * is UNLOGGED: loads on daily moves gate on readiness ONLY (like the cool-down) and never feed
- * recency or region-status decay. See REDESIGN §8.
+ * is logged separately at day rollover: loads on daily moves gate on readiness ONLY (like the
+ * cool-down) and never feed gym-session recency or progression. See REDESIGN §8.
  */
 // The active daily-practice length. Unknown/garbage → 'standard'. Reuses WARMUP_MODES. Pure.
 function dailyMode(settings) {
@@ -3446,7 +3447,6 @@ function renderToday(build) {
     }
     html += renderBlock(bl.key, bl.title, inner, renderedExercises.slice(startIdx), headerExtra);
   });
-  if (!preview) html += renderFinish();   // no finishing a future preview
   return html;
 }
 
@@ -3907,19 +3907,6 @@ function renderSuggestions(build) {
       '</div>' +
     '</div>'
   ).join('') + '</div>';
-}
-
-function renderFinish() {
-  if (ui.finishing) {
-    return '<div class="finish-panel">' +
-      '<label for="note">Session note (optional)</label>' +
-      '<textarea id="note" placeholder="e.g. elbow felt off"></textarea>' +
-      '<div class="row">' +
-        '<button class="btn ghost" data-action="cancel-finish">Cancel</button>' +
-        '<button class="btn primary" data-action="confirm-finish">Confirm finish</button>' +
-      '</div></div>';
-  }
-  return '<button class="btn primary big" data-action="finish">Finish session</button>';
 }
 
 /*
@@ -4418,7 +4405,8 @@ function renderSettings() {
       '<label class="btn file">Import backup<input type="file" accept="application/json,.json" data-action="import" hidden></label>' +
       '<button class="btn danger" data-action="clear">Clear all data</button>' +
     '</div>' +
-    '<p class="muted">' + state.log.length + ' logged session' + (state.log.length === 1 ? '' : 's') + '.</p>' +
+    '<p class="muted">' + state.log.length + ' logged gym session' + (state.log.length === 1 ? '' : 's') +
+      ' · ' + (state.dailyLog || []).length + ' logged Daily day' + ((state.dailyLog || []).length === 1 ? '' : 's') + '.</p>' +
     '</section>';
 
   // Routine history (Phase 3 rollback)
@@ -4543,7 +4531,7 @@ const COACH_MOVE_SCHEMA = {
 // No `section`/`goalScores` (those are the pool's shape); daily moves carry `goals` instead.
 const COACH_DAILY_MOVE_SCHEMA = {
   type: 'object',
-  description: 'A daily practice module move (blocks.dailyModules[].moves entry). Done every day, unlogged — keep doses light and sub-maximal.',
+  description: 'A daily practice module move (blocks.dailyModules[].moves entry). Done every day and logged in Daily history — keep doses light and sub-maximal.',
   properties: {
     name: { type: 'string', description: 'unique across the WHOLE routine (pool + every warm-up/daily/cool-down module move) — per-move state is keyed by bare name' },
     why: { type: 'string', description: 'one-line rationale shown on the card' },
@@ -4579,6 +4567,24 @@ const COACH_DAILY_MOVE_SCHEMA = {
     progression: { type: 'object' }
   },
   required: ['name', 'dose', 'goals', 'why']
+};
+
+// v4.8.9: warm-up, cool-down and Daily modules share the same move shape. The generic
+// module tools expose both module structure and the moves inside it while final routine
+// validation remains the source of truth for block-specific roles and valid contexts.
+const COACH_MODULE_SCHEMA = {
+  type: 'object',
+  description: 'A complete warm-up, cool-down or Daily module.',
+  properties: {
+    id: { type: 'string', description: 'unique stable id within this module block' },
+    name: { type: 'string' },
+    role: { type: 'string', description: 'block-specific role (warm-up: raise/care/mobilize/activate/potentiate; cool-down: flex/care/downshift; Daily: stim/skill/armor)' },
+    contexts: { type: 'array', items: { type: 'string', enum: WARMUP_CONTEXTS }, description: 'omit to allow all contexts' },
+    pinnedIn: { type: 'array', items: { type: 'string', enum: WARMUP_CONTEXTS }, description: 'contexts where this module is always included' },
+    pick: { type: 'integer', minimum: 1, description: 'optional rotating move count, no larger than moves.length' },
+    moves: { type: 'array', items: COACH_DAILY_MOVE_SCHEMA, minItems: 1 }
+  },
+  required: ['id', 'name', 'role', 'moves']
 };
 
 // Responses-API tool format: flat { type, name, description, parameters }
@@ -4654,8 +4660,59 @@ const COACH_TOOLS = [
     }, required: ['goalId'] }
   },
   { type: 'function',
+    name: 'add_module',
+    description: 'Add a complete warm-up, cool-down or Daily module, including its moves. Module ids must be unique within the selected block and every move name must be unique across the whole routine.',
+    parameters: { type: 'object', properties: {
+      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      module: COACH_MODULE_SCHEMA
+    }, required: ['block', 'module'] }
+  },
+  { type: 'function',
+    name: 'update_module',
+    description: 'Update module structure (id, name, role, contexts, pinnedIn or pick). To edit its moves, use the module-move tools. Arrays replace wholesale.',
+    parameters: { type: 'object', properties: {
+      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      moduleId: { type: 'string' },
+      patch: { type: 'object', description: 'partial module fields; moves is not accepted' }
+    }, required: ['block', 'moduleId', 'patch'] }
+  },
+  { type: 'function',
+    name: 'delete_module',
+    description: 'Delete a warm-up, cool-down or Daily module. Refused when it is the last module in that block.',
+    parameters: { type: 'object', properties: {
+      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      moduleId: { type: 'string' }
+    }, required: ['block', 'moduleId'] }
+  },
+  { type: 'function',
+    name: 'add_module_move',
+    description: 'Add a move inside any warm-up, cool-down or Daily module. Names are unique across the whole routine.',
+    parameters: { type: 'object', properties: {
+      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      moduleId: { type: 'string' },
+      move: COACH_DAILY_MOVE_SCHEMA
+    }, required: ['block', 'moduleId', 'move'] }
+  },
+  { type: 'function',
+    name: 'update_module_move',
+    description: 'Shallow-merge a patch onto a move matched by exact name inside the selected warm-up, cool-down or Daily block. dose, goals, loads and progression replace wholesale.',
+    parameters: { type: 'object', properties: {
+      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      name: { type: 'string' },
+      patch: { type: 'object', description: 'partial module-move fields to overwrite' }
+    }, required: ['block', 'name', 'patch'] }
+  },
+  { type: 'function',
+    name: 'delete_module_move',
+    description: 'Delete a move matched by exact name inside the selected warm-up, cool-down or Daily block. Refused when it is the module\'s last move.',
+    parameters: { type: 'object', properties: {
+      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      name: { type: 'string' }
+    }, required: ['block', 'name'] }
+  },
+  { type: 'function',
     name: 'add_daily_move',
-    description: 'Add a move to a DAILY practice module. moduleId must be one of: "jumps" (stim, pinned), "handstand" (skill), "shin-armor" (armor, pinned). The daily block is done EVERY day and is never logged, so doses must be light / sub-maximal (maintenance stim/skill/armor, not training volume). Move name must be unique across the whole routine.',
+    description: 'Add a move to a DAILY practice module. moduleId must be one of: "jumps" (stim, pinned), "handstand" (skill), "shin-armor" (armor, pinned). The daily block is done EVERY day and logged in Daily history, so doses must stay light / sub-maximal (maintenance stim/skill/armor, not training volume). Move name must be unique across the whole routine.',
     parameters: { type: 'object', properties: {
       moduleId: { type: 'string', description: 'one of jumps / handstand / shin-armor' },
       move: COACH_DAILY_MOVE_SCHEMA
@@ -4786,6 +4843,24 @@ function applyCoachTool(name, args, trial) {
     return ['warmupModules', 'dailyModules', 'cooldownModules'].some((k) =>
       (b[k] || []).some((mod) => (mod && mod.moves || []).some((x) => x && x.name === n && x !== ignore)));
   };
+  const moduleKey = (block) => ({
+    warmup: 'warmupModules', cooldown: 'cooldownModules', daily: 'dailyModules'
+  })[block] || null;
+  const modulesFor = (block) => {
+    const key = moduleKey(block);
+    return key && trial.routine.blocks && Array.isArray(trial.routine.blocks[key])
+      ? trial.routine.blocks[key] : null;
+  };
+  const findModuleMove = (block, n) => {
+    const mods = modulesFor(block) || [];
+    for (let i = 0; i < mods.length; i++) {
+      const mod = mods[i];
+      const arr = (mod && mod.moves) || [];
+      const idx = arr.findIndex((x) => x && x.name === n);
+      if (idx !== -1) return { mod: mod, mv: arr[idx], idx: idx };
+    }
+    return null;
+  };
 
   switch (name) {
     case 'add_move': {
@@ -4884,6 +4959,79 @@ function applyCoachTool(name, args, trial) {
       const res = deleteGoal(trial.routine, ident);
       if (!res.ok) return err('delete_goal: ' + res.error);
       return ok('Delete ' + res.kind + ' goal: ' + res.name + ' (id ' + res.id + ')');
+    }
+    case 'add_module': {
+      const mods = modulesFor(args.block);
+      const mod = args.module;
+      if (!mods) return err('add_module: block must be warmup, cooldown or daily');
+      if (!mod || typeof mod !== 'object' || !mod.id) return err('add_module: module with an id is required');
+      if (mods.some((x) => x && x.id === mod.id)) return err('add_module: module id "' + mod.id + '" already exists in ' + args.block);
+      if (!Array.isArray(mod.moves) || !mod.moves.length) return err('add_module: module.moves must contain at least one move');
+      const duplicate = mod.moves.find((mv) => !mv || !mv.name || nameTakenInRoutine(mv.name) ||
+        mod.moves.filter((other) => other && mv && other.name === mv.name).length > 1);
+      if (duplicate) return err('add_module: every move needs a whole-routine-unique name' +
+        (duplicate.name ? ' (conflict: "' + duplicate.name + '")' : ''));
+      mods.push(deepClone(mod));
+      return ok('Add ' + args.block + ' module: ' + mod.name + ' (' + mod.id + ')');
+    }
+    case 'update_module': {
+      const mods = modulesFor(args.block);
+      if (!mods) return err('update_module: block must be warmup, cooldown or daily');
+      if (!args.patch || typeof args.patch !== 'object') return err('update_module: "patch" object is required');
+      if ('moves' in args.patch) return err('update_module: edit moves with add/update/delete_module_move');
+      const mod = mods.find((x) => x && x.id === args.moduleId);
+      if (!mod) return err('update_module: no ' + args.block + ' module "' + args.moduleId + '"');
+      if (args.patch.id && args.patch.id !== mod.id && mods.some((x) => x && x.id === args.patch.id)) {
+        return err('update_module: module id "' + args.patch.id + '" already exists');
+      }
+      Object.assign(mod, deepClone(args.patch));
+      return ok('Update ' + args.block + ' module: ' + args.moduleId + ' (' + Object.keys(args.patch).join(', ') + ')');
+    }
+    case 'delete_module': {
+      const mods = modulesFor(args.block);
+      if (!mods) return err('delete_module: block must be warmup, cooldown or daily');
+      const at = mods.findIndex((x) => x && x.id === args.moduleId);
+      if (at === -1) return err('delete_module: no ' + args.block + ' module "' + args.moduleId + '"');
+      if (mods.length <= 1) return err('delete_module: each block must keep at least one module');
+      const removed = mods.splice(at, 1)[0];
+      (removed.moves || []).forEach((mv) => {
+        if (mv && mv.name && trial.deletedMoves.indexOf(mv.name) === -1) trial.deletedMoves.push(mv.name);
+      });
+      return ok('Delete ' + args.block + ' module: ' + args.moduleId);
+    }
+    case 'add_module_move': {
+      const mods = modulesFor(args.block);
+      const mv = args.move;
+      if (!mods) return err('add_module_move: block must be warmup, cooldown or daily');
+      const mod = mods.find((x) => x && x.id === args.moduleId);
+      if (!mod) return err('add_module_move: no ' + args.block + ' module "' + args.moduleId + '"');
+      if (!mv || typeof mv !== 'object' || !mv.name) return err('add_module_move: move with a name is required');
+      if (nameTakenInRoutine(mv.name)) return err('add_module_move: a move named "' + mv.name + '" already exists in the routine');
+      mod.moves = mod.moves || [];
+      mod.moves.push(deepClone(mv));
+      return ok('Add ' + args.block + ' move: ' + mv.name + ' (module ' + mod.id + ')');
+    }
+    case 'update_module_move': {
+      if (!modulesFor(args.block)) return err('update_module_move: block must be warmup, cooldown or daily');
+      if (!args.patch || typeof args.patch !== 'object') return err('update_module_move: "patch" object is required');
+      const hit = findModuleMove(args.block, args.name);
+      if (!hit) return err('update_module_move: no ' + args.block + ' move named "' + args.name + '"');
+      if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
+        return err('update_module_move: a move named "' + args.patch.name + '" already exists in the routine');
+      }
+      Object.assign(hit.mv, deepClone(args.patch));
+      return ok('Update ' + args.block + ' move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
+    }
+    case 'delete_module_move': {
+      if (!modulesFor(args.block)) return err('delete_module_move: block must be warmup, cooldown or daily');
+      const hit = findModuleMove(args.block, args.name);
+      if (!hit) return err('delete_module_move: no ' + args.block + ' move named "' + args.name + '"');
+      const arr = hit.mod.moves || [];
+      if (arr.length <= 1) return err('delete_module_move: module "' + hit.mod.id + '" must keep at least one move');
+      arr.splice(hit.idx, 1);
+      if (Number.isInteger(hit.mod.pick) && hit.mod.pick > arr.length) hit.mod.pick = arr.length;
+      if (trial.deletedMoves.indexOf(args.name) === -1) trial.deletedMoves.push(args.name);
+      return ok('Delete ' + args.block + ' move: ' + args.name);
     }
     case 'add_daily_move': {
       const m = args.move;
@@ -5086,6 +5234,30 @@ function coachSessionContext() {
   return lines.join('\n');
 }
 
+// Recent completed workout context for the Coach. Gym and Daily history remain separate in
+// persisted state (so Daily-only days do not affect generator recency), then merge by timestamp
+// here for one chronological view. Keep it compact enough to leave room for the full routine.
+function coachWorkoutHistoryContext() {
+  const gym = (state.log || []).map((entry) => ({ kind: 'Gym', entry: entry }));
+  const daily = (state.dailyLog || []).map((entry) => ({ kind: 'Daily', entry: entry }));
+  const recent = gym.concat(daily).sort((a, b) =>
+    String(b.entry.date || '').localeCompare(String(a.entry.date || ''))).slice(0, 16);
+  if (!recent.length) return '(no completed workout history yet)';
+  return recent.map((item) => {
+    const entry = item.entry || {};
+    const exercises = entry.exercises || [];
+    const done = exercises.filter((ex) => ex && ex.done);
+    const date = entry.calendarDay || (item.kind === 'Daily' && entry.day
+      ? entry.day : String(entry.date || '').slice(0, 10));
+    const label = item.kind === 'Gym'
+      ? 'Gym session #' + entry.session + ' (Day ' + entry.day + ')'
+      : 'Daily practice (' + (entry.mode || 'standard') + ')';
+    const names = done.map((ex) => ex.name).join(', ') || 'nothing completed';
+    return date + ' - ' + label + ': ' + done.length + '/' + exercises.length + ' done - ' + names +
+      (entry.note ? ' - note: ' + entry.note : '');
+  }).join('\n');
+}
+
 function coachSystemPrompt() {
   return [
     'You are the in-app training coach for "Tumble Trainer", a gymnastics-and-strength workout PWA.',
@@ -5100,10 +5272,11 @@ function coachSystemPrompt() {
     '- When the athlete is only asking a question, just answer. Do not force an edit.',
     '',
     'SCOPE OF TOOLS:',
-    '- Tools edit blocks.moves (the generator pool), routine.tags, routine.goals, tag priorities and goal',
-    '  weights, AND the DAILY practice modules (add_daily_move / update_daily_move / delete_daily_move).',
-    '  The WARM-UP and the COOL-DOWN remain completely off-limits — you CANNOT and MUST NOT touch them in any',
-    '  way (the athlete explicitly declined Coach access to those two blocks). Only the daily block is editable.',
+    '- Tools edit blocks.moves (the generator pool), routine.tags, routine.goals, tag priorities, goal',
+    '  weights, and every warm-up / cool-down / Daily module and move.',
+    '- Use add_module / update_module / delete_module for module structure. Use add_module_move /',
+    '  update_module_move / delete_module_move for moves inside any of those three blocks. The older',
+    '  add_daily_move / update_daily_move / delete_daily_move tools remain valid shortcuts for Daily moves.',
     '- A valid move needs: name, section (one of ' + SECTIONS.join(', ') + '), why, dose',
     '  { sets 1-6 integer, amount > 0, unit one of ' + UNITS.join(', ') + ' }, and goalScores',
     '  (map of training-goal id -> integer 0-10; omit goals scoring 0). Optional: care[] (care-goal ids),',
@@ -5116,12 +5289,13 @@ function coachSystemPrompt() {
     '  (add_goal / add_tag / add_family) if you need a new one.',
     '- Move names are unique. update_move/delete_move/set_move_disabled match by EXACT name.',
     '',
-    'DAILY PRACTICE (editable):',
-    '- The Daily tab is assembled by the planner from blocks.dailyModules — three fixed modules:',
+    'WARM-UP / COOL-DOWN / DAILY MODULES (editable):',
+    '- Warm-up, cool-down and Daily are assembled from their blocks.*Modules arrays. Their module',
+    '  structure (ids, names, roles, contexts, pinning, pick counts) and contained moves are editable.',
+    '- The default Daily modules are:',
     '  "jumps" (stim, pinned), "handstand" (skill), "shin-armor" (armor, pinned). Pinned modules appear',
-    '  EVERY day; the non-pinned handstand module only shows in standard/long daily mode. Module structure',
-    '  (ids, roles, pinning) is FIXED — only the moves inside are editable.',
-    '- The daily block is done EVERY day and is NEVER logged, so doses must stay light and sub-maximal:',
+    '  EVERY day; the non-pinned handstand module only shows in standard/long daily mode.',
+    '- The daily block is done EVERY day and is logged at the calendar-day rollover. Doses must stay light and sub-maximal:',
     '  this is stim / skill / armor maintenance, not training volume. Do not prescribe heavy or high-rep work.',
     '- A daily move needs: name (unique across the WHOLE routine — pool plus every warm-up/daily/cool-down',
     '  module move, because per-move state is name-keyed), dose { sets 1-6, amount > 0, unit }, why, and a',
@@ -5173,11 +5347,13 @@ function coachSystemPrompt() {
     'changes FUTURE generated output. Both routes still stage for the athlete\'s Apply:',
     coachSessionContext(),
     '',
+    'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first):',
+    coachWorkoutHistoryContext(),
+    '',
     'ATHLETE PROFILE:',
     (state.settings.coachProfile || '(none provided)'),
     '',
-    'CURRENT ROUTINE (JSON — warm-up / cool-down modules are context-only and NOT editable; the daily modules',
-    'ARE editable via add_daily_move / update_daily_move / delete_daily_move):',
+    'CURRENT ROUTINE (JSON — all warm-up / cool-down / Daily modules and their moves are editable):',
     JSON.stringify(state.routine)
   ].join('\n');
 }
@@ -5475,9 +5651,6 @@ function onClick(e) {
     case 'set-done': setDone(ex, el.dataset.block, +el.dataset.set); break;
     case 'round-done': roundDone(ex, +el.dataset.round); break;
     case 'reset': resetOverride(progEx); break;
-    case 'finish': ui.finishing = true; render(); break;
-    case 'cancel-finish': ui.finishing = false; render(); break;
-    case 'confirm-finish': doFinish(); break;
     case 'tab': setView(el.dataset.view); break;
     // v3.1 day preview (transient — never persisted).
     case 'prev-day': setPreviewOffset(previewOffset - 1); break;
@@ -5779,9 +5952,9 @@ function cycleDailyMode() {
  * is meant to describe TODAY. If the app is left open (or a PWA is reopened) after
  * midnight, that stale state should not carry into the new calendar day. rolloverNewDay()
  * runs at the top of render(): it compares state.dayStamp (the local day the state
- * belongs to) against today. On a genuine day change it either auto-finishes an
- * in-progress gym session (if any main gym move was checked off) or just resets the
- * per-day fields, then re-stamps. It never runs in the pure engine (Date-free) sections.
+ * belongs to) against today. On a genuine day change it records Daily work, auto-finishes
+ * an in-progress gym session, resets the per-day fields, then re-stamps. It never runs in
+ * the pure engine (Date-free) sections.
  */
 // Zero-pad a small integer to two digits ("7" -> "07"). Mutation-side helper.
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -5790,6 +5963,34 @@ function localDayKey() {
   const d = new Date();
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
+
+// Record the prior day's Daily-practice module when at least one of its moves was done.
+// This stays separate from the gym session log so a Daily-only day does not advance the
+// A/B session index or distort generator recency/progression heuristics that consume state.log.
+function logDailyPractice() {
+  const exercises = buildDaily(state).map((ex) => {
+    const eff = effectiveDose(ex);
+    const dose = { sets: eff.sets, amount: eff.amount, unit: eff.unit };
+    if (eff.weight != null) dose.weight = eff.weight;
+    return {
+      name: ex.name,
+      goals: (ex.goals || []).slice(),
+      dose: dose,
+      done: !!state.checks[ex.name]
+    };
+  });
+  if (!exercises.some((ex) => ex.done)) return null;
+  const entry = {
+    date: new Date().toISOString(),
+    day: state.dayStamp || localDayKey(),
+    mode: dailyMode(state.settings),
+    exercises: exercises
+  };
+  state.dailyLog = Array.isArray(state.dailyLog) ? state.dailyLog : [];
+  state.dailyLog.push(entry);
+  return entry;
+}
+
 // Handle a calendar-day boundary. Returns true iff it reset/auto-finished for a new day.
 function rolloverNewDay() {
   const today = localDayKey();
@@ -5799,12 +6000,15 @@ function rolloverNewDay() {
     saveState();
     return false;
   }
-  // A new day has started. If any MAIN gym move (not a warm-up/cool-down move, which are
-  // shared with the Daily tab) was checked off, the session was under way — log it as-is.
+  // A new day has started. Any checked or partially completed MAIN gym move (not a warm-up/
+  // cool-down move, which are shared with the Daily tab) means the session was under way.
+  // Daily practice has its own history and never advances the gym's A/B index. Log it first
+  // because finishSession clears all per-day checks.
+  logDailyPractice();
   const built = buildSession(state);
   const startedGym = (built.blocks || []).some((bl) =>
     bl && bl.key !== 'warmup' && bl.key !== 'cooldown' &&
-    (bl.exercises || []).some((ex) => ex && state.checks[ex.name]));
+    (bl.exercises || []).some((ex) => ex && (state.checks[ex.name] || (state.setsDone[ex.name] || 0) > 0)));
   if (startedGym) {
     finishSession('Auto-completed (new day)');           // logs, advances A/B, resets per-day state + stamps dayStamp
   } else {
@@ -5821,12 +6025,14 @@ function rolloverNewDay() {
   return true;
 }
 
-// Finish: log the session (Phase 2), advance index, clear checks.
+// Finish: log the session (Phase 2), advance index, clear checks. v4.8.9: called only
+// by calendar-day rollover; the manual Finish-session UI has been removed.
 function finishSession(note) {
   const built = buildSession(state);
   const entry = {
     session: state.session,
     date: new Date().toISOString(),
+    calendarDay: state.dayStamp || localDayKey(),
     day: built.day,
     settings: Object.assign({}, state.settings),
     exercises: []
@@ -5885,15 +6091,6 @@ function finishSession(note) {
   saveState();
 }
 
-function doFinish() {
-  const ta = document.getElementById('note');
-  const note = ta ? ta.value.trim() : '';
-  finishSession(note);
-  ui.finishing = false;
-  ui.expanded.clear();
-  render();
-}
-
 /* --- 8. Import / export / clear / history --------------------------------- */
 
 function exportState() {
@@ -5924,7 +6121,6 @@ function importFile(file) {
     if (!confirm('Importing will overwrite ALL current data. Continue?')) return;
     state = normalizeState(parsed);
     ui.expanded.clear();
-    ui.finishing = false;
     saveState();
     render();
   };
@@ -5938,7 +6134,6 @@ async function clearData() {
   if (!SEED_ROUTINE) SEED_ROUTINE = await loadSeed();
   state = freshState(deepClone(SEED_ROUTINE));
   ui.expanded.clear();
-  ui.finishing = false;
   saveState();
   render();
 }
@@ -6277,10 +6472,11 @@ if (typeof module !== 'undefined' && module.exports) {
     // v3.9 Coach (pure-ish — applyCoachTool mutates the trial it's given); v4.8.5 adds deleteGoal
     applyCoachTool, coachTrialBase, coachMarkdown, COACH_TOOLS, deleteGoal,
     // v4.8.6 Coach context builders (pure, read global state)
-    coachSystemPrompt, coachSessionContext, coachSettingsContext,
+    coachSystemPrompt, coachSessionContext, coachSettingsContext, coachWorkoutHistoryContext,
     // v4.8.8 today-only session tweaks: pure engine helpers + repair + the stage step + finishSession
     // (Node-safe — no document). coachReviewSession/tweak-clear touch document via setView, so unexported.
-    applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks, coachStagePending, finishSession,
+    applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks, coachStagePending,
+    logDailyPractice, rolloverNewDay, finishSession,
     _ui: ui,
     _set: (s) => { state = s; },
     _setSeed: (s) => { SEED_ROUTINE = s; }

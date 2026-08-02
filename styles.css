@@ -381,21 +381,10 @@ html, body {
 .btn.ghost { background: none; }
 .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, var(--line)); }
 .btn.small { font-size: 13px; padding: 8px 12px; min-height: 36px; }
-.btn.big { width: 100%; font-size: 16px; padding: 16px; margin-top: 6px; }
 .btn.file { display: inline-flex; align-items: center; justify-content: center; }
 .row { display: flex; gap: 10px; margin-top: 10px; }
 .row.wrap { flex-wrap: wrap; }
 .row .btn { flex: 1 1 auto; }
-
-/* --- Finish panel --- */
-.finish-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 14px;
-  margin-top: 8px;
-}
-.finish-panel label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 6px; }
 
 textarea {
   width: 100%;
@@ -408,8 +397,6 @@ textarea {
   font-size: 14px;
   resize: vertical;
 }
-.finish-panel textarea { min-height: 70px; }
-
 /* --- Settings --- */
 .settings .panel {
   background: var(--surface);

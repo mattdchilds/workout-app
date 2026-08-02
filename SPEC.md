@@ -1863,3 +1863,41 @@ parts omitted) when tweaks are in effect.
 `finishSession` (all Node-safe — no `document`) added to `module.exports` for the smoke test.
 `coachReviewSession` and the `tweak-clear` handler touch `document` via `setView` and stay unexported
 (mirroring `coachExplainMove`).
+
+## v4.8.9 — Coach module access, workout history, automatic day finish
+
+A feature patch on v4.8.8 with no routine data-schema change (routine remains **version 21**) and no
+seed migration. The service-worker cache is `tumble-trainer-v4.8.9`.
+
+### Coach editing scope
+
+The Coach may now edit the structure and contents of all three module blocks:
+`warmupModules`, `cooldownModules`, and `dailyModules`. Six generic staged tools were added:
+`add_module`, `update_module`, `delete_module`, `add_module_move`, `update_module_move`, and
+`delete_module_move`. They use the same trial → validate → stage → athlete Apply flow as every other
+Coach edit. Module ids are unique within a block; move names remain unique across the whole routine;
+the last module in a block and last move in a module cannot be deleted. The three older Daily-move
+tools remain available as shortcuts. The system prompt now documents editable module roles,
+contexts, pinning, pick counts, and moves instead of declaring warm-up/cool-down off-limits.
+
+### Workout history, including Daily
+
+`state.dailyLog` stores Daily-practice history separately from `state.log`. At a calendar-day
+rollover, `logDailyPractice()` records the generated Daily-module moves and their effective doses
+when at least one Daily move was completed. Keeping Daily history separate ensures Daily-only days
+do not advance the Gym A/B session index or alter gym generator recency/progression heuristics.
+Backups carry the new array automatically; `normalizeState` repairs older saves to `[]`.
+
+`coachWorkoutHistoryContext()` merges the newest Gym and Daily entries by timestamp and gives the
+Coach a compact 16-entry history with dates, completion counts, completed move names, Gym day/session,
+Daily length mode, and any Gym note. Settings now reports Gym and Daily history counts separately.
+New Gym entries also carry `calendarDay`, preserving the workout's local date even though rollover
+writes the entry just after midnight; older entries fall back to their ISO timestamp date.
+
+### Automatic completion at the day boundary
+
+The Gym tab no longer renders a **Finish session** button or its note/confirmation flow. A Gym
+session finishes only in `rolloverNewDay()` when the local calendar date changes. Any checked or
+partially completed main Gym move counts as a started session; rollover logs it, advances A/B, and
+clears per-day state. Daily practice is logged first because Gym completion clears the shared checks.
+Days with Daily work but no Gym work record Daily history without advancing the Gym session.
