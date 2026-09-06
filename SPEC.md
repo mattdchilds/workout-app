@@ -1901,3 +1901,68 @@ session finishes only in `rolloverNewDay()` when the local calendar date changes
 partially completed main Gym move counts as a started session; rollover logs it, advances A/B, and
 clears per-day state. Daily practice is logged first because Gym completion clears the shared checks.
 Days with Daily work but no Gym work record Daily history without advancing the Gym session.
+
+## v4.9 — Gym-only preference + move enjoyment
+
+Two generator-tuning features. The routine data-schema version goes to **22** for a prose-only
+re-stamp (`migrateRoutineV22`); no move/tag/goal data changes. The service-worker cache is
+`tumble-trainer-v4.9.0`.
+
+### Slight at-gym preference for equipment moves
+
+`settings.atGym` still drives the `gym-only` tag: **At home** hard-excludes those moves (effective
+priority 1), **At gym** leaves them at the neutral priority 3. New in v4.9, At gym also applies a
+small extra multiplier — `GYM_ONLY_AT_GYM_MULT = 1.15` — inside `tagScoreFactor`, on top of the
+neutral ×1. The gym is the only place those moves can be done, so they get a nudge when the athlete
+is actually there, deliberately far smaller than one slider step (a step is ×1.5).
+
+It lives in `tagScoreFactor`, not in `tagEffectivePriority`, because `TAG_PRIORITY_MULT` is a lookup
+table keyed by the integers 1–5 — a fractional priority would fall through to the neutral ×1. The
+1–5 scale therefore stays integral and the bias is an explicit, separately tunable constant. The
+branch is only reachable at the gym (At home returns priority 1 and exits as an exclusion first).
+
+The Settings help text, the Coach system prompt, `coachSettingsContext()` and the seed `structure`
+prose all now say "At gym → slight preference" rather than "neutral".
+
+### Per-move enjoyment (1–5)
+
+How much the athlete likes doing a move, as an optional integer `enjoyment` **on the move object**
+in `routine.blocks.moves` — the same storage pattern as `disabled` and `noSuperset`. The field is
+**omitted at the neutral default of 3**, so untouched moves, the seed and old backups stay clean and
+no data migration is needed: `moveEnjoyment(move)` reads a missing, non-numeric or out-of-range
+value back as 3 (out-of-range values clamp into 1–5).
+
+- `enjoymentFactor(e) = 1 + (e - 3) × 0.15` → ×0.7 / ×0.85 / ×1 / ×1.15 / ×1.3.
+- `selectMoves` folds `moveEnjoymentFactor(move)` into each candidate's `effective` score alongside
+  the recency boost and tag multipliers. Everything else is untouched: family caps, load budgets,
+  readiness gating, care promotion and the cost/coverage logic all still win over a preference.
+- **Main pool only.** Warm-up, cool-down and Daily are rotation-picked (`warmupRotatePick`), not
+  scored, so there is no per-move factor to multiply there; enjoyment is deliberately not applied.
+
+`validateRoutine` rejects an `enjoyment` that is not an integer 1–5, so a hand-edited routine or an
+imported backup cannot smuggle a bad value in. Backup export/import needs no work — `exportState`
+serializes the whole state and `normalizeState` carries the routine through unchanged.
+
+### UI
+
+The Moves tab shows a `♥ N` cycler button per move (`data-action="mv-enjoy"`, handled by
+`cycleMoveEnjoyment`) beside the existing On/Off and No SS controls: tapping steps 1 → 2 → … → 5 → 1,
+and landing on 3 deletes the field. Non-neutral ratings render in the accent colour
+(`.mv-enjoy-set`). The Moves-tab intro paragraph explains it. Gym session block cards were left
+alone — a heart on every card is clutter for a setting that is edited rarely.
+
+### Coach
+
+New staged tool `set_enjoyment { name, enjoyment }` (exact-name match, integer 1–5, 3 clears the
+field), following `set_move_disabled`. The system prompt documents the rating and the at-gym bias,
+and `coachSettingsContext()` lists only the **non-neutral** ratings as `name=N` so the prose stays
+short. The routine JSON already carries the field for anything the coach needs beyond that.
+
+### Migration + exports
+
+`migrateRoutineV22(routine, seed)` is gated (`version < 22`), idempotent and prose-only: it re-stamps
+`routine.structure` from the seed so existing installs pick up the v22 wording (the at-gym preference
+and the enjoyment rating), then stamps `version = 22`. Same pattern as `migrateRoutineV20`.
+
+`GYM_ONLY_AT_GYM_MULT`, `ENJOYMENT_DEFAULT`, `moveEnjoyment`, `enjoymentFactor`, `moveEnjoymentFactor`
+and `migrateRoutineV22` were added to `module.exports`.

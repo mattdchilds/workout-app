@@ -868,3 +868,13 @@ textarea {
   margin-bottom: 8px;
 }
 #coach-profile { min-height: 96px; }
+
+/* --- v4.9 Moves-tab enjoyment cycler (♥ 1–5) --- */
+.mv-enjoy {
+  font-size: 12px;
+  padding: 3px 8px;
+  min-height: 0;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.mv-enjoy-set { color: var(--accent); border-color: var(--accent); }

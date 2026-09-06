@@ -73,7 +73,9 @@ only pick it up if the service-worker cache name was bumped.
 
 Moves carry `loads` (0–3 per LOAD_KEY — the biomechanical gating data), `fatigue`,
 `goalScores` (per training goal), optional `tags`, `family`, `dose`, optional
-`progression` ladder. The pre-session **readiness check-in** (`state.readiness`) is a set
+`progression` ladder, and (v4.9) an optional `enjoyment` 1–5 — how much the athlete likes
+the move, omitted at the neutral default 3, worth a gentle ×0.7…×1.3 in `selectMoves` only.
+The pre-session **readiness check-in** (`state.readiness`) is a set
 of per-region session dials — shins/knee/foot/back/wrist, each `good`/`light`/`skip`, plus
 `energy` and `classSoon` — transient, reset by `finishSession`, repaired by
 `normalizeReadiness` on load. Dials are NOT injuries or chronic conditions; the coach
@@ -93,7 +95,9 @@ prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
 - Tag `gym-only` + `settings.tagPriority` (1 = hard-exclude … 5 = ×2.5) is how at-home
-  sessions drop equipment moves. Day A/B tags are soft auto tags, never sliders.
+  sessions drop equipment moves. v4.9: At gym they also get a slight ×1.15 nudge, applied in
+  `tagScoreFactor` (NOT as a fractional priority — `TAG_PRIORITY_MULT` is an integer lookup
+  table, so 3.3 would silently fall through to ×1). Day A/B tags are soft auto tags, never sliders.
 - Files are LF; git warns about CRLF on Windows — harmless, ignore.
 
 ## Verification
@@ -122,3 +126,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.8: readiness care promotion — `helps` move metadata, light regions guarantee+boost
   their low-load helpers in `selectMoves`, warm-up pins prep modules, two new wrist
   capacity moves (`wrist-forearm` family).
+- v4.9: slight at-gym preference for `gym-only` moves; per-move `enjoyment` 1–5 (Moves-tab ♥
+  cycler + coach `set_enjoyment`); data-schema 22 (prose-only re-stamp).
