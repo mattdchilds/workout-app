@@ -128,3 +128,6 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   capacity moves (`wrist-forearm` family).
 - v4.9: slight at-gym preference for `gym-only` moves; per-move `enjoyment` 1–5 (Moves-tab ♥
   cycler + coach `set_enjoyment`); data-schema 22 (prose-only re-stamp).
+- v4.9.1: coach history context spells out REST (nothing-logged) days; `supersetPairOk` lets a
+  plyo (impact ≥ 1) pair with a no-impact quality-sensitive move; Tibialis raises gets `muscle`
+  (data-schema 23).

@@ -1259,6 +1259,19 @@ function migrateRoutineV22(routine, seed) {
   return r;
 }
 
+// v4.9.1 (schema 23): Tibialis raises gets a `muscle` so it can superset when it sits in the
+// Floor block (muscle-less moves never group). Never overwrites a muscle the user set.
+function migrateRoutineV23(routine, seed) {
+  if (!routine || typeof routine !== 'object') return routine;
+  if (typeof routine.version === 'number' && routine.version >= 23) return routine;
+  const r = deepClone(routine);
+  ((r.blocks && r.blocks.moves) || []).forEach((ex) => {
+    if (ex && ex.name === 'Tibialis raises' && !ex.muscle) ex.muscle = 'shins';
+  });
+  r.version = 23;
+  return r;
+}
+
 /*
  * v2.4.1 warm-up group rename. Applied UNCONDITIONALLY and idempotently in
  * normalizeState — gated on the group VALUE, not routine.version, because some
@@ -1373,6 +1386,8 @@ function normalizeState(obj) {
   // v4.8 -> v4.9: re-stamp structure prose (slight at-gym preference for gym-only moves, per-move
   // enjoyment rating). Prose-only, version < 22. See migrateRoutineV22.
   if (seed) routine = migrateRoutineV22(routine, seed);
+  // v4.9 -> v4.9.1: Tibialis raises gains muscle 'shins' (superset-eligible on the Floor). version < 23.
+  if (seed) routine = migrateRoutineV23(routine, seed);
   // Move-viewer tombstones: a move the user deleted must never be resurrected by a
   // migration or a re-inserted seed move — filter deleted names after all migrations.
   const tombstones = Array.isArray(obj.deletedMoves) ? obj.deletedMoves.slice() : [];
@@ -2214,7 +2229,11 @@ function supersetPairOk(a, b) {
   const fa = moveFamilyId(a), fb = moveFamilyId(b);
   if (fa && fb && fa === fb) return false;                                 // different family (missing = compatible)
   if (moveFatigue(a) + moveFatigue(b) > 6) return false;                   // fatigue sum ≤ 6
-  if (a.qualitySensitive && b.qualitySensitive) return false;             // not both quality-sensitive
+  // Not both quality-sensitive — v4.9.1 exception: a jump/plyo (impact ≥ 1) may pair with a
+  // no-impact quality move (e.g. Jump tucks + Hollow body hold): the legs rest while the trunk or
+  // arms work, so neither set's quality suffers. Two no-impact quality moves still never pair.
+  if (a.qualitySensitive && b.qualitySensitive &&
+      (moveLoad(a, 'impact') >= 1) === (moveLoad(b, 'impact') >= 1)) return false;
   if (isArmSupport(a) && isArmSupport(b)) return false;                    // not both arm-support
   if (moveLoad(a, 'impact') >= 1 && moveLoad(b, 'impact') >= 1) return false; // not both impact ≥ 1
   return true;
@@ -5352,25 +5371,54 @@ function coachSessionContext() {
 // Recent completed workout context for the Coach. Gym and Daily history remain separate in
 // persisted state (so Daily-only days do not affect generator recency), then merge by timestamp
 // here for one chronological view. Keep it compact enough to leave room for the full routine.
-function coachWorkoutHistoryContext() {
+function coachWorkoutHistoryContext(todayKey) {
   const gym = (state.log || []).map((entry) => ({ kind: 'Gym', entry: entry }));
   const daily = (state.dailyLog || []).map((entry) => ({ kind: 'Daily', entry: entry }));
   const recent = gym.concat(daily).sort((a, b) =>
     String(b.entry.date || '').localeCompare(String(a.entry.date || ''))).slice(0, 16);
   if (!recent.length) return '(no completed workout history yet)';
-  return recent.map((item) => {
+  const today = todayKey || localDayKey();
+  const out = ['Today is ' + today + '.'];
+  // v4.9.1: spell out the days with NOTHING logged, so the coach stops reading the list as
+  // back-to-back training days. `cursor` walks from today back through each entry's date.
+  let cursor = today;
+  const gapLine = (newer, older, newerIsToday) => {
+    const first = shiftDayKey(older, 1);
+    const last = newerIsToday ? newer : shiftDayKey(newer, -1);   // today itself may still be un-logged
+    const n = dayKeyDiff(first, last) + 1;
+    if (n < 1 || (newerIsToday && n === 1)) return;               // today alone isn't a rest day yet
+    out.push((n === 1 ? first : first + ' to ' + last) + ' - REST: no workout logged (' + n +
+      ' day' + (n === 1 ? '' : 's') + (newerIsToday ? ', incl. today so far' : '') + ')');
+  };
+  recent.forEach((item) => {
     const entry = item.entry || {};
     const exercises = entry.exercises || [];
     const done = exercises.filter((ex) => ex && ex.done);
     const date = entry.calendarDay || (item.kind === 'Daily' && entry.day
       ? entry.day : String(entry.date || '').slice(0, 10));
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date < cursor) {
+      gapLine(cursor, date, cursor === today && out.length === 1);
+      cursor = date;
+    }
     const label = item.kind === 'Gym'
       ? 'Gym session #' + entry.session + ' (Day ' + entry.day + ')'
       : 'Daily practice (' + (entry.mode || 'standard') + ')';
     const names = done.map((ex) => ex.name).join(', ') || 'nothing completed';
-    return date + ' - ' + label + ': ' + done.length + '/' + exercises.length + ' done - ' + names +
-      (entry.note ? ' - note: ' + entry.note : '');
-  }).join('\n');
+    out.push(date + ' - ' + label + ': ' + done.length + '/' + exercises.length + ' done - ' + names +
+      (entry.note ? ' - note: ' + entry.note : ''));
+  });
+  return out.join('\n');
+}
+// YYYY-MM-DD day-key arithmetic (done in UTC so DST never skews a day). Pure.
+function dayKeyToUtc(key) {
+  const p = String(key).split('-');
+  return Date.UTC(+p[0], +p[1] - 1, +p[2]);
+}
+function shiftDayKey(key, days) {
+  return new Date(dayKeyToUtc(key) + days * 86400000).toISOString().slice(0, 10);
+}
+function dayKeyDiff(a, b) {
+  return Math.round((dayKeyToUtc(b) - dayKeyToUtc(a)) / 86400000);
 }
 
 function coachSystemPrompt() {
@@ -5469,7 +5517,8 @@ function coachSystemPrompt() {
     'changes FUTURE generated output. Both routes still stage for the athlete\'s Apply:',
     coachSessionContext(),
     '',
-    'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first):',
+    'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first). REST lines are',
+    'calendar days with nothing logged — count them when judging recovery; never assume consecutive days:',
     coachWorkoutHistoryContext(),
     '',
     'ATHLETE PROFILE:',
@@ -6586,7 +6635,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // v4.5 (Phase 7) — daily practice engine (pure)
     buildDaily, dailyMode, dailyModules, dailyMovePassesGoals, DAILY_ROLES,
     progressionParams, progressionLadder, currentLevel, restTarget,
-    migrateRoutine, migrateRoutineV3, migrateRoutineV4, migrateRoutineV5, migrateRoutineV6, migrateRoutineV7, migrateRoutineV8, migrateRoutineV9, migrateRoutineV10, migrateRoutineV11, migrateRoutineV12, migrateRoutineV13, migrateRoutineV14, migrateRoutineV15, migrateRoutineV16, migrateRoutineV17, migrateRoutineV18, migrateRoutineV19, migrateRoutineV20, migrateRoutineV21, migrateRoutineV22, insertSeedMove, renameWarmupGroups, warmupGroups, isLegacyRoutine, migrateIntensity, normalizeState,
+    migrateRoutine, migrateRoutineV3, migrateRoutineV4, migrateRoutineV5, migrateRoutineV6, migrateRoutineV7, migrateRoutineV8, migrateRoutineV9, migrateRoutineV10, migrateRoutineV11, migrateRoutineV12, migrateRoutineV13, migrateRoutineV14, migrateRoutineV15, migrateRoutineV16, migrateRoutineV17, migrateRoutineV18, migrateRoutineV19, migrateRoutineV20, migrateRoutineV21, migrateRoutineV22, migrateRoutineV23, insertSeedMove, renameWarmupGroups, warmupGroups, isLegacyRoutine, migrateIntensity, normalizeState,
     // v2.5 Auto Superset (pure grouping + plan); v3.5 adds the bias predicate; v4.0 shares supersetPairOk (above)
     groupSupersets, supersetPlan, supersetRestTarget, wouldSuperset, sessionMoveCost,
     // Phase 4 heuristics (pure — take log/state as args)

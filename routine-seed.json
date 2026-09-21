@@ -1,5 +1,5 @@
 {
-  "version": 22,
+  "version": 23,
   "goals": [
     { "id": "flip", "name": "Backflip power & endurance", "kind": "training", "weight": 8, "colorId": "teal" },
     { "id": "aerial", "name": "Aerial", "kind": "training", "weight": 0, "colorId": "coral" },
@@ -136,7 +136,7 @@
       { "name": "Wrist curls + reverse curls", "section": "weights", "family": "wrist-forearm", "loads": { "wrist": 1 }, "fatigue": 1, "tags": ["gym-only"], "dose": { "sets": 2, "amount": 15, "unit": "reps", "weight": 10 }, "goalScores": { "gym": 3 }, "helps": ["wrist"], "why": "Forearm flexors and extensors — the base layer under every handstand and bridge", "progression": { "step": 2, "max": 20, "weightStep": 5 } },
       { "name": "Leg curl", "section": "machines", "family": "hinge-hamstring", "loads": {}, "fatigue": 2, "tags": ["gym-only"], "dose": { "sets": 3, "amount": 12, "unit": "reps", "weight": 140 }, "goalScores": { "flip": 4, "aerial": 2, "gym": 2 }, "care": ["recovery"], "helps": ["knee"], "why": "Hamstrings protect knees on landings", "progression": { "step": 1, "max": 15, "weightStep": 10 } },
       { "name": "Leg extension", "section": "machines", "family": "squat-knee", "loads": { "knee": 2 }, "fatigue": 2, "tags": ["day-a", "gym-only"], "dose": { "sets": 3, "amount": 10, "unit": "reps", "weight": 85 }, "goalScores": { "flip": 4, "gym": 2 }, "why": "Quad and knee-tendon capacity for jumping", "progression": { "step": 1, "max": 15, "weightStep": 10 } },
-      { "name": "Tibialis raises", "section": "machines", "family": "shin-dorsiflexion", "loads": { "shin": 1 }, "fatigue": 1, "tags": ["gym-only"], "dose": { "sets": 3, "amount": 15, "unit": "reps" }, "goalScores": { "shins": 8, "flip": 2 }, "care": ["plantar", "recovery"], "helps": ["shin", "foot"], "why": "Balances all that calf and jump work — shin and foot health", "progression": { "step": 1, "max": 20, "maxSets": 3 } }
+      { "name": "Tibialis raises", "section": "machines", "muscle": "shins", "family": "shin-dorsiflexion", "loads": { "shin": 1 }, "fatigue": 1, "tags": ["gym-only"], "dose": { "sets": 3, "amount": 15, "unit": "reps" }, "goalScores": { "shins": 8, "flip": 2 }, "care": ["plantar", "recovery"], "helps": ["shin", "foot"], "why": "Balances all that calf and jump work — shin and foot health", "progression": { "step": 1, "max": 20, "maxSets": 3 } }
     ],
     "cooldownModules": [
       { "id": "splits", "name": "Splits routine", "role": "flex", "pinnedIn": ["gym-impact", "gym-lift", "daily"], "moves": [

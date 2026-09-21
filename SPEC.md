@@ -1966,3 +1966,29 @@ and the enjoyment rating), then stamps `version = 22`. Same pattern as `migrateR
 
 `GYM_ONLY_AT_GYM_MULT`, `ENJOYMENT_DEFAULT`, `moveEnjoyment`, `enjoymentFactor`, `moveEnjoymentFactor`
 and `migrateRoutineV22` were added to `module.exports`.
+
+## v4.9.1 — Coach sees rest days; plyo + shape supersets
+
+### Coach rest days
+
+`coachWorkoutHistoryContext(todayKey?)` used to list only completed Gym/Daily entries, so the coach
+read them as back-to-back training days. It now opens with `Today is YYYY-MM-DD.` and inserts a
+`REST: no workout logged (N days)` line for every calendar gap between entries (and between the
+newest entry and today — today alone is not counted as rest, it may just be un-logged so far). The
+system-prompt heading tells the coach to count those lines when judging recovery. Day-key helpers
+`shiftDayKey` / `dayKeyDiff` do the arithmetic in UTC.
+
+### Supersets
+
+Report: Jump tucks, Hollow body hold and Tibialis raises sat on the Floor un-supersetted. Two causes:
+
+- `supersetPairOk` refused any two `qualitySensitive` moves. New exception: a jump/plyo
+  (`impact ≥ 1`) may pair with a **no-impact** quality move — the legs rest while the trunk or arms
+  work. Two no-impact quality moves (e.g. Hollow body hold + Wall handstand shoulder taps) and two
+  impact moves still never pair.
+- Tibialis raises had no `muscle`, and muscle-less moves never group. Seed gives it
+  `muscle: "shins"`; `migrateRoutineV23` (gated `version < 23`, idempotent) stamps the same on
+  existing installs without overwriting a user-set muscle. It only supersets when it sits in the
+  Floor block (its seed section is still `machines`).
+
+`migrateRoutineV23` added to `module.exports`. Data-schema 23 (the planned goal-split moves to v24).
