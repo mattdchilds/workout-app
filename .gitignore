@@ -2,3 +2,8 @@
 *.log
 .DS_Store
 Thumbs.db
+
+# Syncthing (per-device, never commit)
+.stfolder/
+.stignore
+.stversions/
