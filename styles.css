@@ -869,7 +869,7 @@ textarea {
 }
 #coach-profile { min-height: 96px; }
 
-/* --- v4.9 Moves-tab enjoyment cycler (♥ 1–5) --- */
+/* --- v4.9 Moves-tab enjoyment cycler (♥ 1–5, v4.10 Always) --- */
 .mv-enjoy {
   font-size: 12px;
   padding: 3px 8px;
@@ -878,3 +878,7 @@ textarea {
   color: var(--muted);
 }
 .mv-enjoy-set { color: var(--accent); border-color: var(--accent); }
+/* .btn prefix outranks .btn.ghost's background: none */
+.btn.mv-enjoy-always { background: var(--accent); color: #0f172a; font-weight: 600; }
+/* the wider label: let the controls drop below the name instead of off the card */
+.mv-row-head:has(.mv-enjoy-always) { flex-wrap: wrap; }

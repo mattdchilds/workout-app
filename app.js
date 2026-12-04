@@ -1272,6 +1272,17 @@ function migrateRoutineV23(routine, seed) {
   return r;
 }
 
+// v4.10 (schema 24): prose-only. Re-stamp routine.structure from the seed for the Always
+// enjoyment level (enjoyment: 6). No move data changes. Same pattern as migrateRoutineV22.
+function migrateRoutineV24(routine, seed) {
+  if (!routine || typeof routine !== 'object') return routine;
+  if (typeof routine.version === 'number' && routine.version >= 24) return routine;
+  const r = deepClone(routine);
+  if (seed && seed.structure) r.structure = deepClone(seed.structure);
+  r.version = 24;
+  return r;
+}
+
 /*
  * v2.4.1 warm-up group rename. Applied UNCONDITIONALLY and idempotently in
  * normalizeState — gated on the group VALUE, not routine.version, because some
@@ -1388,6 +1399,8 @@ function normalizeState(obj) {
   if (seed) routine = migrateRoutineV22(routine, seed);
   // v4.9 -> v4.9.1: Tibialis raises gains muscle 'shins' (superset-eligible on the Floor). version < 23.
   if (seed) routine = migrateRoutineV23(routine, seed);
+  // v4.9.1 -> v4.10: re-stamp structure prose (Always enjoyment level). Prose-only, version < 24.
+  if (seed) routine = migrateRoutineV24(routine, seed);
   // Move-viewer tombstones: a move the user deleted must never be resurrected by a
   // migration or a re-inserted seed move — filter deleted names after all migrations.
   const tombstones = Array.isArray(obj.deletedMoves) ? obj.deletedMoves.slice() : [];
@@ -1764,10 +1777,10 @@ function validateRoutine(routine) {
     if ('noSuperset' in ex && typeof ex.noSuperset !== 'boolean') {
       errors.push(path + ' (' + label + '): noSuperset must be a boolean');
     }
-    // v4.9: optional `enjoyment` integer 1–5 (absent = the neutral default 3) — a gentle
-    // generator multiplier, see moveEnjoyment / enjoymentFactor.
-    if ('enjoyment' in ex && (!Number.isInteger(ex.enjoyment) || ex.enjoyment < 1 || ex.enjoyment > 5)) {
-      errors.push(path + ' (' + label + '): enjoyment must be an integer 1–5');
+    // v4.9: optional `enjoyment` integer 1–6 (absent = the neutral default 3) — 1–5 is a gentle
+    // generator multiplier (see enjoymentFactor); v4.10: 6 = Always (see isAlwaysMove).
+    if ('enjoyment' in ex && (!Number.isInteger(ex.enjoyment) || ex.enjoyment < 1 || ex.enjoyment > ENJOYMENT_ALWAYS)) {
+      errors.push(path + ' (' + label + '): enjoyment must be an integer 1–5, or 6 for Always');
     }
     if ('tags' in ex) {
       if (!Array.isArray(ex.tags)) {
@@ -2175,10 +2188,21 @@ function sessionBudgets(stateOrSettings) {
   if (r.back !== undefined && r.back !== 'good') lumbar = Math.min(lumbar, 1);
   return { impact: impact, highFatigue: highFatigue, armSupport: armSupport, lumbar: lumbar };
 }
+// v4.10: the load budgets that still bind a move rated Always. Always ignores the standing
+// budgets (weekly classes, the per-session caps), but a budget that TODAY's readiness/intent
+// dials tightened below its standing value keeps binding — "go easy today" outranks Always. Pure.
+function alwaysBudgets(st) {
+  const standing = sessionBudgets((st && st.settings) || {});
+  const today = sessionBudgets(st);
+  const out = {};
+  Object.keys(today).forEach((k) => { out[k] = today[k] < standing[k] ? today[k] : Infinity; });
+  return out;
+}
 // Would adding `move` to a session whose running `totals` are as given bust any
 // `budgets`? Pure. totals = { impact, highFatigue, armSupport, lumbar }.
 function bustsBudget(move, totals, budgets) {
-  if (totals.impact + moveLoad(move, 'impact') > budgets.impact) return true;
+  const impact = moveLoad(move, 'impact');   // v4.10: an Always move can overrun a budget; 0-load moves never bust it
+  if (impact > 0 && totals.impact + impact > budgets.impact) return true;
   if (moveFatigue(move) >= HIGH_FATIGUE && totals.highFatigue + 1 > budgets.highFatigue) return true;
   if (isArmSupport(move) && totals.armSupport + 1 > budgets.armSupport) return true;
   if (moveLoad(move, 'lumbar') >= 2 && totals.lumbar + 1 > budgets.lumbar) return true;
@@ -2294,7 +2318,7 @@ function tagScoreFactor(move, routine, settings, day) {
   return { excluded: false, mult: mult };
 }
 
-/* --- v4.9: per-move enjoyment (1–5) ---------------------------------------- *
+/* --- v4.9: per-move enjoyment (1–5, plus 6 = Always) ----------------------- *
  * How much the athlete likes doing a move. Stored as an optional integer `enjoyment`
  * ON THE MOVE OBJECT (routine.blocks.moves), exactly like `disabled` / `noSuperset`:
  * the field is OMITTED when it is the neutral default of 3, so no migration and no seed
@@ -2302,16 +2326,28 @@ function tagScoreFactor(move, routine, settings, day) {
  * only: ±15% per step from neutral (1 → ×0.7 … 5 → ×1.3), well under one tag-slider step,
  * so a loved move never outranks the session's structure (family caps, load budgets,
  * readiness gating and care promotion are all untouched by it).
+ * v4.10: one level above 5, ENJOYMENT_ALWAYS, is NOT a nudge: selectMoves picks those moves
+ * first, every session (see alwaysBudgets for the few things that still outrank it).
  */
 const ENJOYMENT_DEFAULT = 3;
+const ENJOYMENT_ALWAYS = 6;
 const ENJOYMENT_STEP = 0.15;
-// A move's enjoyment as an integer 1–5. Missing / non-integer / out of range → 3. Pure.
+// A move's enjoyment as an integer 1–6 (6 = Always). Missing / non-number → 3; others clamp. Pure.
 function moveEnjoyment(move) {
   const e = move && move.enjoyment;
   if (typeof e !== 'number' || !isFinite(e)) return ENJOYMENT_DEFAULT;
-  return clamp(Math.round(e), 1, 5);
+  return clamp(Math.round(e), 1, ENJOYMENT_ALWAYS);
 }
-// Score multiplier for an enjoyment level: 1 + (e - 3) × 0.15 → 0.7 / 0.85 / 1 / 1.15 / 1.3. Pure.
+// v4.10: is the move rated Always (in every session)? Pure.
+function isAlwaysMove(move) {
+  return moveEnjoyment(move) === ENJOYMENT_ALWAYS;
+}
+// Display label for an enjoyment level: '1' … '5', 'Always'. Pure.
+function enjoymentLabel(enjoyment) {
+  return enjoyment === ENJOYMENT_ALWAYS ? 'Always' : String(enjoyment);
+}
+// Score multiplier for an enjoyment level: 1 + (e - 3) × 0.15 → 0.7 / 0.85 / 1 / 1.15 / 1.3
+// (Always scores like 5, which only orders Always moves among themselves). Pure.
 function enjoymentFactor(enjoyment) {
   return 1 + (clamp(Math.round(enjoyment) || ENJOYMENT_DEFAULT, 1, 5) - ENJOYMENT_DEFAULT) * ENJOYMENT_STEP;
 }
@@ -2422,6 +2458,10 @@ function sessionMoveCost(moves, autoSuperset, routine) {
  *      v4.9: × the move's enjoyment factor (1 + (enjoyment-3) × 0.15, default 3 = ×1).
  *      Warm-up / cool-down / Daily are rotation-picked, not scored, so enjoyment does
  *      not apply there.
+ *      v4.10: moves rated Always (enjoyment 6) are taken before anything else and skip
+ *      the score-0 drop, family caps, standing load budgets and the `moves` limit; they
+ *      use up slots, so the rest of the session is built around them. Off, hard-avoid
+ *      tags / At home, readiness caps and dial-tightened budgets still exclude them.
  *   4. Greedily take picks until the session cost reaches `moves`: each pick maximizes
  *      effective × SECTION_DECAY^(already-picked in that move's section),
  *      deterministic tie-break by pool order. The decay keeps the session from
@@ -2462,7 +2502,7 @@ function selectMoves(st) {
   const lightKeys = readinessLightKeys(st);
   pool.forEach((move, i) => {
     const base = scoreMove(move, goals);
-    if (base <= 0) return;
+    if (base <= 0 && !isAlwaysMove(move)) return;
     const last = lastCompletedIndex(move.name, log);
     const sessionsSince = last < 0 ? 6 : Math.min(log.length - last, 6);
     scored.push({ move, i, section: move.section || 'floor',
@@ -2515,6 +2555,15 @@ function selectMoves(st) {
     addToBudgetTotals(budgetTotals, pick.move);
     chosen.push(pick);
   };
+  // v4.10: moves rated Always go in first, best score first (ties by pool order), regardless
+  // of family caps, standing load budgets or the moves slider. Only a budget today's dials
+  // tightened can hold one back (alwaysBudgets).
+  const mustBudgets = alwaysBudgets(st);
+  remaining.filter((c) => isAlwaysMove(c.move))
+    .sort((a, b2) => (b2.effective - a.effective) || (a.i - b2.i))
+    .forEach((c) => {
+      if (!bustsBudget(c.move, budgetTotals, mustBudgets)) take(remaining.indexOf(c));
+    });
   // v4.8: guarantee ONE care pick per light region up front — the swap that makes a light
   // day purposeful. A soft boost alone can't do this: honest low-score accessories (the
   // wrist moves) never outbid the staples. Best helper by effective score; the same hard
@@ -4073,7 +4122,9 @@ function renderMoves() {
     '<p class="muted">Everything the session generator can pick from, with its 0–10 goal scores. ' +
     'Delete removes a move for good (it won\'t come back on updates); Add creates a new one. ' +
     'The ♥ button rates how much you enjoy a move (1–5, 3 is neutral) — it nudges the generator ' +
-    'a little towards your favourites, without overriding the session structure.</p>';
+    'a little towards your favourites, without overriding the session structure. Tap past 5 for ' +
+    '<strong>Always</strong>: the move goes into every session, even past the moves limit. Only Off, ' +
+    'At home (for gym-only moves), a hard-avoid tag or today\'s readiness check-in and session intent can leave it out.</p>';
   MOVE_SECTIONS.forEach((sec) => {
     const inSec = moves.filter((m) => (m.section || 'floor') === sec.key);
     if (!inSec.length) return;
@@ -4117,19 +4168,22 @@ function renderMoveRow(m, idx, training) {
   // the only moves supersetPairOk/sessionMoveCost ever group. Show it just for them.
   const supersetable = (m.section || 'floor') === 'floor' && !!m.muscle;
   const noSuperset = !!m.noSuperset;
-  const enjoyment = moveEnjoyment(m);   // v4.9: 1–5, missing/invalid → 3
+  const enjoyment = moveEnjoyment(m);   // v4.9: 1–5 or 6 = Always, missing/invalid → 3
+  const always = isAlwaysMove(m);
   return '<div class="mv-row' + (disabled ? ' mv-row-disabled' : '') + '">' +
     '<div class="mv-row-head">' +
       '<span class="mv-name">' + escapeHtml(m.name) +
         (disabled ? ' <span class="mv-off">disabled</span>' : '') + '</span>' +
       '<div class="mv-row-actions">' +
-        // v4.9: enjoyment cycler (1–5, default 3) — tap to step 1→2→…→5→1. Nudges the
-        // generator gently (see enjoymentFactor); stored on the move as `enjoyment`.
-        '<button class="btn small ghost mv-enjoy' + (enjoyment === 3 ? '' : ' mv-enjoy-set') + '" ' +
+        // v4.9: enjoyment cycler (default 3) — tap to step 1→2→…→5→Always→1. 1–5 nudge the
+        // generator gently (see enjoymentFactor), Always forces the move in; stored as `enjoyment`.
+        '<button class="btn small ghost mv-enjoy' + (enjoyment === 3 ? '' : ' mv-enjoy-set') +
+          (always ? ' mv-enjoy-always' : '') + '" ' +
           'data-action="mv-enjoy" data-idx="' + idx + '" title="How much you enjoy this move ' +
-          '(1 = avoid, 3 = neutral, 5 = favourite) — tap to change" ' +
-          'aria-label="Enjoyment of ' + escapeHtml(m.name) + ': ' + enjoyment + ' of 5 (tap to change)">' +
-          '♥ ' + enjoyment + '</button>' +
+          '(1 = avoid, 3 = neutral, 5 = favourite, Always = in every session) — tap to change" ' +
+          'aria-label="Enjoyment of ' + escapeHtml(m.name) + ': ' +
+          (always ? 'Always, in every session' : enjoyment + ' of 5') + ' (tap to change)">' +
+          '♥ ' + enjoymentLabel(enjoyment) + '</button>' +
         (supersetable ?
           '<label class="mv-enable" title="Keep this move out of supersets">' +
             '<input type="checkbox" data-action="mv-toggle-superset" data-idx="' + idx + '"' +
@@ -4222,14 +4276,14 @@ function toggleMoveNoSuperset(i) {
   render();
 }
 
-// v4.9: cycle a move's enjoyment 1 → 2 → … → 5 → 1 (Moves tab ♥ button). Stored as
+// v4.9: cycle a move's enjoyment 1 → 2 → … → 5 → Always → 1 (Moves tab ♥ button). Stored as
 // `enjoyment` on the move; the field is DELETED at the neutral 3 so untouched moves stay
 // clean in backups (moveEnjoyment reads a missing value back as 3). `m` is a live reference
 // into state.routine.blocks.moves, so mutating it persists.
 function cycleMoveEnjoyment(i) {
   const m = renderedMoves[i];
   if (!m) return;
-  const next = moveEnjoyment(m) >= 5 ? 1 : moveEnjoyment(m) + 1;
+  const next = isAlwaysMove(m) ? 1 : moveEnjoyment(m) + 1;
   if (next === ENJOYMENT_DEFAULT) delete m.enjoyment;
   else m.enjoyment = next;
   saveState();
@@ -4727,9 +4781,9 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'set_enjoyment',
-    description: 'Set how much the athlete enjoys a pool move: 1 (dislikes) … 3 (neutral, the default) … 5 (loves). A gentle generator nudge only (×0.7 … ×1.3). Match by EXACT name.',
+    description: 'Set how much the athlete enjoys a pool move: 1 (dislikes) … 3 (neutral, the default) … 5 (loves): a gentle generator nudge only (×0.7 … ×1.3). 6 = Always: forces the move into every session — only when the athlete explicitly asks for that. Match by EXACT name.',
     parameters: { type: 'object', properties: {
-      name: { type: 'string' }, enjoyment: { type: 'integer', minimum: 1, maximum: 5 }
+      name: { type: 'string' }, enjoyment: { type: 'integer', minimum: 1, maximum: ENJOYMENT_ALWAYS }
     }, required: ['name', 'enjoyment'] }
   },
   { type: 'function',
@@ -5016,16 +5070,16 @@ function applyCoachTool(name, args, trial) {
       if (args.disabled === true) mv.disabled = true; else delete mv.disabled;
       return ok((args.disabled === true ? 'Disable' : 'Enable') + ' move: ' + args.name);
     }
-    // v4.9: per-move enjoyment 1–5. Stored on the move; the neutral 3 deletes the field.
+    // v4.9: per-move enjoyment 1–6 (6 = Always). Stored on the move; the neutral 3 deletes the field.
     case 'set_enjoyment': {
       if (!args.name) return err('set_enjoyment: "name" is required');
-      if (!Number.isInteger(args.enjoyment) || args.enjoyment < 1 || args.enjoyment > 5) {
-        return err('set_enjoyment: "enjoyment" must be an integer 1–5');
+      if (!Number.isInteger(args.enjoyment) || args.enjoyment < 1 || args.enjoyment > ENJOYMENT_ALWAYS) {
+        return err('set_enjoyment: "enjoyment" must be an integer 1–5, or 6 for Always');
       }
       const mv = findMove(args.name);
       if (!mv) return err('set_enjoyment: no move named "' + args.name + '"');
       if (args.enjoyment === ENJOYMENT_DEFAULT) delete mv.enjoyment; else mv.enjoyment = args.enjoyment;
-      return ok('Set enjoyment: ' + args.name + ' → ' + args.enjoyment);
+      return ok('Set enjoyment: ' + args.name + ' → ' + enjoymentLabel(args.enjoyment));
     }
     case 'add_tag': {
       if (!args.name) return err('add_tag: "name" is required');
@@ -5318,10 +5372,10 @@ function coachSettingsContext() {
       ? 'at home (gym-only / equipment moves excluded)'
       : 'at gym (all moves available; gym-only equipment moves get a slight ×1.15 preference)') + '\n' +
     // v4.9: only the non-default enjoyment ratings — everything unlisted is the neutral 3.
-    'Move enjoyment (1 dislikes … 3 neutral … 5 loves; only non-neutral shown): ' +
+    'Move enjoyment (1 dislikes … 3 neutral … 5 loves, Always = in every session; only non-neutral shown): ' +
       (((state.routine.blocks && state.routine.blocks.moves) || [])
         .filter((m) => m && moveEnjoyment(m) !== ENJOYMENT_DEFAULT)
-        .map((m) => m.name + '=' + moveEnjoyment(m)).join(', ') || '(all neutral)') + '\n' +
+        .map((m) => m.name + '=' + enjoymentLabel(moveEnjoyment(m))).join(', ') || '(all neutral)') + '\n' +
     // v4.8.5: Superset bias hidden (pinned to 0) — no longer surfaced to the coach.
     'moves/session: ' + state.settings.moves +
     ' · gymnastics classes this week: ' + weeklyClasses(state.settings) + '\n' +
@@ -5444,7 +5498,7 @@ function coachSystemPrompt() {
     '  { sets 1-6 integer, amount > 0, unit one of ' + UNITS.join(', ') + ' }, and goalScores',
     '  (map of training-goal id -> integer 0-10; omit goals scoring 0). Optional: care[] (care-goal ids),',
     '  tags[] (ids from routine.tags), muscle, rest (seconds), progression, dose.weight (lb), disabled,',
-    '  enjoyment (integer 1-5, default 3 — see below),',
+    '  enjoyment (integer 1-5 or 6 = Always, default 3 — see below),',
     '  noSuperset (bool — keep the move out of every superset), and',
     '  the functional metadata family (a routine.families id), loads (per-region 0-3, omit zeros),',
     '  fatigue (1-5), qualitySensitive (bool) — data the session planner reasons over.',
@@ -5507,6 +5561,10 @@ function coachSystemPrompt() {
     '  neutral): how much the athlete likes doing it. It multiplies the move\'s generator score by',
     '  1 + (enjoyment - 3) x 0.15 (0.7 … 1.3) — a nudge, never a filter. Use set_enjoyment when the',
     '  athlete says they love or hate a move; keep programming judgement separate from it.',
+    '- Enjoyment 6 means ALWAYS: the planner puts the move into every session first, past the family cap,',
+    '  load budgets, goal weights and moves/session. Only disabled, At home (gym-only), a hard-avoid tag,',
+    '  or today\'s readiness/intent dials keep it out. Set or clear 6 only when the athlete asks; to leave',
+    '  an Always move out for one day use tweak_today_remove.',
     '',
     'CURRENT GENERATION SETTINGS:',
     coachSettingsContext(),
@@ -5845,7 +5903,7 @@ function onClick(e) {
     case 'suggest-apply': applySuggestion(+el.dataset.sidx); break;
     case 'suggest-dismiss': dismissSuggestion(+el.dataset.sidx); break;
     case 'mv-delete': deleteMove(+el.dataset.idx); break;   // idx into renderedMoves
-    case 'mv-enjoy': cycleMoveEnjoyment(+el.dataset.idx); break;   // v4.9 enjoyment 1–5 cycler
+    case 'mv-enjoy': cycleMoveEnjoyment(+el.dataset.idx); break;   // v4.9 enjoyment 1–5 / Always cycler
     case 'mv-add': addMove(); break;
     case 'mv-add-tag': addTag(); break;                     // v3.7 create a routine tag
     case 'coach-send': coachSend(); break;                  // v3.9 Coach
@@ -6625,7 +6683,8 @@ if (typeof module !== 'undefined' && module.exports) {
     // v3.7 — generic tag system (pure)
     tagIndex, tagMultiplier, tagEffectivePriority, tagScoreFactor, defaultTagPriority,
     // v4.9 — slight at-gym preference for equipment moves + per-move enjoyment (pure)
-    GYM_ONLY_AT_GYM_MULT, ENJOYMENT_DEFAULT, moveEnjoyment, enjoymentFactor, moveEnjoymentFactor,
+    // (v4.10: the Always level)
+    GYM_ONLY_AT_GYM_MULT, ENJOYMENT_DEFAULT, ENJOYMENT_ALWAYS, isAlwaysMove, enjoymentLabel, alwaysBudgets, moveEnjoyment, enjoymentFactor, moveEnjoymentFactor,
     slugify, uniqueTagId,
     cardGoalIds, moveChipIds,
     // v4.3 (Phase 5) — warm-up engine (pure)
@@ -6635,7 +6694,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // v4.5 (Phase 7) — daily practice engine (pure)
     buildDaily, dailyMode, dailyModules, dailyMovePassesGoals, DAILY_ROLES,
     progressionParams, progressionLadder, currentLevel, restTarget,
-    migrateRoutine, migrateRoutineV3, migrateRoutineV4, migrateRoutineV5, migrateRoutineV6, migrateRoutineV7, migrateRoutineV8, migrateRoutineV9, migrateRoutineV10, migrateRoutineV11, migrateRoutineV12, migrateRoutineV13, migrateRoutineV14, migrateRoutineV15, migrateRoutineV16, migrateRoutineV17, migrateRoutineV18, migrateRoutineV19, migrateRoutineV20, migrateRoutineV21, migrateRoutineV22, migrateRoutineV23, insertSeedMove, renameWarmupGroups, warmupGroups, isLegacyRoutine, migrateIntensity, normalizeState,
+    migrateRoutine, migrateRoutineV3, migrateRoutineV4, migrateRoutineV5, migrateRoutineV6, migrateRoutineV7, migrateRoutineV8, migrateRoutineV9, migrateRoutineV10, migrateRoutineV11, migrateRoutineV12, migrateRoutineV13, migrateRoutineV14, migrateRoutineV15, migrateRoutineV16, migrateRoutineV17, migrateRoutineV18, migrateRoutineV19, migrateRoutineV20, migrateRoutineV21, migrateRoutineV22, migrateRoutineV23, migrateRoutineV24, insertSeedMove, renameWarmupGroups, warmupGroups, isLegacyRoutine, migrateIntensity, normalizeState,
     // v2.5 Auto Superset (pure grouping + plan); v3.5 adds the bias predicate; v4.0 shares supersetPairOk (above)
     groupSupersets, supersetPlan, supersetRestTarget, wouldSuperset, sessionMoveCost,
     // Phase 4 heuristics (pure — take log/state as args)

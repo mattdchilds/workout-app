@@ -46,7 +46,7 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV7`…`V19` chain, then `normalizeState` (dispatch + settings
+- **Migrations**: `migrateRoutineV7`…`V24` chain, then `normalizeState` (dispatch + settings
   repair + `saveState`).
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
@@ -74,7 +74,8 @@ only pick it up if the service-worker cache name was bumped.
 Moves carry `loads` (0–3 per LOAD_KEY — the biomechanical gating data), `fatigue`,
 `goalScores` (per training goal), optional `tags`, `family`, `dose`, optional
 `progression` ladder, and (v4.9) an optional `enjoyment` 1–5 — how much the athlete likes
-the move, omitted at the neutral default 3, worth a gentle ×0.7…×1.3 in `selectMoves` only.
+the move, omitted at the neutral default 3, worth a gentle ×0.7…×1.3 in `selectMoves` only;
+v4.10: 6 = **Always**, picked first in every session (see `alwaysBudgets` for what outranks it).
 The pre-session **readiness check-in** (`state.readiness`) is a set
 of per-region session dials — shins/knee/foot/back/wrist, each `good`/`light`/`skip`, plus
 `energy` and `classSoon` — transient, reset by `finishSession`, repaired by
@@ -131,3 +132,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.9.1: coach history context spells out REST (nothing-logged) days; `supersetPairOk` lets a
   plyo (impact ≥ 1) pair with a no-impact quality-sensitive move; Tibialis raises gets `muscle`
   (data-schema 23).
+- v4.10: ♥ Always (`enjoyment: 6`) forces a move into every session (data-schema 24, prose-only).

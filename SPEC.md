@@ -1992,3 +1992,39 @@ Report: Jump tucks, Hollow body hold and Tibialis raises sat on the Floor un-sup
   Floor block (its seed section is still `machines`).
 
 `migrateRoutineV23` added to `module.exports`. Data-schema 23 (the planned goal-split moves to v24).
+
+## v4.10 — ♥ Always
+
+A sixth heart level above 5. `♥ 1`–`♥ 5` stay the gentle ×0.7…×1.3 nudge; **Always**
+(`enjoyment: 6`, `ENJOYMENT_ALWAYS`) puts the move into every generated session. The cache is
+`tumble-trainer-v4.10.0`; data-schema 24 (the planned goal-split moves to v25).
+
+### Generator
+
+`selectMoves` takes Always moves before the care picks and the greedy fill, best effective score
+first (Always scores like 5; pool order breaks ties). They use up slots and count towards family,
+section, care and budget totals, so the rest of the session is built around them.
+
+- **Always ignores**: the score-0 drop (goal weights), family caps, the standing load budgets
+  (including the weekly-classes impact budget) and the `moves` limit. More Always moves than
+  slots means a longer session, 'short' intent included.
+- **Still keeps it out**: Off (`disabled`), a priority-1 tag (gym-only At home, hard avoid), the
+  readiness caps, and a load budget that TODAY's readiness/intent dials tightened below its
+  standing value (`alwaysBudgets`: class soon, gym prep, low-impact, upper, recovery, low energy,
+  wrist/back not good). A coach `tweak_today_remove` also still drops it for the day.
+- `bustsBudget` now ignores the impact budget for zero-impact moves: totals could never exceed the
+  budget before, but an Always jump can, and every remaining move would have been rejected.
+
+Main pool only, like the rest of the rating: warm-up, cool-down and Daily have no hearts.
+
+### UI + coach
+
+The Moves-tab ♥ cycles 1 → … → 5 → Always → 1; Always is a filled accent button, and its row lets
+the controls wrap below the name on narrow phones. `set_enjoyment` and `validateRoutine` accept
+1–6 (6 = Always; the coach is told to use it only on request), and the coach context prints
+`name=Always`.
+
+### Migration + exports
+
+`migrateRoutineV24` is gated, idempotent and prose-only (re-stamps `structure`). New exports:
+`ENJOYMENT_ALWAYS`, `isAlwaysMove`, `enjoymentLabel`, `alwaysBudgets`, `migrateRoutineV24`.
