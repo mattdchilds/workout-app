@@ -1,6 +1,6 @@
 # GO.md: the /go journal
 
-Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is `todo.txt`.
+Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is the phone inbox (`python I:/todo-inbox/todo.py`).
 
 ## For Matthew
 

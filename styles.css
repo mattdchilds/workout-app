@@ -377,6 +377,7 @@ html, body {
   cursor: pointer;
   min-height: 44px;
 }
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .btn.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
 .btn.ghost { background: none; }
 .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 50%, var(--line)); }

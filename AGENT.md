@@ -21,7 +21,7 @@ only pick it up if the service-worker cache name was bumped.
 | `SPEC.md` | Running changelog/spec. Append one `## vX.Y — Title` section per release (match prior sections' style). |
 | `REDESIGN.md` | v4 architecture plan of record. Only touch when the plan itself changes. |
 | `HOW-TO-RUN.txt` | Serving, phone install, cache-refresh instructions. |
-| `todo.txt` | The user's own list — clear out finished todos, but only add to it if explicitly asked. |
+| (not in the repo) | The user's own to-do list is the phone inbox, `I:/todo-inbox` on the PC: `python I:/todo-inbox/todo.py` prints this project's queue, `done ID "result"` takes a finished one off. He adds to it from the app's Settings › To-dos (a link to the inbox's page over Tailscale). |
 
 ## Two independent version numbers
 
@@ -133,3 +133,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   plyo (impact ≥ 1) pair with a no-impact quality-sensitive move; Tibialis raises gets `muscle`
   (data-schema 23).
 - v4.10: ♥ Always (`enjoyment: 6`) forces a move into every session (data-schema 24, prose-only).
+- v4.10.1: Settings › To-dos links to the PC's to-do inbox (`TODO_URL`); `todo.txt` is gone.

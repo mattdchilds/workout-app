@@ -2028,3 +2028,13 @@ the controls wrap below the name on narrow phones. `set_enjoyment` and `validate
 
 `migrateRoutineV24` is gated, idempotent and prose-only (re-stamps `structure`). New exports:
 `ENJOYMENT_ALWAYS`, `isAlwaysMove`, `enjoymentLabel`, `alwaysBudgets`, `migrateRoutineV24`.
+
+## v4.10.1 — To-dos
+
+Settings gets a **To-dos** panel: one button, **Report a to-do**, that opens Matthew's to-do inbox
+(`TODO_URL`: a page served by his PC over Tailscale, one for all his apps, opened on this app's
+queue) in the browser. There he adds what should be fixed or changed, answers what a session
+asked, and sees what was done. The inbox is not part of this repo and the app sends it nothing:
+it is a link (`a.btn`). It takes `todo.txt`'s place, which is deleted: a `/go` session reads the
+queue with `python I:/todo-inbox/todo.py` (AGENT.md, the `go` skill). The cache is
+`tumble-trainer-v4.10.1`; no data-schema change.

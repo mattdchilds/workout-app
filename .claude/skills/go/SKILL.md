@@ -1,13 +1,13 @@
 ---
 name: go
-description: Continuous autonomous work on Tumble Trainer, the workout app (i:\Workout App). Use when Matthew types /go, or a bare "go" with no other task. Works the next line of todo.txt; when todo.txt is empty it picks one useful piece of work that needs no human eyes. Either way it finishes it, logs it in GO.md and queues anything that needs Matthew.
+description: Continuous autonomous work on Tumble Trainer, the workout app (i:\Workout App). Use when Matthew types /go, or a bare "go" with no other task. Works the top to-do of Matthew's queue (the phone inbox, I:/todo-inbox/todo.py); when the queue is empty it picks one useful piece of work that needs no human eyes. Either way it finishes it, logs it in GO.md and queues anything that needs Matthew.
 ---
 
 # Go
 
 Matthew is not watching. Anything after `/go` (`$ARGUMENTS`) is his direction for this
-session; with nothing there, the work comes from `todo.txt`, and from your own judgement
-once that is empty. One piece of work per session, finished properly, logged.
+session; with nothing there, the work comes from his queue (the to-dos he types on his
+phone), and from your own judgement once that is empty. One piece of work per session, finished properly, logged.
 
 ## What this project is
 
@@ -17,13 +17,16 @@ checklist, how to verify); read it first.
 
 ## Start
 
-1. Read `todo.txt` and `GO.md` and `AGENT.md`. `todo.txt` is Matthew's queue: one line an item,
-   top first, he edits it. `GO.md` is your journal: **For Matthew** (what waits on him),
+1. Run `python I:/todo-inbox/todo.py` and read `GO.md` and `AGENT.md`. The command prints Matthew's queue: the
+   to-dos he types on his phone's To-dos page, top first, each with an id, and under one
+   what a session asked him and what he answered. (No `I:/todo-inbox` on this machine: no
+   queue here, it is free time.) `GO.md` is your journal: **For Matthew** (what waits on him),
    **Menu** (candidate work), **Done and dead ends** (what not to repeat).
-2. **`todo.txt` has lines:** take the top one you can finish and prove in this session
-   without Matthew. A line that needs his eyes or a decision is skipped: put the question
-   under **For Matthew** and take the next. A few small related lines may go together.
-3. **`todo.txt` is empty, or every line waits on him:** free time. Take one item from the
+2. **The queue has to-dos:** take the top one you can finish and prove in this session
+   without Matthew. One that needs his eyes or a decision is asked on his phone,
+   `python I:/todo-inbox/todo.py ask ID "the one question"`, and skipped; so is one the list
+   marks WAITS ON MATTHEW. Take the next. A few small related ones may go together.
+3. **The queue is empty, or every to-do waits on him:** free time. Take one item from the
    Menu or find one. Favour, in order: a bug you can reproduce; a test or check that proves
    something only assumed; tightening code on the main path; deleting what is dead; a note a
    future session needs; research; an idea written down. Vary the kind of work between
@@ -38,19 +41,23 @@ checklist, how to verify); read it first.
   proposal.
 - **Prove it by running**, not by reading: follow `AGENT.md`'s Verification section (serve the folder, open
   it in the browser pane, exercise the change, check the console).
-- **Never ask, queue.** What needs Matthew goes under **For Matthew** in `GO.md` as one
-  entry: the exact command or steps, the one thing to judge, how long it takes.
+- **Never ask in the reply.** A question on one of his to-dos is `ask` (Start, 2): he
+  answers on his phone and the answer comes back with the to-do. Anything else that needs
+  Matthew goes under **For Matthew** in `GO.md` as one entry: the exact command or steps, the one thing to judge, how long it takes.
 - **Free-time work does not change what Matthew gets** (a feature, a look, a tuned number,
-  his data): write it up as a proposal under **For Matthew** instead. A `todo.txt` line is
+  his data): write it up as a proposal under **For Matthew** instead. A to-do of his queue is
   his ask and may change anything it says.
-- `todo.txt` is his: delete the lines you finish, never add, tick or annotate.
+- The queue is his: `done` what you finish, `ask` what needs him; never add a to-do or
+  reword one.
 - Do not grow the project for its own sake; delete what a change makes dead. Stop before the
   work gets speculative: a half-built thing is worse than a logged plan.
 - **Never commit** his training data, a backup export or an OpenAI key. The repo is public.
 
 ## Finish
 
-1. Delete the finished line(s) from `todo.txt`.
+1. `python I:/todo-inbox/todo.py done ID "what came of it"` for each to-do finished: it leaves
+   the queue and that line is what he reads on his phone under Done lately, so make it one
+   plain sentence of what changed for him.
 2. Log it in `GO.md` under **Done and dead ends**: the date, the item, what came of it (the
    proof, the commit), where it leads. A dead end is logged as plainly as a win, with why it
    is dead. Move the item off the Menu.

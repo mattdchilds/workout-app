@@ -30,6 +30,9 @@ const V2_KEY = 'tumbleTrainer.v2';
 // v3.9 Coach: the OpenAI API key lives in its OWN localStorage slot — NEVER inside
 // `state` — so export/import backups never carry the secret off-device.
 const OPENAI_KEY = 'tumbleTrainer.openaiKey';
+// v4.10.1 Settings › To-dos: Matthew's to-do inbox on his PC (one page for all his apps, reached
+// over Tailscale; this repo holds no to-do list). The next /go on the PC works its queue.
+const TODO_URL = 'https://desktop.tail595cdb.ts.net:8444/?app=tumble';
 const OPENAI_MODEL = 'gpt-5.6-sol';             // gpt-5.x: no `temperature`; tools+reasoning need /v1/responses
 const OPENAI_REASONING_EFFORT = 'medium';
 const COACH_MAX_ITERS = 6;                      // agentic loop cap (tool round-trips per send)
@@ -4560,6 +4563,14 @@ function renderSettings() {
         escapeHtml(state.settings.coachProfile || '') + '</textarea>' +
     '</div>' +
     '<p class="muted">The Coach reads this plus your full routine, generation settings, and today\'s generated session as context.</p>' +
+    '</section>';
+
+  // To-dos (v4.10.1): a link out to the PC's to-do inbox
+  html += '<section class="panel"><h3>To-dos</h3>' +
+    '<div class="row wrap">' +
+      '<a class="btn" href="' + TODO_URL + '" target="_blank" rel="noopener">Report a to-do</a>' +
+    '</div>' +
+    '<p class="muted">Something to fix or change in this app. Opens the to-do page on the PC (Tailscale on); it is built at the next go.</p>' +
     '</section>';
 
   // Data
