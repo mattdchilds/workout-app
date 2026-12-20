@@ -60,6 +60,10 @@ only pick it up if the service-worker cache name was bumped.
   priority multipliers, recency boost, section diminishing returns), `buildWarmup`,
   `buildCooldown`, `buildDaily`, `buildSession`, `buildFutureSession`. All apply
   `passesReadiness`; module-based builders drop modules emptied by gating.
+- **Completed work** (v4.11): `state.doneToday` keeps each ticked card as it was; `syncDone` (start of
+  `render`) records it, `selectToday` / `keepDone` / `supersetPlan` put it back into any later
+  rebuild. Never let a plan change drop, re-dose or regroup a completed card, and never let a tick
+  reshuffle the unfinished ones.
 - **Rendering**: Gym/Today tab (readiness panel `renderReadinessPanel`, adjust-session
   panel, block cards), cool-down/daily cards, Settings, Coach (OpenAI chat; context
   builders summarize state into prose).
@@ -134,3 +138,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   (data-schema 23).
 - v4.10: ♥ Always (`enjoyment: 6`) forces a move into every session (data-schema 24, prose-only).
 - v4.10.1: Settings › To-dos links to the PC's to-do inbox (`TODO_URL`); `todo.txt` is gone.
+- v4.11: completed cards stay as they were for the rest of the day (`state.doneToday`); Explain asks only
+  what the move is and how to do it.

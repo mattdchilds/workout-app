@@ -173,6 +173,20 @@ function normalizeSessionTweaks(tw, session) {
   return { session: session, drops: strs(tw.drops), adds: strs(tw.adds), doses: doses };
 }
 
+function emptyDone() { return { gym: [], daily: [] }; }
+// v4.11: repair a stored doneToday. Keeps only entries with a block, a key and moves that carry a
+// dose. Repaired on every load, not schema-versioned. Pure.
+function normalizeDone(d) {
+  const out = emptyDone();
+  Object.keys(out).forEach((tab) => {
+    if (!d || !Array.isArray(d[tab])) return;
+    out[tab] = d[tab].filter((e) => e && typeof e.block === 'string' && typeof e.key === 'string' &&
+      Array.isArray(e.moves) && e.moves.length && e.moves.every((m) => m && m.name && m.dose) &&
+      (e.block !== 'main' || e.key === e.moves[0].name));
+  });
+  return out;
+}
+
 function freshState(routine) {
   return {
     version: 2,
@@ -210,6 +224,9 @@ function freshState(routine) {
     // v4.8.8: today-only coach edits to the generated session (drops/adds/dose overrides keyed to
     // the current session index); never touch the routine/pool; cleared on finish / new day. null = none.
     sessionTweaks: null,
+    // v4.11: the cards completed today, per tab, as they were when completed (see syncDone). The
+    // planner keeps them whatever changes later in the day; cleared on finish / new day.
+    doneToday: emptyDone(),
     // v4.1 (Phase 3): per-session readiness + intent (cleared on finish). Not in settings /
     // routine — a transient body-state the generator filters/budgets against. See selectMoves.
     sessionIntent: 'default',     // 'default'|'gym-prep'|'recovery'|'low-impact'|'short'|'upper'
@@ -1525,6 +1542,7 @@ function normalizeState(obj) {
   // v4.8.8: today-only coach session tweaks — repaired like readiness (not schema-versioned). Any
   // stamp that doesn't match the current session index is dropped (a rolled-over session invalidates them).
   merged.sessionTweaks = normalizeSessionTweaks(merged.sessionTweaks, merged.session);
+  merged.doneToday = normalizeDone(merged.doneToday);
   // v4.6: the v4.2 24h-feedback region-status map is retired — drop any stale persisted copy.
   delete merged.regionStatus;
 
@@ -2472,8 +2490,11 @@ function sessionMoveCost(moves, autoSuperset, routine) {
  *      v4.8.1: a candidate is eligible only if adding it keeps total cost <= `moves`
  *      (superset members cost 0.5), so the session never overshoots the slider.
  * Returns the selected move objects in their original pool order.
+ * v4.11: `forced` = moves already completed today that the plan would otherwise lose. They go in
+ * before everything else, past every filter, and use up slots and budgets like any pick.
  */
-function selectMoves(st) {
+function selectMoves(st, forced) {
+  forced = forced || [];
   const b = (st.routine && st.routine.blocks) || {};
   // v3.7: drop moves the user disabled in the Moves tab, and any move a tag hard-avoids
   // (a tag at effective priority 1). Surviving moves keep a per-tag score multiplier
@@ -2487,14 +2508,21 @@ function selectMoves(st) {
   const caps = readinessCaps(st);
   const pool = [];
   const tagMults = [];
+  const isForced = (move) => forced.indexOf(move) >= 0;
+  const inPool = {};
   (b.moves || []).forEach((ex) => {
-    if (!ex || ex.disabled) return;
+    if (!ex) return;
+    inPool[ex.name] = true;
+    const kept = forced.find((m) => m.name === ex.name);
+    if (kept) { pool.push(kept); tagMults.push(1); return; }
+    if (ex.disabled) return;
     if (!passesReadiness(ex, caps)) return;
     const f = tagScoreFactor(ex, st.routine, settings, day);
     if (f.excluded) return;
     pool.push(ex);
     tagMults.push(f.mult);
   });
+  forced.forEach((m) => { if (!inPool[m.name]) { pool.push(m); tagMults.push(1); } });   // deleted since
   const goals = ((st.routine && st.routine.goals) || []).filter((g) => g && g.kind === 'training');
   const log = st.log || [];
   // v4.1: intent 'short' trims the move budget by two (floor 3); otherwise settings.moves.
@@ -2505,7 +2533,7 @@ function selectMoves(st) {
   const lightKeys = readinessLightKeys(st);
   pool.forEach((move, i) => {
     const base = scoreMove(move, goals);
-    if (base <= 0 && !isAlwaysMove(move)) return;
+    if (base <= 0 && !isAlwaysMove(move) && !isForced(move)) return;
     const last = lastCompletedIndex(move.name, log);
     const sessionsSince = last < 0 ? 6 : Math.min(log.length - last, 6);
     scored.push({ move, i, section: move.section || 'floor',
@@ -2558,6 +2586,7 @@ function selectMoves(st) {
     addToBudgetTotals(budgetTotals, pick.move);
     chosen.push(pick);
   };
+  forced.forEach((m) => take(remaining.findIndex((c) => c.move === m)));   // v4.11: completed today
   // v4.10: moves rated Always go in first, best score first (ties by pool order), regardless
   // of family caps, standing load budgets or the moves slider. Only a budget today's dials
   // tightened can hold one back (alwaysBudgets).
@@ -2611,6 +2640,58 @@ function selectMoves(st) {
 
   chosen.sort((a, b2) => a.i - b2.i);           // back to pool order for stable render
   return chosen.map((o) => o.move);
+}
+
+/* --- v4.11: work completed today -------------------------------------------- *
+ * The session is rebuilt on every render, so a readiness dial, a slider or a coach edit can change
+ * it at any time. state.doneToday records each completed card per tab, as it was when completed:
+ *   { block: 'warmup'|'main'|'cooldown'|'daily', key: its state.checks key, moves: [copies],
+ *     group: main block only, the member names of the superset it was completed in ([] = alone) }
+ * The builders below put these back, unchanged, into whatever they generate. An entry counts only
+ * while its check is still on.
+ */
+function doneEntries(st, tab, block) {
+  const list = (st.doneToday && st.doneToday[tab]) || [];
+  return list.filter((e) => e.block === block && st.checks && st.checks[e.key]);
+}
+
+// Put completed cards back into a warm-up / cool-down / daily plan (`prepared` modules). A warm-up
+// module is one card, so its moves are restored whole; elsewhere each move is its own card.
+function keepDone(prepared, entries, modules, roleOrder) {
+  entries.forEach((e) => {
+    const name = e.moves[0].group;
+    let p = prepared.find((x) => x.name === name);
+    if (!p) {
+      const mi = modules.findIndex((m) => m && m.name === name);
+      p = { role: mi >= 0 ? modules[mi].role : roleOrder[0], name: name, mi: mi >= 0 ? mi : 999, moves: [] };
+      prepared.push(p);
+    }
+    if (e.block === 'warmup') { p.moves = e.moves; return; }
+    const at = p.moves.findIndex((m) => m.name === e.key);
+    if (at >= 0) p.moves[at] = e.moves[0];
+    else p.moves.push(e.moves[0]);
+  });
+}
+
+/*
+ * Today's main moves: the generator's picks plus the coach's tweaks, always including what is
+ * already completed. Only completed moves the plan lost are forced, one at a time in the order
+ * they were completed: ticking a move that is in the plan therefore never reshuffles the rest.
+ */
+function selectToday(st) {
+  const done = doneEntries(st, 'gym', 'main');
+  const forced = [];
+  for (;;) {
+    const picked = applySessionTweaks(st, selectMoves(st, forced));
+    const lost = done.find((e) => !picked.some((ex) => ex.name === e.key));
+    if (!lost) {
+      return picked.map((ex) => {
+        const e = done.find((d) => d.key === ex.name);
+        return e ? Object.assign({}, e.moves[0], { doneGroup: e.group || [] }) : ex;
+      });
+    }
+    forced.push(lost.moves[0]);
+  }
 }
 
 /* --- v4.3 (Phase 5): warm-up engine ---------------------------------------- *
@@ -2725,6 +2806,7 @@ function buildWarmup(st, context) {
     if (!moves.length) return;                                // module emptied by gating falls out
     prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
   });
+  keepDone(prepared, doneEntries(st, context === 'daily' ? 'daily' : 'gym', 'warmup'), all, WARMUP_ROLE_ORDER);
 
   const out = [];
   WARMUP_ROLE_ORDER.forEach((role) => {
@@ -2808,6 +2890,7 @@ function buildCooldown(st, context) {
     if (!moves.length) return;                                    // module emptied by gating falls out
     prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
   });
+  keepDone(prepared, doneEntries(st, context === 'daily' ? 'daily' : 'gym', 'cooldown'), all, COOLDOWN_ROLE_ORDER);
 
   const out = [];
   COOLDOWN_ROLE_ORDER.forEach((role) => {
@@ -2903,6 +2986,7 @@ function buildDaily(st) {
     if (!moves.length) return;                                    // module emptied by gating (or the goal filter) falls out
     prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
   });
+  keepDone(prepared, doneEntries(st, 'daily', 'daily'), all, DAILY_ROLE_ORDER);
 
   const out = [];
   DAILY_ROLE_ORDER.forEach((role) => {
@@ -2934,7 +3018,8 @@ function applySessionTweaks(st, selected) {
   const tw = st.sessionTweaks;
   if (!tw || tw.session !== st.session) return selected;
   let out = selected;
-  const drops = tw.drops || [];
+  const done = doneEntries(st, 'gym', 'main').map((e) => e.key);   // v4.11: never drop completed work
+  const drops = (tw.drops || []).filter((n) => done.indexOf(n) === -1);
   if (drops.length) out = out.filter((ex) => drops.indexOf(ex.name) === -1);
   const adds = tw.adds || [];
   if (adds.length) {
@@ -2981,7 +3066,7 @@ function buildSession(st) {
   // selectMoves runs FIRST; the warm-up block is still pushed first so it renders at the top.
   // v4.8.8: today-only coach tweaks apply to the selected main-block moves BEFORE ordering and
   // warm-up-context derivation, so section ordering and the warm-up/cool-down context see them.
-  const selected = applySessionTweaks(st, selectMoves(st));
+  const selected = selectToday(st);
   // v4.4: warm-up and cool-down share the SAME delivery context (they must agree on the kind
   // of day), so compute it once from the selected middle sections.
   const context = warmupContext(selected);
@@ -3040,6 +3125,7 @@ function buildFutureSession(st, offset) {
   for (let step = 0; step < offset; step++) {
     const build = buildSession(sim);
     sim.log.push(simulatedLogEntry(sim, build));
+    sim.doneToday = emptyDone();                 // v4.11: today's completed work stays today's
     sim.session += 1;
   }
   return buildSession(sim);
@@ -3243,6 +3329,7 @@ function render() {
   // v4.8.1: roll over a stale calendar day before drawing (cheap string compare on the common
   // path). Only mutates state/saves; it never calls render(), so this cannot recurse.
   rolloverNewDay();
+  syncDone();
   const y = window.scrollY;
   renderTabs();
   const view = document.getElementById('view');
@@ -3766,14 +3853,24 @@ function wouldSuperset(entries, cand, routine) {
  */
 function supersetPlan(build) {
   const members = [];
+  const kept = {};          // v4.11: completed moves keep the superset they were completed in
   (build.blocks || []).forEach((bl) => {
     if (bl.key !== 'floor') return;
     bl.exercises.forEach((ex) => {
-      if (ex && ex.muscle) members.push({ ex: ex, block: bl.key });
+      if (!ex || !ex.muscle) return;
+      const m = { ex: ex, block: bl.key };
+      if (!ex.doneGroup) { members.push(m); return; }
+      const k = ex.doneGroup.join('|');
+      if (k) (kept[k] = kept[k] || []).push(m);
     });
   });
+  const keptGroups = Object.keys(kept).map((k) => {
+    const names = kept[k][0].ex.doneGroup;
+    return { location: kept[k][0].ex.location || 'floor', size: names.length,
+      members: kept[k].sort((a, b) => names.indexOf(a.ex.name) - names.indexOf(b.ex.name)) };
+  }).filter((g) => g.members.length === g.size);      // a member un-ticked since: the rest stand alone
   const map = new Map();
-  groupSupersets(members).forEach((g) => {
+  keptGroups.concat(groupSupersets(members)).forEach((g) => {
     if (g.members.length < 2) return;
     const moves = g.members.map((m) => m.ex);
     const goals = [];
@@ -4304,11 +4401,7 @@ function deleteMove(i) {
   if (at !== -1) moves.splice(at, 1);
   state.deletedMoves = state.deletedMoves || [];
   if (m.name && state.deletedMoves.indexOf(m.name) === -1) state.deletedMoves.push(m.name);
-  // Drop any per-move session state so a stale key can't linger.
-  delete state.intensity[m.name];
-  delete state.checks[m.name];
-  delete state.setsDone[m.name];
-  if (ui.expanded.has(m.name)) ui.expanded.delete(m.name);
+  forgetMove(m.name);
   saveState();
   render();
 }
@@ -5299,6 +5392,7 @@ function applyCoachTool(name, args, trial) {
         if (todayMainNames().indexOf(args.name) === -1) {
           return err('tweak_today_remove: "' + args.name + '" is not in today\'s generated main-block session');
         }
+        if (isDoneToday(args.name)) return err('tweak_today_remove: "' + args.name + '" is already completed today');
         const tw = tweaks();
         if (tw.drops.indexOf(args.name) === -1) tw.drops.push(args.name);
         tw.adds = tw.adds.filter((n) => n !== args.name);          // a dropped move can't also be an add
@@ -5339,6 +5433,7 @@ function applyCoachTool(name, args, trial) {
         if (todayMainNames().indexOf(args.name) === -1) {
           return err('tweak_today_dose: "' + args.name + '" is not in today\'s generated main-block session');
         }
+        if (isDoneToday(args.name)) return err('tweak_today_dose: "' + args.name + '" is already completed today');
         const dose = { sets: d.sets, amount: d.amount, unit: d.unit };
         if (d.weight != null) dose.weight = d.weight;
         tweaks().doses[args.name] = dose;
@@ -5404,9 +5499,11 @@ function coachSessionContext() {
   try {
     const built = buildSession(state);
     lines.push('Session #' + built.session + ' · Day ' + built.day);
+    // v4.11: completed work is marked, so the Coach plans around it. Warm-up checks are per module.
     built.blocks.forEach((b) => {
       const moves = (b.exercises || []).map((ex) =>
-        ex.name + ' (' + formatDose(effectiveDose(ex)) + ')').join('; ');
+        ex.name + ' (' + formatDose(effectiveDose(ex)) + ')' +
+        (state.checks[b.key === 'warmup' && ex.group ? 'warmup:' + ex.group : ex.name] ? ' [done]' : '')).join('; ');
       lines.push(b.title + ': ' + (moves || '(none)'));
     });
   } catch (e) {
@@ -5414,7 +5511,7 @@ function coachSessionContext() {
   }
   try {
     const daily = buildDaily(state).map((ex) =>
-      ex.name + ' (' + formatDose(effectiveDose(ex)) + ')').join('; ');
+      ex.name + ' (' + formatDose(effectiveDose(ex)) + ')' + (state.checks[ex.name] ? ' [done]' : '')).join('; ');
     lines.push('Daily practice: ' + (daily || '(none)'));
   } catch (e) {
     lines.push('Daily practice: (unavailable)');
@@ -5583,7 +5680,8 @@ function coachSystemPrompt() {
     'TODAY\'S GENERATED SESSION (planner output the athlete sees on the Gym tab). You CAN adjust',
     'THIS one instance with the tweak_today_* tools (one-off drops / adds / dose overrides that are',
     'auto-cleared when the session is finished or a new day starts). Editing the pool/goals instead',
-    'changes FUTURE generated output. Both routes still stage for the athlete\'s Apply:',
+    'changes FUTURE generated output. Both routes still stage for the athlete\'s Apply. [done] marks',
+    'work already completed today: it stays as it is, so adjust only what is left:',
     coachSessionContext(),
     '',
     'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first). REST lines are',
@@ -5739,7 +5837,7 @@ function coachExplainMove(name) {
   ui.coach.pending = null;                 // a new message discards any stale staged edit
   ui.coach.error = null;
   ui.coach.messages.push({ role: 'user',
-    text: 'Explain "' + name + '": what it is, how to perform it with good form (key cues), and why it\'s in my plan. Keep it brief.' });
+    text: 'Explain "' + name + '": what it is and how to perform it with good form (key cues). Keep it brief.' });
   ui.coach.busy = true;
   render();
   coachRun();
@@ -5770,10 +5868,7 @@ function coachApplyPending() {
   (p.deletedNames || []).forEach((name) => {
     state.deletedMoves = state.deletedMoves || [];
     if (state.deletedMoves.indexOf(name) === -1) state.deletedMoves.push(name);
-    delete state.intensity[name];
-    delete state.checks[name];
-    delete state.setsDone[name];
-    if (ui.expanded.has(name)) ui.expanded.delete(name);
+    forgetMove(name);
   });
   state.dismissed = {};                    // a routine change can invalidate per-session keys (mirrors rollback)
   // v4.8.8: adopt the staged today-only session tweaks (pending always carries the field — an
@@ -6188,6 +6283,69 @@ function cycleDailyMode() {
   render();
 }
 
+/*
+ * v4.11: bring state.doneToday in line with the checks. render() calls it before building a view,
+ * so every tick is recorded under the settings it was made with, before anything can change the
+ * plan. An item both tabs show is recorded for both. Un-ticking removes the record.
+ */
+function syncDone() {
+  const before = JSON.stringify(state.doneToday);
+  // A superset's own check stands only while every member is checked (a member can be un-ticked on
+  // its own while Auto superset is off).
+  Object.keys(state.checks).forEach((key) => {
+    if (key.indexOf('superset:') !== 0) return;
+    if (key.slice('superset:'.length).split('|').every((n) => state.checks[n])) return;
+    delete state.checks[key];
+    delete state.setsDone[key];
+  });
+  const done = state.doneToday = state.doneToday || emptyDone();
+  Object.keys(done).forEach((tab) => { done[tab] = done[tab].filter((e) => state.checks[e.key]); });
+  if (Object.keys(state.checks).length) {
+    const add = (tab, block, key, moves, group) => {
+      if (!state.checks[key] || done[tab].some((e) => e.block === block && e.key === key)) return;
+      const entry = { block: block, key: key, moves: deepClone(moves) };
+      if (group) entry.group = group;
+      done[tab].push(entry);
+    };
+    const addWarmup = (tab, exercises) => warmupGroups(exercises).forEach((it) => {
+      if (it.kind === 'group') add(tab, 'warmup', it.card.name, it.card.moves);
+      else add(tab, 'warmup', it.ex.name, [it.ex]);
+    });
+    const build = buildSession(state);
+    const plan = state.autoSuperset ? supersetPlan(build) : new Map();
+    build.blocks.forEach((bl) => {
+      if (bl.key === 'warmup') { addWarmup('gym', bl.exercises); return; }
+      bl.exercises.forEach((ex) => {
+        if (bl.key === 'cooldown') { add('gym', 'cooldown', ex.name, [ex]); return; }
+        const card = plan.get(ex);
+        add('gym', 'main', ex.name, [ex],
+          card && state.checks[card.name] ? card.moves.map((m) => m.name) : []);
+      });
+    });
+    addWarmup('daily', buildWarmup(state, 'daily'));
+    buildDaily(state).forEach((ex) => add('daily', 'daily', ex.name, [ex]));
+    buildCooldown(state, 'daily').forEach((ex) => add('daily', 'cooldown', ex.name, [ex]));
+  }
+  if (JSON.stringify(done) !== before) saveState();
+}
+
+// True when the move was completed today (on either tab).
+function isDoneToday(name) {
+  return !!state.checks[name] && ['gym', 'daily'].some((tab) =>
+    ((state.doneToday && state.doneToday[tab]) || []).some((e) => e.key === name));
+}
+
+// A move was deleted: drop its name-keyed state so a stale key can't linger. A move completed
+// today keeps it, so it still shows, and is logged, as done at the dose it was done at.
+function forgetMove(name) {
+  if (!isDoneToday(name)) {
+    delete state.intensity[name];
+    delete state.checks[name];
+    delete state.setsDone[name];
+  }
+  ui.expanded.delete(name);
+}
+
 /* --- v4.8.1: calendar-day rollover --------------------------------------- *
  * The per-day state (checks, setsDone, rest clock, readiness dials, session intent)
  * is meant to describe TODAY. If the app is left open (or a PWA is reopened) after
@@ -6255,6 +6413,7 @@ function rolloverNewDay() {
   } else {
     // No gym work begun — just reset today's transient state (readiness dials are today's dials).
     state.checks = {};
+    state.doneToday = emptyDone();
     state.setsDone = {};
     state.rest = { name: null, startedAt: null };
     state.readiness = defaultReadiness();
@@ -6320,6 +6479,7 @@ function finishSession(note) {
   state.log.push(entry);
   state.session += 1;
   state.checks = {};
+  state.doneToday = emptyDone();
   state.collapsed = {};          // v3.6: a fresh session starts with every block expanded
   state.setsDone = {};           // Feature E: per-session, cleared on finish
   state.rest = { name: null, startedAt: null };
@@ -6721,6 +6881,8 @@ if (typeof module !== 'undefined' && module.exports) {
     // (Node-safe — no document). coachReviewSession/tweak-clear touch document via setView, so unexported.
     applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks, coachStagePending,
     logDailyPractice, rolloverNewDay, finishSession,
+    // v4.11 work completed today
+    syncDone, isDoneToday, forgetMove, normalizeDone, selectToday,
     _ui: ui,
     _set: (s) => { state = s; },
     _setSeed: (s) => { SEED_ROUTINE = s; }

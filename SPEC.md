@@ -2038,3 +2038,32 @@ asked, and sees what was done. The inbox is not part of this repo and the app se
 it is a link (`a.btn`). It takes `todo.txt`'s place, which is deleted: a `/go` session reads the
 queue with `python I:/todo-inbox/todo.py` (AGENT.md, the `go` skill). The cache is
 `tumble-trainer-v4.10.1`; no data-schema change.
+
+## v4.11 — Completed work stays put
+
+The session is rebuilt on every render, so a readiness dial, a slider, a length toggle or a coach
+edit made mid-session could drop a move already ticked, or regroup its superset under a new card
+that showed as not done. Now whatever is completed stays, as it was when completed, until the day
+ends. The cache is `tumble-trainer-v4.11.0`; no data-schema change.
+
+- `state.doneToday` (`{ gym: [], daily: [] }`) holds a copy of each completed card per tab: its
+  block, its check key, its moves, and for a Floor move the superset it was completed in.
+  `syncDone()` brings it in line with `state.checks` at the start of every `render()`, so a tick is
+  recorded before anything can change the plan. `normalizeDone` repairs it on load; finishing the
+  session or a new day clears it.
+- **Main blocks** (`selectToday`): the plan is generated as before. A completed move it no longer
+  contains is forced back in (`selectMoves(st, forced)`) past every filter, using up slots and load
+  budgets, so the rest is planned around it. Only missing moves are forced, in the order they were
+  completed: ticking a move that is in the plan never reshuffles what is left.
+- **Warm-up, cool-down, Daily** (`keepDone`): a completed warm-up card keeps its moves; a completed
+  cool-down or Daily move goes back into its module.
+- **Supersets** (`supersetPlan`): a completed superset keeps its members, and a move completed alone
+  stays alone. A superset's own check is dropped once one of its members is un-ticked.
+- A move deleted after it was completed still shows and is logged that day (`forgetMove`).
+- **Coach**: completed work is marked `[done]` in its context, and `tweak_today_remove` /
+  `tweak_today_dose` refuse a completed move.
+- Only completed cards are kept. One with some sets or rounds filled is still replanned, so "skip"
+  on a sore knee takes a half-done squat away. Un-ticking a move today's dials exclude removes it.
+- ▲ Progress / ▼ Easier on a completed move still changes its dose, as before.
+
+The **Explain** button no longer asks the Coach why the move is in the plan.
