@@ -2067,3 +2067,14 @@ ends. The cache is `tumble-trainer-v4.11.0`; no data-schema change.
 - ▲ Progress / ▼ Easier on a completed move still changes its dose, as before.
 
 The **Explain** button no longer asks the Coach why the move is in the plan.
+
+## v4.11.1 — The log keeps the dose that was done
+
+▲ Progress / ▼ Easier (or Reset) tapped on a completed move rewrote the dose that day's log recorded,
+because the log is written at the day rollover from the ladder step the move is on by then. Each
+`state.doneToday` entry (all but the warm-up, which logs no dose) now carries the `dose` it was
+completed at, and `loggedDose(ex)` returns it for the gym log, the Daily log, the impact contacts and
+the Coach's `[done]` lines. A move that is not completed still logs its effective dose. To log a
+different dose for a completed move: un-tick it, step it, tick it again. The cards look as before: a
+completed one still shows the dose of the step it is on now. The cache is `tumble-trainer-v4.11.1`;
+no data-schema change.

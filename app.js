@@ -2646,7 +2646,8 @@ function selectMoves(st, forced) {
  * The session is rebuilt on every render, so a readiness dial, a slider or a coach edit can change
  * it at any time. state.doneToday records each completed card per tab, as it was when completed:
  *   { block: 'warmup'|'main'|'cooldown'|'daily', key: its state.checks key, moves: [copies],
- *     group: main block only, the member names of the superset it was completed in ([] = alone) }
+ *     group: main block only, the member names of the superset it was completed in ([] = alone),
+ *     dose: all but the warm-up, the dose it was completed at (see loggedDose) }
  * The builders below put these back, unchanged, into whatever they generate. An entry counts only
  * while its check is still on.
  */
@@ -3282,6 +3283,20 @@ function effectiveDose(ex) {
   const out = { sets: entry.sets, amount: entry.amount, unit: d.unit, weight: entry.weight };
   if (useLevel > 0) out.overridden = true;
   return out;
+}
+
+/*
+ * The dose to log. A completed move keeps the dose it was completed at: ▲ / ▼ tapped after the tick
+ * is for next time. Anything else is its effective dose. Un-ticking and re-ticking records it anew.
+ */
+function loggedDose(ex) {
+  const done = state.doneToday && state.checks[ex.name] && state.doneToday.gym.concat(state.doneToday.daily)
+    .find((e) => e.key === ex.name && e.dose);
+  if (done) return Object.assign({}, done.dose);
+  const eff = effectiveDose(ex);
+  const dose = { sets: eff.sets, amount: eff.amount, unit: eff.unit };
+  if (eff.weight != null) dose.weight = eff.weight;                     // carry physical load
+  return dose;
 }
 
 // "3 × 30 sec" / "3 × 15 reps/side" / "1 × 20 sec/side" / "3 × 8 reps @ 180 lb".
@@ -5492,7 +5507,7 @@ function coachSettingsContext() {
 // v4.8.6: compact prose of what the session planner ACTUALLY generated today — the warm-up,
 // the floor/weights/machines blocks, the cool-down (buildSession) plus the Daily practice
 // block (buildDaily) — so the Coach sees the athlete's real session, not only the pool. Each
-// move rendered as "name (dose)" via effectiveDose/formatDose. Both builds are wrapped in
+// move rendered as "name (dose)" via loggedDose/formatDose. Both builds are wrapped in
 // try/catch so a generator failure degrades to a one-line note instead of breaking the prompt.
 function coachSessionContext() {
   const lines = [];
@@ -5502,7 +5517,7 @@ function coachSessionContext() {
     // v4.11: completed work is marked, so the Coach plans around it. Warm-up checks are per module.
     built.blocks.forEach((b) => {
       const moves = (b.exercises || []).map((ex) =>
-        ex.name + ' (' + formatDose(effectiveDose(ex)) + ')' +
+        ex.name + ' (' + formatDose(loggedDose(ex)) + ')' +
         (state.checks[b.key === 'warmup' && ex.group ? 'warmup:' + ex.group : ex.name] ? ' [done]' : '')).join('; ');
       lines.push(b.title + ': ' + (moves || '(none)'));
     });
@@ -5511,7 +5526,7 @@ function coachSessionContext() {
   }
   try {
     const daily = buildDaily(state).map((ex) =>
-      ex.name + ' (' + formatDose(effectiveDose(ex)) + ')' + (state.checks[ex.name] ? ' [done]' : '')).join('; ');
+      ex.name + ' (' + formatDose(loggedDose(ex)) + ')' + (state.checks[ex.name] ? ' [done]' : '')).join('; ');
     lines.push('Daily practice: ' + (daily || '(none)'));
   } catch (e) {
     lines.push('Daily practice: (unavailable)');
@@ -6305,6 +6320,7 @@ function syncDone() {
       if (!state.checks[key] || done[tab].some((e) => e.block === block && e.key === key)) return;
       const entry = { block: block, key: key, moves: deepClone(moves) };
       if (group) entry.group = group;
+      if (block !== 'warmup') entry.dose = loggedDose(moves[0]);
       done[tab].push(entry);
     };
     const addWarmup = (tab, exercises) => warmupGroups(exercises).forEach((it) => {
@@ -6367,17 +6383,12 @@ function localDayKey() {
 // This stays separate from the gym session log so a Daily-only day does not advance the
 // A/B session index or distort generator recency/progression heuristics that consume state.log.
 function logDailyPractice() {
-  const exercises = buildDaily(state).map((ex) => {
-    const eff = effectiveDose(ex);
-    const dose = { sets: eff.sets, amount: eff.amount, unit: eff.unit };
-    if (eff.weight != null) dose.weight = eff.weight;
-    return {
-      name: ex.name,
-      goals: (ex.goals || []).slice(),
-      dose: dose,
-      done: !!state.checks[ex.name]
-    };
-  });
+  const exercises = buildDaily(state).map((ex) => ({
+    name: ex.name,
+    goals: (ex.goals || []).slice(),
+    dose: loggedDose(ex),
+    done: !!state.checks[ex.name]
+  }));
   if (!exercises.some((ex) => ex.done)) return null;
   const entry = {
     date: new Date().toISOString(),
@@ -6451,9 +6462,7 @@ function finishSession(note) {
       return;
     }
     bl.exercises.forEach((ex) => {
-      const eff = effectiveDose(ex);
-      const dose = { sets: eff.sets, amount: eff.amount, unit: eff.unit };  // EFFECTIVE dose
-      if (eff.weight != null) dose.weight = eff.weight;                     // carry physical load
+      const dose = loggedDose(ex);
       const logged = {
         name: ex.name,
         goals: (ex.goals || []).slice(),
@@ -6464,8 +6473,8 @@ function finishSession(note) {
       // sets × reps ('reps'); doubled for 'reps/side'. Only when done and rep-based.
       const fam = moveFamilyId(ex);
       if (logged.done && (fam === 'landing-impact' || fam === 'jump-power') &&
-          (eff.unit === 'reps' || eff.unit === 'reps/side')) {
-        logged.contacts = eff.sets * eff.amount * (eff.unit === 'reps/side' ? 2 : 1);
+          (dose.unit === 'reps' || dose.unit === 'reps/side')) {
+        logged.contacts = dose.sets * dose.amount * (dose.unit === 'reps/side' ? 2 : 1);
       }
       entry.exercises.push(logged);
     });
@@ -6882,7 +6891,7 @@ if (typeof module !== 'undefined' && module.exports) {
     applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks, coachStagePending,
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
-    syncDone, isDoneToday, forgetMove, normalizeDone, selectToday,
+    syncDone, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
     _ui: ui,
     _set: (s) => { state = s; },
     _setSeed: (s) => { SEED_ROUTINE = s; }
