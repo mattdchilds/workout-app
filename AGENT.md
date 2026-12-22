@@ -18,6 +18,7 @@ only pick it up if the service-worker cache name was bumped.
 | `index.html` | Static shell only; app.js renders everything into it. |
 | `styles.css` | All styling. |
 | `sw.js` | Service worker. `const CACHE = 'tumble-trainer-vX.Y.Z'` is the human-facing release version. |
+| `smoke.js` | The test (see Verification). Not part of the app: no release bump for a change to it. |
 | `SPEC.md` | Running changelog/spec. Append one `## vX.Y — Title` section per release (match prior sections' style). |
 | `REDESIGN.md` | v4 architecture plan of record. Only touch when the plan itself changes. |
 | `HOW-TO-RUN.txt` | Serving, phone install, cache-refresh instructions. |
@@ -109,14 +110,16 @@ prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move
 ## Verification
 
 ```
-node --check app.js                  # syntax (project's own convention)
-node <scratchpad>/smoke.js           # require app.js via module.exports, assert engine fns
+node --check app.js        # syntax
+node smoke.js              # the real app in headless Edge: 3 days of seeded random clicks, 20 to 60 s
+node smoke.js 10 200 7     # more: days, clicks per day, seed
 ```
-Headless boot check (renders real DOM; init failure shows an error page instead of the app):
-```powershell
-Start-Process python -ArgumentList '-m','http.server','8123' -WorkingDirectory 'h:\Projects\Workout App' -PassThru -WindowStyle Hidden
-& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --disable-gpu --virtual-time-budget=8000 --dump-dom http://localhost:8123/index.html
-```
+`smoke.js` serves the folder itself on a free port, with a throwaway browser profile; its header lists what
+it proves. Run it before every push. A failure prints the seed, which replays it exactly. It knows nothing
+of a new feature: for that, `require('./app.js')` in Node and assert on the engine functions, or add a check
+to it, and see the check fail on a copy of the app with the fault put in. To look with your own eyes, serve
+the folder (`python -m http.server PORT`) and open it in the browser pane.
+
 Note: collapsed panels (readiness, adjust-session) don't render their bodies until expanded.
 
 ## Recent history (details in SPEC.md)

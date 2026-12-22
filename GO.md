@@ -16,8 +16,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
 Candidate free-time work, one line each.
 
 - A superset with some rounds filled loses its round dots when the plan regroups it mid-session (dots are keyed by the card's member names).
-- `AGENT.md` Verification names a dead path (`h:\Projects\Workout App`), and the smoke test is rewritten from scratch each session: a small committed `smoke.js` would pay for itself. What worked on
-  2026-12-21: Node alone (built-in `WebSocket`) driving headless Edge over CDP, with seeded random clicks.
 - Daily tab: a completed warm-up or cool-down move is logged only when a gym session was started that day
   (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
 
@@ -25,6 +23,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-21, to-do 186a: `smoke.js`, the test the cut-off /go had begun.** `node smoke.js` clicks through the
+  real app in headless Edge (3 days, 360 seeded random clicks, 20 to 60 s by how busy the PC is); `AGENT.md`,
+  Verification, says when. Proof: it passes on the app with seeds 1 to 5 and fails on 8 of 8 copies with one fault
+  put in (the log takes the ladder's dose; the plan forgets completed moves; a handler throws; a missing precache
+  file; ticks lost on reload; no SPEC section; a completed card's dose drifts; the daily log loses a tick).
+  The first of those had passed because random clicks tapped ▲ on a completed card too rarely: a better click
+  chooser still caught it in only 3 of 5 seeds, so now every test day ends with ▲ on all completed cards: 5 of 5.
+  Also mended: from a Go app session Edge relaunched itself, so the test never started and left a browser running.
+  No app file changed, so no release.
 - **2026-12-21, free time: ▲ / ▼ on a completed move rewrote its logged dose (v4.11.1).** Reproduced with real
   clicks in headless Edge: 17 of 17 completed moves were logged at a dose that was not done, which also fed
   the "completed 4+ times" pip, the impact contacts and the Coach. Now each completed card records its dose

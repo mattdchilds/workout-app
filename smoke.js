@@ -1,0 +1,310 @@
+/*
+ * smoke.js: boots the real app in headless Edge and clicks through it. Not part of the app.
+ *
+ *   node smoke.js [days=3] [clicks=120] [seed=1]
+ *
+ * Needs Node 22+ (built-in fetch and WebSocket) and Edge or Chrome (BROWSER=path overrides).
+ * It serves this folder itself, on a free port, with a throwaway browser profile.
+ *
+ * What it proves:
+ *   - the service worker installs, so every file sw.js precaches exists, and SPEC.md has a section
+ *     for the release sw.js names;
+ *   - the app boots and survives seeded random clicks on every tab with no exception, console
+ *     error or failed request;
+ *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work");
+ *   - state survives a reload unchanged;
+ *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
+ *     when ▲ was tapped after the tick.
+ * A failure prints the seed and the last clicks, which replay it exactly.
+ */
+'use strict';
+const fs = require('fs');
+const http = require('http');
+const os = require('os');
+const path = require('path');
+const { spawn, spawnSync } = require('child_process');
+
+const ROOT = __dirname;
+const [DAYS, CLICKS, SEED] = [3, 120, 1].map((d, i) => +(process.argv[2 + i] || d));
+const TYPES = { html: 'text/html', js: 'text/javascript', css: 'text/css', json: 'application/json',
+  png: 'image/png', webmanifest: 'application/manifest+json' };
+
+// mulberry32: the whole run follows from SEED.
+let seed = SEED >>> 0;
+function rng() {
+  seed = (seed + 0x6D2B79F5) >>> 0;
+  let t = seed;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+function serve() {
+  const server = http.createServer((req, res) => {
+    const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
+    const file = path.join(ROOT, rel);
+    if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
+    if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+      res.writeHead(404); res.end(); return;
+    }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream' });
+    fs.createReadStream(file).pipe(res);
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+function findBrowser() {
+  const pf = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(Boolean);
+  const found = [process.env.BROWSER]
+    .concat(pf.map((d) => path.join(d, 'Microsoft/Edge/Application/msedge.exe')))
+    .concat(pf.map((d) => path.join(d, 'Google/Chrome/Application/chrome.exe')))
+    .concat(['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/microsoft-edge',
+      '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'])
+    .find((p) => p && fs.existsSync(p));
+  if (!found) throw new Error('no Edge or Chrome found: set BROWSER to its path');
+  return found;
+}
+
+// Start the browser and return a DevTools-protocol connection attached to its one page.
+async function launch(profile) {
+  // The edge- flag: started by some parents (a Claude session of the Go app), Edge relaunches itself
+  // and this process exits at once, leaving a browser nobody can reach or stop. Chrome ignores it.
+  const child = spawn(findBrowser(), ['--headless=new', '--disable-gpu', '--no-first-run',
+    '--edge-skip-compat-layer-relaunch', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank']);
+  const wsUrl = await new Promise((ok, fail) => {
+    let err = '';
+    child.stderr.on('data', (d) => {
+      err += d;
+      const m = /DevTools listening on (ws:\/\/\S+)/.exec(err);
+      if (m) ok(m[1]);
+    });
+    child.on('exit', () => fail(new Error('the browser exited before it was ready:\n' + err)));
+  });
+  const ws = new WebSocket(wsUrl);
+  await new Promise((ok, fail) => { ws.onopen = ok; ws.onerror = () => fail(new Error('no DevTools socket')); });
+  const waiting = new Map();
+  const handlers = {};
+  let nextId = 0;
+  let sessionId;
+  const send = (method, params) => new Promise((ok, fail) => {
+    const id = ++nextId;
+    const timer = setTimeout(() => fail(new Error(method + ' timed out')), 30000).unref();
+    waiting.set(id, { ok, fail, timer, method });
+    ws.send(JSON.stringify({ id, method, params: params || {}, sessionId: method.startsWith('Target.') || method.startsWith('Browser.') ? undefined : sessionId }));
+  });
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (!msg.id) { if (handlers[msg.method]) handlers[msg.method](msg.params); return; }
+    const w = waiting.get(msg.id);
+    waiting.delete(msg.id);
+    clearTimeout(w.timer);
+    if (msg.error) w.fail(new Error(w.method + ': ' + msg.error.message)); else w.ok(msg.result);
+  };
+  const page = (await send('Target.getTargets')).targetInfos.find((t) => t.type === 'page');
+  sessionId = (await send('Target.attachToTarget', { targetId: page.targetId, flatten: true })).sessionId;
+  // End exactly the process tree started here. Not Browser.close, and no waiting for the exit:
+  // on this PC a finished Edge takes some 20 s to report it, holding its profile folder meanwhile.
+  const close = () => {
+    if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
+    else child.kill();
+  };
+  return { send, on: (name, fn) => { handlers[name] = fn; }, close };
+}
+
+/* Runs inside the page on every load. Everything goes through window.TumbleTrainer and the DOM. */
+function inPage() {
+  const SKIP = /^(export|clear|import|rollback|save-routine|coach-)/;   // downloads, wipes, the network
+  const state = () => window.TumbleTrainer.getState();
+  const kept = (tab) => (state().doneToday || {})[tab] || [];
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const sorted = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(sorted)
+    : Object.keys(v).sort().reduce((o, k) => { o[k] = sorted(v[k]); return o; }, {}));
+  window.__smoke = {
+    ready: () => !!document.querySelector('#tabs [data-action="tab"], .init-error'),
+    state: () => JSON.stringify(sorted(state())),
+    snap() {
+      const plan = { warmup: [], main: [], cooldown: [] };
+      window.TumbleTrainer.buildSession().blocks.forEach((bl) => {
+        const names = bl.exercises.map((ex) => ex.name);
+        plan[plan[bl.key] ? bl.key : 'main'] = plan[plan[bl.key] ? bl.key : 'main'].concat(names);
+      });
+      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan };
+    },
+    // One click, chosen by three random numbers. A third of the time a completion tick, mostly of
+    // a card not yet ticked, so completed work piles up as it does in use. Otherwise a random control
+    // of a random kind, so a tab with 200 buttons of one kind can't trap the run.
+    click(a, b, c) {
+      const els = Array.from(document.querySelectorAll('[data-action]'))
+        .filter((el) => !SKIP.test(el.dataset.action) && !el.disabled);
+      let pool = [];
+      if (a < 0.35) {
+        pool = els.filter((el) => el.dataset.action === 'check');
+        const unticked = pool.filter((el) => !el.checked);
+        if (unticked.length && b < 0.85) pool = unticked;
+      }
+      if (!pool.length) {
+        const kinds = Array.from(new Set(els.map((el) => el.dataset.action)));
+        pool = els.filter((el) => el.dataset.action === kinds[Math.floor(b * kinds.length)]);
+      }
+      const el = pool[Math.floor(c * pool.length)];
+      const d = el.dataset;
+      let what = state().view + ': ' + d.action + ' ' + JSON.stringify(Object.assign({}, d, { action: undefined }));
+      if (el.type === 'range') {
+        el.value = +el.min + Math.round(((c * pool.length) % 1) * (el.max - el.min));
+        what += ' = ' + el.value;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      } else {
+        el.click();
+      }
+      return what;
+    },
+    // The day's last clicks: ▲ on every completed Gym card that has a ladder. The log must keep the
+    // dose that was done (v4.11.1); random clicks alone reach this in only half the runs.
+    stepDone() {
+      const press = (el) => { if (el) el.click(); return !!el; };
+      const card = (i) => Array.from(document.querySelectorAll('.card.is-done'))
+        .filter((el) => el.querySelector('[data-action="expand"]'))[i];
+      press(document.querySelector('[data-action="tab"][data-view="today"]'));
+      let steps = 0;
+      for (let i = 0; card(i); i++) {
+        if (!card(i).querySelector('[data-action="prog"]')) press(card(i).querySelector('[data-action="expand"]'));
+        if (press(card(i).querySelector('[data-action="prog"][data-dir="1"]:not([disabled])'))) steps++;
+      }
+      return steps;
+    },
+    // Pretend the stored day is long past and redraw: the app logs the day and starts a new one.
+    endDay() {
+      const gym = kept('gym').filter((e) => e.dose);
+      const daily = kept('daily').filter((e) => e.block === 'daily');
+      const before = { log: state().log.length, daily: (state().dailyLog || []).length };
+      state().dayStamp = '2000-01-01';
+      document.querySelector('[data-action="tab"]').click();
+      const st = state();
+      const errs = [];
+      const look = (entry, e, where) => {
+        const got = entry.exercises.find((x) => x.name === e.key);
+        if (!got || !got.done || !same(got.dose, e.dose)) {
+          errs.push(where + ' log has ' + JSON.stringify(got) + ' for "' + e.key + '", completed at ' + JSON.stringify(e.dose));
+        }
+      };
+      const logged = st.log.length - before.log;
+      const loggedDaily = (st.dailyLog || []).length - before.daily;
+      if (gym.some((e) => e.block === 'main') && logged !== 1) errs.push('main moves were completed but ' + logged + ' sessions were logged');
+      if (logged === 1) gym.forEach((e) => look(st.log[st.log.length - 1], e, 'gym'));
+      if (daily.length && loggedDaily !== 1) errs.push('daily moves were completed but ' + loggedDaily + ' daily entries were logged');
+      if (loggedDaily === 1) daily.forEach((e) => look(st.dailyLog[st.dailyLog.length - 1], e, 'daily'));
+      if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
+      return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
+    }
+  };
+}
+
+// The standing rule: while a card stays completed, nothing about it changes and the plan keeps it.
+function compare(prev, cur) {
+  const errs = [];
+  if (cur.failed) errs.push('the app fell back to its error page');
+  ['gym', 'daily'].forEach((tab) => (cur.done[tab] || []).forEach((e) => {
+    const was = (prev.done[tab] || []).find((p) => p.block === e.block && p.key === e.key);
+    if (was && JSON.stringify(was) !== JSON.stringify(e)) errs.push(tab + ': completed card "' + e.key + '" changed');
+    if (tab === 'gym' && e.block !== 'warmup' && !cur.plan[e.block].includes(e.key)) {
+      errs.push('gym: completed "' + e.key + '" left the ' + e.block + ' plan');
+    }
+  }));
+  return errs;
+}
+
+async function main() {
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
+  const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
+  const assets = /const ASSETS = \[([^\]]*)\]/.exec(sw)[1].split(',').filter((s) => s.trim()).length;
+  const version = cache.replace(/^.*-v/, '');
+  const heading = new RegExp('^## v' + version.replace(/\.0$/, '(\\.0)?').replace(/\./g, '\\.') + '\\b', 'm');
+  if (!heading.test(fs.readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8'))) {
+    throw new Error('sw.js names release v' + version + ' but SPEC.md has no "## v' + version + '" section');
+  }
+
+  // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
+  // on, so that a run going on beside this one keeps its own.
+  const rm = (dir, age) => {
+    try { if (Date.now() - fs.statSync(dir).mtimeMs >= age) fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* still held */ }
+  };
+  fs.readdirSync(os.tmpdir()).filter((n) => n.startsWith('tumble-smoke-')).forEach((n) => rm(path.join(os.tmpdir(), n), 3600e3));
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tumble-smoke-'));
+  const server = await serve();
+  const url = 'http://127.0.0.1:' + server.address().port + '/index.html';
+  const cdp = await launch(profile);
+  const trail = [];
+  const problems = [];
+  let clicks = 0, kept = 0, steps = 0, doses = 0;
+  try {
+    const ev = async (expr) => {
+      const r = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+      if (r.exceptionDetails) throw new Error(expr.slice(0, 60) + ': ' + (r.exceptionDetails.exception || {}).description);
+      return r.result.value;
+    };
+    const ready = async () => {
+      for (let i = 0; i < 200; i++) {
+        if (await ev('!!(window.__smoke && window.TumbleTrainer && __smoke.ready())').catch(() => false)) return;
+        await new Promise((ok) => setTimeout(ok, 50));
+      }
+      throw new Error('the app did not draw within 10 s');
+    };
+    const check = (errs) => {
+      errs = errs.concat(problems.splice(0));
+      if (errs.length) throw new Error(errs.join('\n'));
+    };
+    cdp.on('Runtime.exceptionThrown', (p) => problems.push('exception: ' + (p.exceptionDetails.exception || {}).description));
+    cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') problems.push('console.error: ' + p.args.map((a) => a.value || a.description).join(' ')); });
+    cdp.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') problems.push('browser: ' + p.entry.text + ' ' + (p.entry.url || '')); });
+    cdp.on('Page.javascriptDialogOpening', () => cdp.send('Page.handleJavaScriptDialog', { accept: rng() < 0.5 }));
+    for (const domain of ['Page', 'Runtime', 'Log']) await cdp.send(domain + '.enable');
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + inPage + ')()' });
+
+    await cdp.send('Page.navigate', { url });
+    await ready();
+    check((await ev('__smoke.snap()')).failed ? ['the app fell back to its error page on first load'] : []);
+    const cached = await ev('Promise.race([navigator.serviceWorker.ready.then(() => caches.open(' + JSON.stringify(cache) +
+      ')).then((c) => c.keys()).then((k) => k.length), new Promise((ok) => setTimeout(() => ok(-1), 15000))])');
+    check(cached === assets ? [] : ['the service worker cached ' + cached + ' of the ' + assets + ' files sw.js lists (-1: it never installed)']);
+
+    for (let day = 1; day <= DAYS; day++) {
+      let prev = await ev('__smoke.snap()');
+      for (let i = 0; i < CLICKS; i++) {
+        trail.push(await ev('__smoke.click(' + rng() + ',' + rng() + ',' + rng() + ')'));
+        clicks++;
+        const cur = await ev('__smoke.snap()');
+        check(compare(prev, cur));
+        kept = Math.max(kept, cur.done.gym.length + cur.done.daily.length);
+        prev = cur;
+      }
+      const late = await ev('__smoke.stepDone()');
+      steps += late;
+      trail.push('(▲ on ' + late + ' completed cards)');
+      const last = await ev('__smoke.snap()');
+      check(compare(prev, last));
+      const stored = await ev('__smoke.state()');
+      await cdp.send('Page.reload');
+      await ready();
+      trail.push('(reload)');
+      check((await ev('__smoke.state()')) === stored ? [] : ['state changed across a reload']);
+      check(compare(last, await ev('__smoke.snap()')));
+      trail.push('(end of day ' + day + ')');
+      const end = await ev('__smoke.endDay()');
+      doses += end.doses;
+      check(end.errs);
+    }
+    console.log('smoke: ok. v' + version + ', ' + DAYS + ' days, ' + clicks + ' clicks, up to ' + kept +
+      ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked (seed ' + SEED + ').');
+  } catch (e) {
+    console.error('smoke: FAILED (node smoke.js ' + DAYS + ' ' + CLICKS + ' ' + SEED + ')\n' + e.message +
+      '\nlast clicks:\n  ' + trail.slice(-12).join('\n  '));
+    process.exitCode = 1;
+  } finally {
+    cdp.close();
+    server.close();
+    rm(profile, 0);
+  }
+}
+
+main().catch((e) => { console.error('smoke: could not run: ' + e.message); process.exitCode = 1; })
+  .then(() => process.exit());   // the dead browser's pipes would hold Node open for seconds more
