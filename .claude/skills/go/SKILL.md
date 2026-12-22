@@ -26,6 +26,8 @@ checklist, how to verify); read it first.
    without Matthew. One that needs his eyes or a decision is asked on his phone,
    `python I:/todo-inbox/todo.py ask ID "the one question"`, and skipped; so is one the list
    marks WAITS ON MATTHEW. Take the next. A few small related ones may go together.
+   **One too big to finish and prove in one session is a project:** build its first step now, the way
+   `I:/go/PROJECTS.md` says. So is one that `GO.md` has under **Projects**: its next step.
 3. **The queue is empty, or every to-do waits on him:** free time. Take one item from the
    Menu or find one. Favour, in order: a bug you can reproduce; a test or check that proves
    something only assumed; tightening code on the main path; deleting what is dead; a note a
@@ -64,7 +66,15 @@ checklist, how to verify); read it first.
 3. For a shipped change follow `AGENT.md`'s release checklist (bump the `sw.js` CACHE, a
    `SPEC.md` section). Commit by pathspec (only the files you changed; an uncommitted edit of Matthew's
    stays his) and `git push`.
-4. Last line of the reply: one sentence on what was done and what waits **For Matthew**.
+4. **Say what the next `/go` is worth here** (the Go app picks which app runs next by it):
+   `python I:/go/go.py report tumble N "why, in a few words"`. N from 0 to 10: 0 nothing worth the tokens, 2 polish, 4 a good
+   item left on the Menu, 7 a bug he would notice, 9 something he relies on is broken. Judge what is left, not what you
+   just did; queued to-dos are counted without you. (No `I:/go` on this machine: skip.)
+5. **Tell the log what this go did**, the last command of every go, also when nothing came of it:
+   `python I:/go/go.py log tumble --head "3 to 8 words: what you chose" "2 to 4 short sentences"`. What is different for Matthew now,
+   how you know it works, what is left or waits on him; everyday words, no file or function names, no `$`, backtick or
+   double quote inside. The Go app started you: its run ID in place of `tumble`. (No `I:/go` on this machine: skip.)
+6. Last line of the reply: one sentence on what was done and what waits **For Matthew**.
 
 Continuous work: `/loop /go` runs this again and again until stopped (`/loop 2h /go` every
 two hours).
