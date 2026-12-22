@@ -2078,3 +2078,21 @@ the Coach's `[done]` lines. A move that is not completed still logs its effectiv
 different dose for a completed move: un-tick it, step it, tick it again. The cards look as before: a
 completed one still shows the dose of the step it is on now. The cache is `tumble-trainer-v4.11.1`;
 no data-schema change.
+
+## v4.12 — A completed card shows the dose you did
+
+A completed card used to show the dose of the ladder step the move is on now, so ▲ Progress after the
+tick made it read as if the raised dose had been done. It now keeps the dose it was completed at and adds
+the step as what comes next: "3 × 8 reps · next time 3 × 9". The same on superset rows (on a line of its
+own) and on warm-up lines. The cache is `tumble-trainer-v4.12.0`; no data-schema change.
+
+- `doneDose(ex)` is the dose a move was completed at today, or null; `loggedDose` (the log) and the new
+  `cardDose` (the cards) both read it. `renderDose` writes the line; "next time" is there only while the
+  effective dose differs from the one done.
+- **Set and round dots** follow `cardDose` too: ▲ into a step with one more set no longer draws an empty
+  dot on a completed card, and after ▼ to fewer sets its last dot can still be un-tapped. Un-ticked, a
+  card is back on its current step.
+- **Warm-up**: a completed card's kept moves each carry the dose they were done at (`doneDose` on the
+  copies in `state.doneToday`). The log still records no dose for the warm-up.
+- A dose the Coach set for today only shows no "next time": ▲ / ▼ do not move it.
+- `smoke.js` checks every completed card on screen against its recorded dose, after every click.

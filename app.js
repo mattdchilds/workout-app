@@ -2647,7 +2647,7 @@ function selectMoves(st, forced) {
  * it at any time. state.doneToday records each completed card per tab, as it was when completed:
  *   { block: 'warmup'|'main'|'cooldown'|'daily', key: its state.checks key, moves: [copies],
  *     group: main block only, the member names of the superset it was completed in ([] = alone),
- *     dose: all but the warm-up, the dose it was completed at (see loggedDose) }
+ *     dose: the dose it was completed at; in the warm-up each move carries its own, as `doneDose` }
  * The builders below put these back, unchanged, into whatever they generate. An entry counts only
  * while its check is still on.
  */
@@ -3286,13 +3286,25 @@ function effectiveDose(ex) {
 }
 
 /*
- * The dose to log. A completed move keeps the dose it was completed at: ▲ / ▼ tapped after the tick
- * is for next time. Anything else is its effective dose. Un-ticking and re-ticking records it anew.
+ * The dose a move was completed at today, or null. ▲ / ▼ tapped after the tick is for next time.
+ * Un-ticking and re-ticking records it anew.
  */
-function loggedDose(ex) {
+function doneDose(ex) {
+  if (ex.doneDose) return ex.doneDose;                                  // a completed warm-up card's move
   const done = state.doneToday && state.checks[ex.name] && state.doneToday.gym.concat(state.doneToday.daily)
     .find((e) => e.key === ex.name && e.dose);
-  if (done) return Object.assign({}, done.dose);
+  return done ? done.dose : null;
+}
+
+// The dose a card shows and counts its sets by: the one done if it is completed, else the effective one.
+function cardDose(ex) {
+  return (!inPreview() && doneDose(ex)) || effectiveDose(ex);
+}
+
+// The dose to log: the one done if the move is completed, else its effective dose.
+function loggedDose(ex) {
+  const done = doneDose(ex);
+  if (done) return Object.assign({}, done);
   const eff = effectiveDose(ex);
   const dose = { sets: eff.sets, amount: eff.amount, unit: eff.unit };
   if (eff.weight != null) dose.weight = eff.weight;                     // carry physical load
@@ -3303,6 +3315,16 @@ function loggedDose(ex) {
 function formatDose(eff) {
   return eff.sets + ' × ' + eff.amount + ' ' + eff.unit +
     (eff.weight != null ? ' @ ' + eff.weight + ' lb' : '');
+}
+
+// A card's dose line (v4.12): cardDose, then `note` if any, then "next time 3 × 9" once ▲ / ▼ has moved
+// a completed move off the dose it was done at.
+function renderDose(ex, note) {
+  const dose = formatDose(cardDose(ex));
+  const next = effectiveDose(ex);
+  return escapeHtml(dose + (note || '')) + (formatDose(next) === dose ? '' :
+    ' <span class="next-dose">next time ' + escapeHtml(next.sets + ' × ' + next.amount +
+      (next.weight != null ? ' @ ' + next.weight + ' lb' : '')) + '</span>');
 }
 
 // Move up (dir +1 = harder) or down the ladder; level 0 clears the override.
@@ -3718,7 +3740,7 @@ function warmupGroups(exercises) {
 
 // One card for a whole warm-up module: union chips, module name as the title, a compact
 // "Name — dose[, tempoNote]" line per move, and a single group checkbox. v4.3: the dose on each
-// line reflects the persisted ladder (effectiveDose), a raised move shows a "modified" marker,
+// line reflects the persisted ladder (renderDose), a raised move shows a "modified" marker,
 // and a module carrying real ladders (calf raise, pogos) becomes tap-to-expand, revealing the
 // standard progression controls per laddered move — the same mechanism the cool-down uses
 // (dose reflects state.intensity), reusing renderProgression via a member index like supersets.
@@ -3731,11 +3753,9 @@ function renderWarmupGroupCard(card, idx) {
     '<span class="' + (i === 0 ? 'tag' : 'chip') + ' c-' + escapeHtml(goalColor(id)) + '">' +
       escapeHtml(goalName(id)) + '</span>').join('');
   const list = card.moves.map((m) => {
-    const tempo = (m.dose && m.dose.tempoNote) ? ', ' + escapeHtml(m.dose.tempoNote) : '';
-    const meff = effectiveDose(m);
+    const tempo = (m.dose && m.dose.tempoNote) ? ', ' + m.dose.tempoNote : '';
     const over = !preview && currentLevel(m) > 0;
-    return '<li class="wu-move">' + escapeHtml(m.name) + ' — ' +
-      escapeHtml(formatDose(meff)) + tempo +
+    return '<li class="wu-move">' + escapeHtml(m.name) + ' — ' + renderDose(m, tempo) +
       (over ? ' <span class="mod">modified</span>' : '') + '</li>';
   }).join('');
   // Moves with a real ladder (more than the base step) get progression controls behind expand.
@@ -3919,7 +3939,7 @@ function supersetRestTarget(card) {
 // e.g. a 2× move paired with two 3× moves). One round taps every member once.
 function supersetRounds(card) {
   let max = 0;
-  card.moves.forEach((ex) => { const s = effectiveDose(ex).sets; if (s > max) max = s; });
+  card.moves.forEach((ex) => { const s = cardDose(ex).sets; if (s > max) max = s; });
   return max;
 }
 
@@ -3941,7 +3961,7 @@ function renderSupersetRestClock(card) {
 
 // One combined card for a superset group (mirrors renderWarmupGroupCard): union
 // chips, a Superset/Giant-set label, one "Name — dose" row per member (each
-// carries its own per-move progression via effectiveDose), an alternate-rounds
+// carries its own per-move progression via renderDose), an alternate-rounds
 // hint, and a single group check-off. No steppers/set-circles (like warm-up).
 function renderSupersetCard(card, idx) {
   const preview = inPreview();
@@ -3954,11 +3974,10 @@ function renderSupersetCard(card, idx) {
       escapeHtml(goalName(id)) + '</span>').join('');
   const rows = card.moves.map((ex) => {
     const over = currentLevel(ex) > 0;
-    const meff = effectiveDose(ex);
     return '<li class="ss-move">' +
       '<span class="ss-move-name">' + escapeHtml(ex.name) +
         (over ? ' <span class="mod">modified</span>' : '') + '</span>' +
-      '<span class="ss-move-dose">' + escapeHtml(formatDose(meff)) + '</span>' +
+      '<span class="ss-move-dose">' + renderDose(ex) + '</span>' +
       '</li>';
   }).join('');
   const mainAttrs = preview ? '' : ' data-action="expand" data-idx="' + idx + '"';
@@ -4014,7 +4033,7 @@ function renderSupersetProgression(card, idx) {
 
 function renderCard(ex, idx, blockKey) {
   const preview = inPreview();
-  const eff = effectiveDose(ex);
+  const eff = cardDose(ex);
   const goals = cardGoalIds(ex);
   const mainColor = goalColor(goals[0]);
   const done = !preview && !!state.checks[ex.name];
@@ -4044,7 +4063,7 @@ function renderCard(ex, idx, blockKey) {
           '<div class="chips">' + chips + '</div>' +
           '<div class="card-name">' + escapeHtml(ex.name) +
             (overridden ? ' <span class="mod">modified</span>' : '') + '</div>' +
-          '<div class="dose">' + escapeHtml(formatDose(eff)) + '</div>' +
+          '<div class="dose">' + renderDose(ex) + '</div>' +
           renderSetCircles(ex, idx, blockKey, eff) +
           renderRestClock(ex, blockKey, eff) +
         '</div>' +
@@ -6199,7 +6218,7 @@ function toggleExpand(ex) {
  */
 function setDone(ex, blockKey, k) {
   if (!ex) return;
-  const eff = effectiveDose(ex);
+  const eff = cardDose(ex);
   const cur = state.setsDone[ex.name] || 0;
   if (k === cur) {
     state.setsDone[ex.name] = cur + 1;
@@ -6320,7 +6339,8 @@ function syncDone() {
       if (!state.checks[key] || done[tab].some((e) => e.block === block && e.key === key)) return;
       const entry = { block: block, key: key, moves: deepClone(moves) };
       if (group) entry.group = group;
-      if (block !== 'warmup') entry.dose = loggedDose(moves[0]);
+      if (block === 'warmup') entry.moves.forEach((m) => { m.doneDose = effectiveDose(m); });
+      else entry.dose = loggedDose(moves[0]);
       done[tab].push(entry);
     };
     const addWarmup = (tab, exercises) => warmupGroups(exercises).forEach((it) => {

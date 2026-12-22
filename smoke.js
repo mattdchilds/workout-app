@@ -11,7 +11,8 @@
  *     for the release sw.js names;
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
- *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work");
+ *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work"),
+ *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
  *   - state survives a reload unchanged;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
  *     when ▲ was tapped after the tick.
@@ -88,7 +89,8 @@ async function launch(profile) {
   let sessionId;
   const send = (method, params) => new Promise((ok, fail) => {
     const id = ++nextId;
-    const timer = setTimeout(() => fail(new Error(method + ' timed out')), 30000).unref();
+    // Long: with several other sessions at work, this PC has frozen a page for over 30 s.
+    const timer = setTimeout(() => fail(new Error(method + ' timed out')), 120000).unref();
     waiting.set(id, { ok, fail, timer, method });
     ws.send(JSON.stringify({ id, method, params: params || {}, sessionId: method.startsWith('Target.') || method.startsWith('Browser.') ? undefined : sessionId }));
   });
@@ -119,6 +121,34 @@ function inPage() {
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const sorted = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(sorted)
     : Object.keys(v).sort().reduce((o, k) => { o[k] = sorted(v[k]); return o; }, {}));
+  const fmt = (d) => d.sets + ' × ' + d.amount + ' ' + d.unit + (d.weight != null ? ' @ ' + d.weight + ' lb' : '');
+  // What is wrong with the completed cards on screen: each must show the dose it was done at.
+  const misdrawn = () => {
+    const errs = [];
+    const look = (name, text, dose) => {
+      const want = dose && fmt(dose);
+      if (!want || text.indexOf(want) !== 0 || !/^($|,| next time | modified)/.test(text.slice(want.length))) {
+        errs.push('completed "' + name + '" shows "' + text + '", done at ' + (want || 'no recorded dose'));
+      }
+    };
+    const all = kept('gym').concat(kept('daily'));
+    document.querySelectorAll('.card.is-done').forEach((card) => {
+      const title = card.querySelector('.card-name').firstChild.textContent.trim();
+      const lines = card.querySelectorAll('.wu-move');
+      if (lines.length) {
+        const e = kept(state().view === 'daily' ? 'daily' : 'gym').find((x) => x.key === 'warmup:' + title);
+        lines.forEach((li, i) => look(e.moves[i].name, li.textContent.slice((e.moves[i].name + ' — ').length), e.moves[i].doneDose));
+        return;
+      }
+      const rows = card.querySelectorAll('.ss-move');
+      (rows.length ? Array.from(rows) : [card]).forEach((row) => {
+        const name = rows.length ? row.querySelector('.ss-move-name').firstChild.textContent.trim() : title;
+        look(name, row.querySelector('.ss-move-dose, .dose').textContent, (all.find((x) => x.key === name) || {}).dose);
+      });
+      if (card.querySelector('.set-dot:not(.filled)')) errs.push('completed "' + title + '" has an unfilled set');
+    });
+    return errs;
+  };
   window.__smoke = {
     ready: () => !!document.querySelector('#tabs [data-action="tab"], .init-error'),
     state: () => JSON.stringify(sorted(state())),
@@ -128,7 +158,7 @@ function inPage() {
         const names = bl.exercises.map((ex) => ex.name);
         plan[plan[bl.key] ? bl.key : 'main'] = plan[plan[bl.key] ? bl.key : 'main'].concat(names);
       });
-      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan };
+      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, misdrawn: misdrawn() };
     },
     // One click, chosen by three random numbers. A third of the time a completion tick, mostly of
     // a card not yet ticked, so completed work piles up as it does in use. Otherwise a random control
@@ -159,18 +189,36 @@ function inPage() {
       return what;
     },
     // The day's last clicks: ▲ on every completed Gym card that has a ladder. The log must keep the
-    // dose that was done (v4.11.1); random clicks alone reach this in only half the runs.
+    // dose that was done (v4.11.1), and the card must show the step (v4.12); random clicks alone
+    // reach this in only half the runs.
     stepDone() {
       const press = (el) => { if (el) el.click(); return !!el; };
       const card = (i) => Array.from(document.querySelectorAll('.card.is-done'))
         .filter((el) => el.querySelector('[data-action="expand"]'))[i];
+      const doses = (i) => Array.from(card(i).querySelectorAll('.dose, .ss-move-dose, .wu-move')).map((el) => el.textContent).join('; ');
       press(document.querySelector('[data-action="tab"][data-view="today"]'));
       let steps = 0;
+      const errs = [];
       for (let i = 0; card(i); i++) {
         if (!card(i).querySelector('[data-action="prog"]')) press(card(i).querySelector('[data-action="expand"]'));
-        if (press(card(i).querySelector('[data-action="prog"][data-dir="1"]:not([disabled])'))) steps++;
+        const was = doses(i);
+        if (!press(card(i).querySelector('[data-action="prog"][data-dir="1"]:not([disabled])'))) continue;
+        steps++;
+        if (doses(i) === was) errs.push('▲ on a completed card changed nothing on it: ' + was);
       }
-      return steps;
+      // One superset and one single card go all the way up and back: only high on a ladder does a
+      // step add sets, and the card must go on drawing the ones that were done.
+      ['.ss-move-dose', '.dose'].forEach((kind) => {
+        let i = 0;
+        const btn = (dir) => card(i).querySelector('[data-action="prog"][data-dir="' + dir + '"]');
+        while (card(i) && !(btn(1) && /^[^@]+$/.test((card(i).querySelector(kind) || {}).textContent || '@'))) i++;
+        if (!card(i)) return;
+        let up = 0;
+        while (press(btn(1).disabled ? null : btn(1))) up++;
+        errs.push.apply(errs, misdrawn());
+        while (up--) btn(-1).click();
+      });
+      return { steps: steps, errs: errs };
     },
     // Pretend the stored day is long past and redraw: the app logs the day and starts a new one.
     endDay() {
@@ -201,7 +249,7 @@ function inPage() {
 
 // The standing rule: while a card stays completed, nothing about it changes and the plan keeps it.
 function compare(prev, cur) {
-  const errs = [];
+  const errs = cur.misdrawn.slice();
   if (cur.failed) errs.push('the app fell back to its error page');
   ['gym', 'daily'].forEach((tab) => (cur.done[tab] || []).forEach((e) => {
     const was = (prev.done[tab] || []).find((p) => p.block === e.block && p.key === e.key);
@@ -278,8 +326,9 @@ async function main() {
         prev = cur;
       }
       const late = await ev('__smoke.stepDone()');
-      steps += late;
-      trail.push('(▲ on ' + late + ' completed cards)');
+      steps += late.steps;
+      trail.push('(▲ on ' + late.steps + ' completed cards)');
+      check(late.errs);
       const last = await ev('__smoke.snap()');
       check(compare(prev, last));
       const stored = await ev('__smoke.state()');

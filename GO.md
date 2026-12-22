@@ -6,10 +6,7 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **Proposal: a completed card shows the dose you did (1 min).** Tick a move on the Gym tab, open it and tap
-  ▲ Progress: the ticked card now reads the raised dose, though the log keeps the one you did. It could
-  read "3 × 8 reps · next time 3 × 9" instead. Judge: is that clearer, or is the card fine as it is? To have
-  it, add it as a to-do.
+(Nothing now.)
 
 ## Menu
 
@@ -18,11 +15,23 @@ Candidate free-time work, one line each.
 - A superset with some rounds filled loses its round dots when the plan regroups it mid-session (dots are keyed by the card's member names).
 - Daily tab: a completed warm-up or cool-down move is logged only when a gym session was started that day
   (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
+- ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
+  (`tweakDose` hides the ladder); it could say "next time" too.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
 
+- **2026-12-21, to-do b506: a completed card shows the dose you did, then "next time 3 × 9" (v4.12.0).** Matthew's
+  "Sure" to the proposal. On single cards, superset rows and warm-up lines; the set dots follow the dose done too
+  (SPEC v4.12). Proof: real clicks in headless Edge at phone size, with screenshots; `smoke.js` now compares every
+  completed card on screen with its recorded dose after every click, takes one superset and one single card to the
+  top of the ladder each day, and passes on seeds 1 to 5 and on 6 days of 250 clicks. Copies with one fault put in
+  failed 14 of 15 runs (5 faults, 3 seeds: the raised dose shown, no "next time", dots or rounds by the next dose,
+  the warm-up dose not recorded).
+  Two notes: with the PC at 100 % CPU from other sessions, `smoke.js` hit its 30 s page limit three times, so the
+  limit is now 120 s; the Browser pane, hidden, never answered a script, so to look, take screenshots from headless
+  Edge (`launch` in `smoke.js` does the hard part).
 - **2026-12-21, to-do 186a: `smoke.js`, the test the cut-off /go had begun.** `node smoke.js` clicks through the
   real app in headless Edge (3 days, 360 seeded random clicks, 20 to 60 s by how busy the PC is); `AGENT.md`,
   Verification, says when. Proof: it passes on the app with seeds 1 to 5 and fails on 8 of 8 copies with one fault
