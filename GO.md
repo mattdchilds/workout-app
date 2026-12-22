@@ -12,7 +12,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
 
 Candidate free-time work, one line each.
 
-- A superset with some rounds filled loses its round dots when the plan regroups it mid-session (dots are keyed by the card's member names).
 - Daily tab: a completed warm-up or cool-down move is logged only when a gym session was started that day
   (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
@@ -22,6 +21,18 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-21, free time: rounds done on a superset vanished when the plan changed (v4.12.1).** Reproduced with real
+  clicks: two rounds done, then At gym to At home, and the card showed 0 of 3 with the rest clock gone. In 220 of
+  400 random plan changes a started superset was regrouped, in 147 of them with all its moves still in the plan.
+  Now work under way stays together, as completed work has since v4.11 (SPEC v4.12.1). Proof: over 1,500 random
+  states the cards are identical to v4.12.0 with nothing started, a first tap moves no other card, and 2,836
+  started cards kept together through 1 to 3 plan changes; `smoke.js` passes on seeds 1 to 5. It now starts half the
+  cards each day and compares the sets shown after every click: v4.12.0 fails it on 5 of 5 seeds.
+  Copies with one fault put in: the plan ignoring started work fails 5 of 5; the three narrower ones 2 to 4 of 5,
+  so run several seeds after touching supersets.
+  The price: a plan change in mid-session left one card more than before in 19 % of those states, two or more in 3 %.
+  Traps: a stopped smoke run leaves its Edge behind (end that process tree yourself), and the scratch folder is
+  shared by all gos of the Go app, so work in a folder of your own there.
 - **2026-12-21, to-do b506: a completed card shows the dose you did, then "next time 3 × 9" (v4.12.0).** Matthew's
   "Sure" to the proposal. On single cards, superset rows and warm-up lines; the set dots follow the dose done too
   (SPEC v4.12). Proof: real clicks in headless Edge at phone size, with screenshots; `smoke.js` now compares every

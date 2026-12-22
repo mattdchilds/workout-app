@@ -13,6 +13,8 @@
  *     error or failed request;
  *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work"),
  *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
+ *   - the sets a card shows as done never change by a click elsewhere, also when that click regroups
+ *     the supersets;
  *   - state survives a reload unchanged;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
  *     when ▲ was tapped after the tick.
@@ -149,6 +151,21 @@ function inPage() {
     });
     return errs;
   };
+  // The sets each move on screen shows as done. A superset's round is a set of each member, up to its own.
+  const setsShown = () => {
+    const shown = {};
+    document.querySelectorAll('.card').forEach((card) => {
+      if (!card.querySelector('.set-dot')) return;
+      const filled = card.querySelectorAll('.set-dot.filled').length;
+      const rows = card.querySelectorAll('.ss-move');
+      if (!rows.length) shown[card.querySelector('.card-name').firstChild.textContent.trim()] = filled;
+      rows.forEach((row) => {
+        shown[row.querySelector('.ss-move-name').firstChild.textContent.trim()] =
+          Math.min(filled, parseInt(row.querySelector('.ss-move-dose').textContent, 10));
+      });
+    });
+    return shown;
+  };
   window.__smoke = {
     ready: () => !!document.querySelector('#tabs [data-action="tab"], .init-error'),
     state: () => JSON.stringify(sorted(state())),
@@ -158,7 +175,8 @@ function inPage() {
         const names = bl.exercises.map((ex) => ex.name);
         plan[plan[bl.key] ? bl.key : 'main'] = plan[plan[bl.key] ? bl.key : 'main'].concat(names);
       });
-      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, misdrawn: misdrawn() };
+      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, misdrawn: misdrawn(), sets: setsShown(),
+        supersets: Object.keys(state().checks).filter((k) => k.indexOf('superset:') === 0) };
     },
     // One click, chosen by three random numbers. A third of the time a completion tick, mostly of
     // a card not yet ticked, so completed work piles up as it does in use. Otherwise a random control
@@ -187,6 +205,20 @@ function inPage() {
         el.click();
       }
       return what;
+    },
+    // The day's first clicks: one set or round on every other Gym card, so that the random clicks that
+    // follow change the plan of a session under way.
+    startSession() {
+      document.querySelector('[data-action="tab"][data-view="today"]').click();
+      const firstDots = () => document.querySelectorAll('.set-dot[data-round="0"], .set-dot[data-set="0"]');
+      for (let i = 0; i < firstDots().length; i += 2) firstDots()[i].click();
+    },
+    // The click that regroups supersets most often; random clicks alone reach one in half the runs.
+    flipGym() {
+      const button = () => document.querySelector('[data-action="toggle-at-gym"]');
+      if (!button()) document.querySelector('[data-action="toggle-adjust"]').click();
+      button().click();
+      return 'today: toggle-at-gym (start of the day)';
     },
     // The day's last clicks: ▲ on every completed Gym card that has a ladder. The log must keep the
     // dose that was done (v4.11.1), and the card must show the step (v4.12); random clicks alone
@@ -258,6 +290,24 @@ function compare(prev, cur) {
       errs.push('gym: completed "' + e.key + '" left the ' + e.block + ' plan');
     }
   }));
+  cur.supersets.forEach((key) => {
+    const apart = cur.done.gym.filter((e) => e.block === 'main' && key.slice(9).split('|').includes(e.key) && 'superset:' + e.group.join('|') !== key);
+    if (apart.length) errs.push('completed ' + key + ' fell apart: ' + apart.map((e) => e.key).join(', '));
+  });
+  return errs;
+}
+
+// Sets done: `seen` holds what each move last showed, also of moves not on screen now. Only a click on
+// a card's own controls may change it, and starts `seen` afresh.
+function compareSets(seen, cur, click) {
+  if (/ (check|set-done|round-done|prog|reset) /.test(click)) Object.keys(seen).forEach((name) => { delete seen[name]; });
+  const errs = [];
+  Object.keys(cur.sets).forEach((name) => {
+    if (name in seen && seen[name] !== cur.sets[name]) {
+      errs.push('"' + name + '" showed ' + seen[name] + ' sets done, now ' + cur.sets[name]);
+    }
+    seen[name] = cur.sets[name];
+  });
   return errs;
 }
 
@@ -316,12 +366,14 @@ async function main() {
     check(cached === assets ? [] : ['the service worker cached ' + cached + ' of the ' + assets + ' files sw.js lists (-1: it never installed)']);
 
     for (let day = 1; day <= DAYS; day++) {
+      await ev('__smoke.startSession()');
       let prev = await ev('__smoke.snap()');
-      for (let i = 0; i < CLICKS; i++) {
-        trail.push(await ev('__smoke.click(' + rng() + ',' + rng() + ',' + rng() + ')'));
+      const seen = Object.assign({}, prev.sets);
+      for (let i = -2; i < CLICKS; i++) {
+        trail.push(await ev(i < 0 ? '__smoke.flipGym()' : '__smoke.click(' + rng() + ',' + rng() + ',' + rng() + ')'));
         clicks++;
         const cur = await ev('__smoke.snap()');
-        check(compare(prev, cur));
+        check(compare(prev, cur).concat(compareSets(seen, cur, trail[trail.length - 1])));
         kept = Math.max(kept, cur.done.gym.length + cur.done.daily.length);
         prev = cur;
       }

@@ -3654,7 +3654,7 @@ function renderToday(build) {
   // v2.5: when Auto Superset is on, plan the Floor supersets up front so a grouped
   // move renders once (as a combined card at its group's earliest member) and its
   // other members are skipped.
-  const ssMap = state.autoSuperset ? supersetPlan(build) : null;
+  const ssMap = state.autoSuperset ? supersetPlan(build, preview ? null : state.setsDone) : null;
 
   build.blocks.forEach((bl) => {
     if (!bl.exercises.length) return;   // skip empty blocks (e.g. machines at count 0)
@@ -3885,33 +3885,38 @@ function wouldSuperset(entries, cand, routine) {
  * rest clock all key off it), its ordered members with their block (needed for
  * restTarget), the union of member goal chips, and a Superset/Giant-set label.
  * The card renders once, at its earliest member (members[0], the anchor).
+ * v4.12.1: `setsDone` (state.setsDone) keeps work under way together: a started superset keeps those
+ * of its members the plan still has, and a move started alone stays alone.
  */
-function supersetPlan(build) {
+function supersetPlan(build, setsDone) {
   const members = [];
   const kept = {};          // v4.11: completed moves keep the superset they were completed in
+  const started = {};
+  const put = (byKey, key, m) => { if (key) (byKey[key] = byKey[key] || []).push(m); };   // no key: alone
   (build.blocks || []).forEach((bl) => {
     if (bl.key !== 'floor') return;
     bl.exercises.forEach((ex) => {
       if (!ex || !ex.muscle) return;
       const m = { ex: ex, block: bl.key };
-      if (!ex.doneGroup) { members.push(m); return; }
-      const k = ex.doneGroup.join('|');
-      if (k) (kept[k] = kept[k] || []).push(m);
+      if (ex.doneGroup) put(kept, supersetKey(ex.doneGroup), m);
+      else if (setsDone && setsDone[ex.name] > 0) put(started, ex.noSuperset ? '' : startedSuperset(ex.name, setsDone), m);
+      else members.push(m);
     });
   });
-  const keptGroups = Object.keys(kept).map((k) => {
-    const names = kept[k][0].ex.doneGroup;
-    return { location: kept[k][0].ex.location || 'floor', size: names.length,
-      members: kept[k].sort((a, b) => names.indexOf(a.ex.name) - names.indexOf(b.ex.name)) };
-  }).filter((g) => g.members.length === g.size);      // a member un-ticked since: the rest stand alone
+  const groups = (byKey) => Object.keys(byKey).map((k) => {
+    const names = supersetNames(k);
+    return { location: byKey[k][0].ex.location || 'floor', size: names.length,
+      members: byKey[k].sort((a, b) => names.indexOf(a.ex.name) - names.indexOf(b.ex.name)) };
+  });
+  const keptGroups = groups(kept).filter((g) => g.members.length === g.size);   // a member un-ticked since: the rest stand alone
   const map = new Map();
-  keptGroups.concat(groupSupersets(members)).forEach((g) => {
+  keptGroups.concat(groups(started), groupSupersets(members)).forEach((g) => {
     if (g.members.length < 2) return;
     const moves = g.members.map((m) => m.ex);
     const goals = [];
     moves.forEach((ex) => cardGoalIds(ex).forEach((id) => { if (!goals.includes(id)) goals.push(id); }));
     const card = {
-      name: 'superset:' + moves.map((ex) => ex.name).join('|'),
+      name: supersetKey(moves.map((ex) => ex.name)),
       isSuperset: true,
       location: g.location,
       members: g.members,                                   // [{ ex, block }] ordered; anchor = members[0]
@@ -3922,6 +3927,15 @@ function supersetPlan(build) {
     g.members.forEach((m) => map.set(m.ex, card));
   });
   return map;
+}
+
+// A superset card's name, its key in state.checks and state.setsDone, and back to its members' names.
+function supersetKey(names) { return names.length ? 'superset:' + names.join('|') : ''; }
+function supersetNames(key) { return key.indexOf('superset:') === 0 ? key.slice('superset:'.length).split('|') : []; }
+
+// The key of the superset a move has rounds done in, if any.
+function startedSuperset(name, setsDone) {
+  return Object.keys(setsDone).find((k) => setsDone[k] > 0 && supersetNames(k).includes(name));
 }
 
 // Max of the members' individual rest targets (each in its own block's terms).
@@ -3943,13 +3957,19 @@ function supersetRounds(card) {
   return max;
 }
 
+// Rounds done: the fewest sets done by a member that has sets left (all rounds when none has).
+function roundsDone(card) {
+  const left = card.moves.filter((ex) => (state.setsDone[ex.name] || 0) < cardDose(ex).sets);
+  return left.length ? Math.min.apply(null, left.map((ex) => state.setsDone[ex.name] || 0)) : supersetRounds(card);
+}
+
 // Live rest clock owned by a superset card (mirrors renderRestClock). The single
 // global rest clock is aimed at the card's synthetic name on each round tap.
 function renderSupersetRestClock(card) {
   if (inPreview()) return '';                // read-only preview: no rest timer
   const r = state.rest;
   if (!r || r.name !== card.name || !r.startedAt) return '';
-  if ((state.setsDone[card.name] || 0) >= supersetRounds(card)) return '';   // hide once all rounds done
+  if (roundsDone(card) >= supersetRounds(card)) return '';   // hide once all rounds done
   const target = supersetRestTarget(card);
   if (target == null) return '';
   const elapsed = Math.max(0, Math.floor((Date.now() - r.startedAt) / 1000));
@@ -4004,12 +4024,12 @@ function renderSupersetCard(card, idx) {
 }
 
 // Whole-superset round dots (mirror renderSetCircles): one tappable dot per round,
-// filled up to the card's round counter (state.setsDone[card.name]).
+// filled up to the rounds done.
 function renderRoundDots(card, idx) {
   if (inPreview()) return '';               // read-only preview: no set/round tracking
   const total = supersetRounds(card);
   if (total < 1) return '';
-  const done = state.setsDone[card.name] || 0;
+  const done = roundsDone(card);
   let dots = '';
   for (let k = 0; k < total; k++) {
     dots += '<button class="set-dot' + (k < done ? ' filled' : '') + '" ' +
@@ -6139,7 +6159,7 @@ function toggleSuperset(card, checked) {
   };
   if (checked) {
     state.checks[card.name] = true;
-    state.setsDone[card.name] = supersetRounds(card);      // round dots all filled
+    setRounds(card, supersetRounds(card));                 // round dots all filled
     card.moves.forEach((ex) => {
       state.checks[ex.name] = true;
       state.setsDone[ex.name] = effectiveDose(ex).sets;   // sync set circles as a manual check does
@@ -6149,7 +6169,7 @@ function toggleSuperset(card, checked) {
     if (target != null && target > 0) state.rest = { name: card.name, startedAt: Date.now() };
   } else {
     delete state.checks[card.name];
-    state.setsDone[card.name] = 0;                         // clear round counter
+    setRounds(card, 0);
     card.moves.forEach((ex) => {
       delete state.checks[ex.name];
       state.setsDone[ex.name] = 0;                         // un-checking resets set progress
@@ -6159,37 +6179,40 @@ function toggleSuperset(card, checked) {
   }
 }
 
+// Record that `n` rounds of this card are done. While n > 0 that key is what keeps the card's members
+// together (supersetPlan), so a move is in one such key at most: a card that lost a member to a plan
+// change takes over from the one it was.
+function setRounds(card, n) {
+  card.moves.forEach((ex) => { const k = startedSuperset(ex.name, state.setsDone); if (k) delete state.setsDone[k]; });
+  state.setsDone[card.name] = n;
+}
+
 /*
  * Tap a whole-superset round dot (mirrors setDone). Tapping the next dot completes
- * a round: bumps the card's round counter and each member's setsDone (capped at
- * that member's own sets), then (re)starts the shared rest clock aimed at the card.
- * Tapping the last-filled dot undoes: decrements the counter and every member whose
- * setsDone equals the round being undone (exact reverse of the cap-aware bump).
+ * a round: brings each member's setsDone up to it (capped at that member's own sets),
+ * then (re)starts the shared rest clock aimed at the card. Tapping the last-filled dot
+ * undoes it: brings each member's setsDone down to the round before.
  * Completing the final round auto-checks the whole card (as the checkbox would);
  * dropping below complete unchecks it.
  */
 function roundDone(card, k) {
   if (!card || !card.isSuperset) return;
   const rounds = supersetRounds(card);
-  const cur = state.setsDone[card.name] || 0;
+  const cur = roundsDone(card);
   if (k === cur) {
-    state.setsDone[card.name] = cur + 1;
+    setRounds(card, cur + 1);
     card.moves.forEach((ex) => {
-      const s = effectiveDose(ex).sets;
-      if ((state.setsDone[ex.name] || 0) < s) state.setsDone[ex.name] = (state.setsDone[ex.name] || 0) + 1;
+      state.setsDone[ex.name] = Math.max(state.setsDone[ex.name] || 0, Math.min(cur + 1, effectiveDose(ex).sets));
     });
     const target = supersetRestTarget(card);
     if (target != null) state.rest = { name: card.name, startedAt: Date.now() };
   } else if (k === cur - 1) {
-    state.setsDone[card.name] = cur - 1;
-    card.moves.forEach((ex) => {
-      if ((state.setsDone[ex.name] || 0) === cur) state.setsDone[ex.name] = cur - 1;
-    });
+    setRounds(card, cur - 1);
+    card.moves.forEach((ex) => { state.setsDone[ex.name] = Math.min(state.setsDone[ex.name] || 0, cur - 1); });
   } else {
     return;
   }
-  const now = state.setsDone[card.name];
-  if (now >= rounds) {
+  if (state.setsDone[card.name] >= rounds) {
     // Final round done — behave exactly as a manual check-off, but no post-round
     // rest clock (matching setDone stopping the clock on the final set).
     state.checks[card.name] = true;
@@ -6220,6 +6243,14 @@ function setDone(ex, blockKey, k) {
   if (!ex) return;
   const eff = cardDose(ex);
   const cur = state.setsDone[ex.name] || 0;
+  // On its own card, though it has rounds done in a superset (Auto superset is off, or the plan lost
+  // the other members): from here on it counts its sets alone.
+  const together = startedSuperset(ex.name, state.setsDone);
+  if (together) {
+    const rest = supersetNames(together).filter((n) => n !== ex.name);
+    if (rest.length > 1) state.setsDone[supersetKey(rest)] = state.setsDone[together];
+    delete state.setsDone[together];
+  }
   if (k === cur) {
     state.setsDone[ex.name] = cur + 1;
     const target = restTarget(ex, blockKey);   // warmup/cooldown => null => no clock
@@ -6327,8 +6358,7 @@ function syncDone() {
   // A superset's own check stands only while every member is checked (a member can be un-ticked on
   // its own while Auto superset is off).
   Object.keys(state.checks).forEach((key) => {
-    if (key.indexOf('superset:') !== 0) return;
-    if (key.slice('superset:'.length).split('|').every((n) => state.checks[n])) return;
+    if (supersetNames(key).every((n) => state.checks[n])) return;
     delete state.checks[key];
     delete state.setsDone[key];
   });
@@ -6348,7 +6378,7 @@ function syncDone() {
       else add(tab, 'warmup', it.ex.name, [it.ex]);
     });
     const build = buildSession(state);
-    const plan = state.autoSuperset ? supersetPlan(build) : new Map();
+    const plan = state.autoSuperset ? supersetPlan(build, state.setsDone) : new Map();
     build.blocks.forEach((bl) => {
       if (bl.key === 'warmup') { addWarmup('gym', bl.exercises); return; }
       bl.exercises.forEach((ex) => {

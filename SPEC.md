@@ -2096,3 +2096,22 @@ own) and on warm-up lines. The cache is `tumble-trainer-v4.12.0`; no data-schema
   copies in `state.doneToday`). The log still records no dose for the warm-up.
 - A dose the Coach set for today only shows no "next time": ▲ / ▼ do not move it.
 - `smoke.js` checks every completed card on screen against its recorded dose, after every click.
+
+## v4.12.1 — Rounds done stay when the plan changes
+
+A plan change in mid-session (At gym / At home, a readiness dial, a slider, a heart) could put the moves of
+a superset under way into other supersets. The round dots were kept under the card's own list of moves,
+so the new card showed 0 rounds done and the rest clock was gone, though the moves had their sets. The
+cache is `tumble-trainer-v4.12.1`; no data-schema change.
+
+- **Work under way stays together** (`supersetPlan(build, setsDone)`): a superset with a round done keeps
+  those of its members the plan still has, and takes no new one; a move started alone stays alone. A plan
+  change can therefore leave a card more than the slider asks for. With nothing started, or no plan change,
+  the cards are as before.
+- As in v4.11, a move under way can still leave the plan ("skip" on a sore knee). It comes back with its sets.
+- "No superset" takes a move out at once, with its sets. With Auto superset off, a set tapped on one move
+  takes that move out; the others are together again when it is back on.
+- `roundsDone(card)`, read from the members' sets, replaces the card's own counter. The superset's key in
+  `state.setsDone` now says only which moves are under way together; a move is in one such key at most.
+- `smoke.js` starts every day with half the cards under way and checks, after every click, that no card
+  shows fewer or more sets done unless its own controls were tapped.

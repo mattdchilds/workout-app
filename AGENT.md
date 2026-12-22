@@ -145,3 +145,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.11: completed cards stay as they were for the rest of the day (`state.doneToday`); Explain asks only
   what the move is and how to do it. v4.11.1: the log keeps the dose a move was completed at.
 - v4.12: a completed card shows the dose it was done at, and "next time 3 × 9" once ▲ / ▼ moves it on.
+- v4.12.1: a superset with rounds done stays together, dots and all, when the plan changes (`supersetPlan` reads `state.setsDone`).
