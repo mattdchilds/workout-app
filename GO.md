@@ -6,7 +6,9 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-(Nothing now.)
+- **A gym session that runs past midnight is cut in two (a yes or no, 1 minute).** The day ends at 00:00: what is
+  ticked by then is logged, the rest of the session is gone and tomorrow's plan is on screen. Proposal: let the day
+  end at 3 in the morning instead, for the Gym and the Daily tab. If you never train that late, say no.
 
 ## Menu
 
@@ -21,6 +23,17 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-21, free time: the first tap of the morning counted for yesterday (v4.12.2).** An app the phone kept in
+  memory overnight turned the day only at the first tap. Reproduced with real taps in headless Edge (a real tab switch,
+  the clock moved on 24 h): after a rest day the first set logged a gym session that never happened, 0 of 26 done, and
+  moved Day A on to Day B; a first tick on the Daily tab and a first readiness dial were lost; after a gym day the tick
+  went into yesterday's log. Now the day turns when the app comes back into view (`onResume`, SPEC v4.12.2); the same
+  taps all stay, on the right day, and half-typed text on the Moves tab is left alone.
+  Proof: those four taps before and after; `smoke.js` now ends every other day behind another tab, brings the app back
+  and taps a first set. It passes on seeds 1 to 6; v4.12.1's app.js fails it on 2 of 2 seeds, and so does a copy that
+  turns the day without redrawing.
+  Not covered, on purpose: the app on screen right across midnight still gives the next tap to the day before.
+  Phantom sessions logged before this stay in the history: a "0 done" Gym line on a rest day is probably one.
 - **2026-12-21, free time: rounds done on a superset vanished when the plan changed (v4.12.1).** Reproduced with real
   clicks: two rounds done, then At gym to At home, and the card showed 0 of 3 with the rest clock gone. In 220 of
   400 random plan changes a started superset was regrouped, in 147 of them with all its moves still in the plan.

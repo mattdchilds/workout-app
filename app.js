@@ -6416,10 +6416,10 @@ function forgetMove(name) {
  * The per-day state (checks, setsDone, rest clock, readiness dials, session intent)
  * is meant to describe TODAY. If the app is left open (or a PWA is reopened) after
  * midnight, that stale state should not carry into the new calendar day. rolloverNewDay()
- * runs at the top of render(): it compares state.dayStamp (the local day the state
- * belongs to) against today. On a genuine day change it records Daily work, auto-finishes
- * an in-progress gym session, resets the per-day fields, then re-stamps. It never runs in
- * the pure engine (Date-free) sections.
+ * runs at the top of render() and when the app comes back into view (onResume): it compares
+ * state.dayStamp (the local day the state belongs to) against today. On a genuine day change
+ * it records Daily work, auto-finishes an in-progress gym session, resets the per-day fields,
+ * then re-stamps. It never runs in the pure engine (Date-free) sections.
  */
 // Zero-pad a small integer to two digits ("7" -> "07"). Mutation-side helper.
 function pad2(n) { return (n < 10 ? '0' : '') + n; }
@@ -6484,6 +6484,14 @@ function rolloverNewDay() {
   state.dayStamp = today;
   saveState();
   return true;
+}
+
+// v4.12.2: the phone keeps the app in memory overnight, so the day must turn when it comes back into
+// view. Left to the first tap, that tap was made on yesterday's screen and counted for yesterday. Only
+// the two tabs that draw the day are redrawn: the others may hold half-typed text.
+function onResume() {
+  if (document.hidden || !rolloverNewDay()) return;
+  if (state.view === 'today' || state.view === 'daily') render();
 }
 
 // Finish: log the session (Phase 2), advance index, clear checks. v4.8.9: called only
@@ -6861,6 +6869,7 @@ async function init() {
   const app = document.getElementById('app');
   app.addEventListener('click', onClick);
   app.addEventListener('change', onChange);
+  document.addEventListener('visibilitychange', onResume);
   render();
   registerSW();
 }

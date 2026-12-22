@@ -2115,3 +2115,16 @@ cache is `tumble-trainer-v4.12.1`; no data-schema change.
   `state.setsDone` now says only which moves are under way together; a move is in one such key at most.
 - `smoke.js` starts every day with half the cards under way and checks, after every click, that no card
   shows fewer or more sets done unless its own controls were tapped.
+
+## v4.12.2 — The day turns when the app comes back into view
+
+The day rolled over only inside `render()`, so an app the phone had kept in memory overnight still showed
+yesterday, and the first tap of the morning was made on that screen: it counted for yesterday, then the new
+day cleared it. After a rest day a first set logged a gym session that never happened and moved Day A on to
+Day B; a first tick or readiness dial was just lost. The cache is `tumble-trainer-v4.12.2`; no data-schema change.
+
+- `onResume` (on `visibilitychange`) runs `rolloverNewDay()` as soon as the app is back in view. Gym and Daily
+  are redrawn; Moves, Coach and Settings are not, as they may hold half-typed text.
+- With the app on screen right across midnight nothing changed: the next tap still counts for the day before.
+- `smoke.js` puts the app behind another tab at the end of every other day, turns the date, brings it back, and
+  checks that the day was logged and that the first set tapped stays.

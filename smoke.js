@@ -17,7 +17,9 @@
  *     the supersets;
  *   - state survives a reload unchanged;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
- *     when ▲ was tapped after the tick.
+ *     when ▲ was tapped after the tick;
+ *   - the app left open overnight starts the new day when it comes back into view, and the first set
+ *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap).
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
@@ -252,13 +254,17 @@ function inPage() {
       });
       return { steps: steps, errs: errs };
     },
-    // Pretend the stored day is long past and redraw: the app logs the day and starts a new one.
-    endDay() {
-      const gym = kept('gym').filter((e) => e.dose);
-      const daily = kept('daily').filter((e) => e.block === 'daily');
-      const before = { log: state().log.length, daily: (state().dailyLog || []).length };
+    // Pretend the stored day is long past. What must be logged is kept for dayEnded.
+    midnight() {
+      this.night = { gym: kept('gym').filter((e) => e.dose), daily: kept('daily').filter((e) => e.block === 'daily'),
+        log: state().log.length, dailyLog: (state().dailyLog || []).length };
       state().dayStamp = '2000-01-01';
-      document.querySelector('[data-action="tab"]').click();
+    },
+    tapTab: () => document.querySelector('[data-action="tab"][data-view="today"]').click(),
+    // The app must have logged the day and started a new one.
+    dayEnded() {
+      const gym = this.night.gym;
+      const daily = this.night.daily;
       const st = state();
       const errs = [];
       const look = (entry, e, where) => {
@@ -267,14 +273,22 @@ function inPage() {
           errs.push(where + ' log has ' + JSON.stringify(got) + ' for "' + e.key + '", completed at ' + JSON.stringify(e.dose));
         }
       };
-      const logged = st.log.length - before.log;
-      const loggedDaily = (st.dailyLog || []).length - before.daily;
+      const logged = st.log.length - this.night.log;
+      const loggedDaily = (st.dailyLog || []).length - this.night.dailyLog;
       if (gym.some((e) => e.block === 'main') && logged !== 1) errs.push('main moves were completed but ' + logged + ' sessions were logged');
       if (logged === 1) gym.forEach((e) => look(st.log[st.log.length - 1], e, 'gym'));
       if (daily.length && loggedDaily !== 1) errs.push('daily moves were completed but ' + loggedDaily + ' daily entries were logged');
       if (loggedDaily === 1) daily.forEach((e) => look(st.dailyLog[st.dailyLog.length - 1], e, 'daily'));
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
+    },
+    // The first set of the new day, tapped on the Gym tab as it was drawn when the app came back.
+    firstSet() {
+      if (document.querySelector('.set-dot.filled, .card.is-done')) return ['back in view, the app still showed the day before'];
+      const logs = state().log.length;
+      document.querySelector('.set-dot[data-round="0"], .set-dot[data-set="0"]').click();
+      return state().log.length === logs && document.querySelectorAll('.set-dot.filled').length === 1 ? []
+        : ['the first set of the new day was lost or logged for the day before'];
     }
   };
 }
@@ -358,6 +372,19 @@ async function main() {
     for (const domain of ['Page', 'Runtime', 'Log']) await cdp.send(domain + '.enable');
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + inPage + ')()' });
 
+    // Bring a browser tab to the front, and wait until the app's page knows it is hidden or shown.
+    const app = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'page').targetId;
+    const other = (await cdp.send('Target.createTarget', { url: 'about:blank' })).targetId;
+    const show = async (targetId, hidden) => {
+      await cdp.send('Target.activateTarget', { targetId });
+      for (let i = 0; i < 200; i++) {
+        if (await ev('document.hidden') === hidden) return;
+        await new Promise((ok) => setTimeout(ok, 50));
+      }
+      throw new Error('the browser did not ' + (hidden ? 'hide' : 'show') + ' the app within 10 s');
+    };
+    await show(app, false);
+
     await cdp.send('Page.navigate', { url });
     await ready();
     check((await ev('__smoke.snap()')).failed ? ['the app fell back to its error page on first load'] : []);
@@ -390,9 +417,19 @@ async function main() {
       check((await ev('__smoke.state()')) === stored ? [] : ['state changed across a reload']);
       check(compare(last, await ev('__smoke.snap()')));
       trail.push('(end of day ' + day + ')');
-      const end = await ev('__smoke.endDay()');
+      const overnight = day % 2 === 1;
+      if (overnight) {
+        await ev('__smoke.tapTab()');
+        await show(other, true);
+        await ev('__smoke.midnight()');
+        await show(app, false);
+      } else {
+        await ev('__smoke.midnight(), __smoke.tapTab()');
+      }
+      const end = await ev('__smoke.dayEnded()');
       doses += end.doses;
       check(end.errs);
+      if (overnight) check(await ev('__smoke.firstSet()'));
     }
     console.log('smoke: ok. v' + version + ', ' + DAYS + ' days, ' + clicks + ' clicks, up to ' + kept +
       ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked (seed ' + SEED + ').');

@@ -146,3 +146,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   what the move is and how to do it. v4.11.1: the log keeps the dose a move was completed at.
 - v4.12: a completed card shows the dose it was done at, and "next time 3 × 9" once ▲ / ▼ moves it on.
 - v4.12.1: a superset with rounds done stays together, dots and all, when the plan changes (`supersetPlan` reads `state.setsDone`).
+- v4.12.2: an app left open overnight starts the new day when it comes back into view (`onResume`), not at the first tap.
