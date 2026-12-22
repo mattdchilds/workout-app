@@ -19,7 +19,9 @@
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
  *     when ▲ was tapped after the tick;
  *   - the app left open overnight starts the new day when it comes back into view, and the first set
- *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap).
+ *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap);
+ *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
+ *     history entry from before the warm-up modules load whole (once, at the end).
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
@@ -282,6 +284,41 @@ function inPage() {
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
     },
+    // Delete a move, then roll back to the routine that had it. Returns its name.
+    undoDelete() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const names = () => state().routine.blocks.moves.map((m) => m.name);
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="save-routine"]');                 // as it is: that puts it in the history
+      const had = names();
+      tap('[data-action="tab"][data-view="moves"]');
+      tap('[data-action="mv-delete"]');
+      const gone = had.filter((n) => !names().includes(n));
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="rollback"]');
+      return gone.length === 1 ? gone[0] : null;
+    },
+    hasMove: (name) => state().routine.blocks.moves.some((m) => m.name === name),
+    // Import this state as a backup of data version 15 (no warm-up, cool-down or daily modules yet),
+    // with that same old routine in its history. The app reads the file after this returns.
+    importOld() {
+      const old = JSON.parse(JSON.stringify(state()));
+      const b = old.routine.blocks;
+      ['warmupModules', 'cooldownModules', 'dailyModules'].forEach((k) => { delete b[k]; });
+      b.warmup = [];
+      b.cooldown = [];
+      old.routine.version = 15;
+      old.routineHistory = [{ timestamp: '2026-07-12T12:00:00.000Z', routine: old.routine }];
+      old.session = 4242;
+      const files = new DataTransfer();
+      files.items.add(new File([JSON.stringify(old)], 'backup.json', { type: 'application/json' }));
+      document.querySelector('[data-action="tab"][data-view="settings"]').click();
+      const input = document.querySelector('[data-action="import"]');
+      input.files = files.files;
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    },
+    imported: () => state().session === 4242,
+    rollBack: () => document.querySelector('[data-action="rollback"]').click(),
     // The first set of the new day, tapped on the Gym tab as it was drawn when the app came back.
     firstSet() {
       if (document.querySelector('.set-dot.filled, .card.is-done')) return ['back in view, the app still showed the day before'];
@@ -348,6 +385,7 @@ async function main() {
   const trail = [];
   const problems = [];
   let clicks = 0, kept = 0, steps = 0, doses = 0;
+  let yes = false;                       // answer every question of the app with OK
   try {
     const ev = async (expr) => {
       const r = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
@@ -368,7 +406,7 @@ async function main() {
     cdp.on('Runtime.exceptionThrown', (p) => problems.push('exception: ' + (p.exceptionDetails.exception || {}).description));
     cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') problems.push('console.error: ' + p.args.map((a) => a.value || a.description).join(' ')); });
     cdp.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') problems.push('browser: ' + p.entry.text + ' ' + (p.entry.url || '')); });
-    cdp.on('Page.javascriptDialogOpening', () => cdp.send('Page.handleJavaScriptDialog', { accept: rng() < 0.5 }));
+    cdp.on('Page.javascriptDialogOpening', () => cdp.send('Page.handleJavaScriptDialog', { accept: yes || rng() < 0.5 }));
     for (const domain of ['Page', 'Runtime', 'Log']) await cdp.send(domain + '.enable');
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + inPage + ')()' });
 
@@ -431,6 +469,29 @@ async function main() {
       check(end.errs);
       if (overnight) check(await ev('__smoke.firstSet()'));
     }
+
+    // Getting things back. Each time the state must be what the next start makes of it.
+    yes = true;
+    const whole = async (what) => {
+      const plan = (await ev('__smoke.snap()')).plan;
+      check(Object.keys(plan).filter((block) => !plan[block].length).map((block) => what + ', the session has no ' + block + ' moves'));
+      const stored = await ev('__smoke.state()');
+      await cdp.send('Page.reload');
+      await ready();
+      check((await ev('__smoke.state()')) === stored ? [] : [what + ', the state changed across a reload']);
+    };
+    const back = await ev('__smoke.undoDelete()');
+    trail.push('(deleted ' + back + ', rolled back)');
+    check(back && await ev('__smoke.hasMove(' + JSON.stringify(back) + ')') ? [] : ['the roll back did not bring the deleted move back']);
+    await whole('after a deleted move was rolled back');
+    await ev('__smoke.importOld()');
+    trail.push('(imported an old backup)');
+    for (let i = 0; i < 200 && !(await ev('__smoke.imported()')); i++) await new Promise((ok) => setTimeout(ok, 50));
+    check(await ev('__smoke.imported()') ? [] : ['the app refused a backup of an older version']);
+    await whole('after importing an old backup');
+    await ev('__smoke.rollBack()');
+    trail.push('(rolled back to an old routine)');
+    await whole('after a roll back to an old routine');
     console.log('smoke: ok. v' + version + ', ' + DAYS + ' days, ' + clicks + ' clicks, up to ' + kept +
       ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked (seed ' + SEED + ').');
   } catch (e) {

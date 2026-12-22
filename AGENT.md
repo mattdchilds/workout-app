@@ -99,6 +99,8 @@ prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move
   installs; existing installs need a `migrateRoutineVN` stamping the same change (find
   moves by name — see V13/V19 for the pattern).
 - The `"Misc"` warm-up shoulder move is intentional (user's own entry) — not a bug.
+- A whole routine or state from outside (history, raw editor, backup) goes in through `normalizeState`, and is
+  validated after it: `validateRoutine` knows only the current data version.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
 - Tag `gym-only` + `settings.tagPriority` (1 = hard-exclude … 5 = ×2.5) is how at-home
@@ -147,3 +149,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.12: a completed card shows the dose it was done at, and "next time 3 × 9" once ▲ / ▼ moves it on.
 - v4.12.1: a superset with rounds done stays together, dots and all, when the plan changes (`supersetPlan` reads `state.setsDone`).
 - v4.12.2: an app left open overnight starts the new day when it comes back into view (`onResume`), not at the first tap.
+- v4.12.3: a move put back (roll back, Coach, editor) is no longer deleted again at the next start; a roll back and an
+  import of an older data version go through `normalizeState` (`adoptRoutine`, `importFile`).

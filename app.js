@@ -1340,6 +1340,11 @@ function migrateIntensity(oldIntensity, routine) {
 function normalizeState(obj) {
   const seed = SEED_ROUTINE ? deepClone(SEED_ROUTINE) : null;
   let routine = obj.routine || (seed ? deepClone(seed) : {});
+  // Names of deleted moves. v4.12.3: one the stored routine itself holds is there by choice (a roll
+  // back, or the Coach or the editor added it again), so it is off the list. A move only a migration
+  // below puts in is not held, and stays deleted.
+  const held = routine.blocks && Array.isArray(routine.blocks.moves) ? routine.blocks.moves.map((m) => m && m.name) : [];
+  const tombstones = (Array.isArray(obj.deletedMoves) ? obj.deletedMoves : []).filter((n) => held.indexOf(n) === -1);
   const legacy = isLegacyRoutine(routine);
   if (legacy && seed) routine = migrateRoutine(routine, seed, obj.settings);
   // v2.3 -> v2.4: runs whenever the stored routine.version is < 3, so a routine
@@ -1423,7 +1428,6 @@ function normalizeState(obj) {
   if (seed) routine = migrateRoutineV24(routine, seed);
   // Move-viewer tombstones: a move the user deleted must never be resurrected by a
   // migration or a re-inserted seed move — filter deleted names after all migrations.
-  const tombstones = Array.isArray(obj.deletedMoves) ? obj.deletedMoves.slice() : [];
   if (tombstones.length && routine.blocks && Array.isArray(routine.blocks.moves)) {
     routine.blocks.moves = routine.blocks.moves.filter((m) => tombstones.indexOf(m && m.name) === -1);
   }
@@ -4506,8 +4510,6 @@ function addMove() {
   state.routine.blocks = state.routine.blocks || {};
   state.routine.blocks.moves = state.routine.blocks.moves || [];
   state.routine.blocks.moves.push(move);
-  // If this name was previously tombstoned, adding it back un-tombstones it.
-  state.deletedMoves = (state.deletedMoves || []).filter((n) => n !== name);
   saveState();
   render();
 }
@@ -6584,10 +6586,16 @@ function importFile(file) {
     if (!parsed || typeof parsed !== 'object' || !parsed.settings || !parsed.routine) {
       alert('That does not look like a Tumble Trainer backup.'); return;
     }
-    const v = validateRoutine(parsed.routine);
+    // v4.12.3: checked as it will be used, since a backup of an older version is only valid once
+    // migrated. One without a single move is checked as it is: migrating would hand it the seed's.
+    const hasMoves = collectPools(parsed.routine).some((pool) => pool.length);
+    let next;
+    try { next = normalizeState(parsed); }
+    catch (e) { alert('That backup is damaged and cannot be read.'); return; }
+    const v = validateRoutine(hasMoves ? next.routine : parsed.routine);
     if (!v.valid) { alert('Backup routine failed validation:\n\n' + v.errors.join('\n')); return; }
     if (!confirm('Importing will overwrite ALL current data. Continue?')) return;
-    state = normalizeState(parsed);
+    state = next;
     ui.expanded.clear();
     saveState();
     render();
@@ -6611,12 +6619,18 @@ function pushHistory(routine) {
   state.routineHistory = state.routineHistory.slice(0, 10);
 }
 
+// Take a whole routine from the history or the raw editor. Like a stored one it goes through
+// normalizeState, so an old one is migrated now and not at the next start.
+function adoptRoutine(routine) {
+  pushHistory(state.routine);            // current becomes undoable
+  state = normalizeState(Object.assign({}, state, { routine: routine }));
+}
+
 function rollback(hidx) {
   const entry = state.routineHistory[hidx];
   if (!entry) return;
   if (!confirm('Roll back to this routine version?')) return;
-  pushHistory(state.routine);            // current becomes undoable
-  state.routine = deepClone(entry.routine);
+  adoptRoutine(deepClone(entry.routine));
   state.dismissed = {};                  // a routine change may invalidate dismissed keys
   state.sessionTweaks = null;            // v4.8.8: tweaks were staged against the replaced routine
   saveState();
@@ -6635,8 +6649,7 @@ function saveRoutineFromEditor() {
     errBox.classList.add('show');
     return;
   }
-  pushHistory(state.routine);
-  state.routine = parsed;
+  adoptRoutine(parsed);
   saveState();
   render();   // re-renders settings with the new pretty-printed JSON + cleared errors
 }

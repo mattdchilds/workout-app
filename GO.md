@@ -18,10 +18,25 @@ Candidate free-time work, one line each.
   (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
+- Coach: its Apply puts in the whole routine as it was when it proposed, so a heart, switch or goal weight he changed
+  between the proposal and Apply is lost (read in the code, not run).
+- Coach: "Undo via Settings" (the roll back) leaves the tag priorities it changed, and a deleted move comes back at
+  step 1 of its ladder (read in the code, not run). The history would have to keep both.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-21, free time: undo and old backups did not hold (v4.12.3).** Reproduced with real taps in headless Edge:
+  a deleted move brought back by a roll back, or added again by the Coach, was gone at the next start; a roll back to
+  a routine of July left the session without warm-up and cool-down and the Daily tab empty until the next start; a
+  backup of each of the 7 data versions before v4.5 in git was refused. Now all of them stay or load, 9 of 9 backups,
+  and 7 damaged files are still refused with the data untouched (SPEC v4.12.3).
+  Proof: the same taps before and after; over the 12 data versions times all pool moves (492 cases) no deleted move
+  came back with an update, and none put back was lost (v4.12.2 lost 369); `smoke.js` now ends with a delete and
+  roll back, an old backup and an old routine: passes on seeds 1 to 6, fails on v4.12.2 and on 3 copies with one
+  fault put in, 2 of 2 seeds each.
+  Not covered: `smoke.js` never talks to the Coach; the Coach was run here with canned answers instead of OpenAI's.
 
 - **2026-12-21, free time: the first tap of the morning counted for yesterday (v4.12.2).** An app the phone kept in
   memory overnight turned the day only at the first tap. Reproduced with real taps in headless Edge (a real tab switch,

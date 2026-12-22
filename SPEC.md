@@ -2128,3 +2128,22 @@ Day B; a first tick or readiness dial was just lost. The cache is `tumble-traine
 - With the app on screen right across midnight nothing changed: the next tap still counts for the day before.
 - `smoke.js` puts the app behind another tab at the end of every other day, turns the date, brings it back, and
   checks that the day was logged and that the first set tapped stays.
+
+## v4.12.3 — What you bring back stays back
+
+Undo and old backups did not hold. All four were reproduced with real taps. The cache is
+`tumble-trainer-v4.12.3`; no data-schema change.
+
+- **A deleted move brought back by a roll back was gone again at the next start.** So was one the Coach or the
+  raw editor added again after a delete: only the Moves tab's form took the name off `state.deletedMoves`. Now
+  `normalizeState` itself drops a name from that list when the stored routine holds the move. A move that only a
+  migration would put in still stays deleted.
+- **A roll back to a routine of an older data version was not migrated until the next start**: from before v4.3 the
+  Gym tab had no warm-up and no cool-down, and the Daily tab was empty. Roll back and the raw editor now take a
+  routine in through `adoptRoutine`, which runs `normalizeState`.
+- **A backup exported before v4.5 was refused** ("failed validation"), because it was checked before it was
+  migrated. It is now checked as it will be used. A damaged backup is still refused, and changes nothing.
+- A roll back brings back the routine only, as before: not a deleted move's place on its ladder (▲ / ▼), nor the
+  tag priorities.
+- `smoke.js` ends with a delete and a roll back, the import of an old backup and a roll back to an old routine,
+  with a reload after each.
