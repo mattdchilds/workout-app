@@ -2167,3 +2167,21 @@ the move. The cache is `tumble-trainer-v4.13.0`; no data-schema change, and the 
 - The Moves tab still shows each move's own 0 to 10 scores. Settings › Goals says what the number means.
 - Tags are a little tighter, so the numbers do not cost a line.
 - `smoke.js` checks the tags of every card against the weights and scores, after every click.
+
+## v4.13.1 — The Coach's Apply makes its own changes only
+
+Both faults were reproduced in the real app, with canned answers in place of OpenAI's. The cache is
+`tumble-trainer-v4.13.1`; no data-schema change.
+
+- **Apply undid whatever was changed since the question.** It put in the whole routine as it was when the Coach
+  started to think, with its own edits in it: a heart, a switch, a goal weight, a new tag or a deleted move from
+  the meantime was lost. `ui.coach.pending` now holds the edits (the accepted tool calls), and `coachReplay` makes
+  them on the routine as it is at Apply.
+- **The card could leave changes out.** When the Coach made its edits in more than one round, "Proposed routine
+  changes" listed the last round only, and Apply made them all. It now lists them all.
+- An edit that no longer fits (its move was deleted meanwhile) is left out, and the Coach's reply says which and why.
+  If none fits, or the result would not be valid, nothing changes and the reply says so.
+- A today-only change proposed yesterday is not made today.
+- The card shows once the Coach is done, not while more edits may still come.
+- `smoke.js` asks the Coach once per run, changes a heart, a move, a tag and two sliders before Apply, and checks
+  that everything else is as it was left.

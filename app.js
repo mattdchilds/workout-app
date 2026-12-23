@@ -4779,7 +4779,8 @@ function renderSettings() {
  * training questions AND proposes routine edits through function/tool calls.
  * EVERY edit is applied to a throwaway trial clone, validated with the existing
  * validateRoutine(), and staged as ui.coach.pending — never auto-applied. The
- * user reviews a summary and taps Apply (pushHistory → swap routine) or Discard.
+ * user reviews a summary and taps Apply (pushHistory → the same edits, made again on
+ * the routine as it is by then) or Discard.
  * Chat is ephemeral (ui.coach.messages, memory only); the API key lives in its
  * own localStorage slot (OPENAI_KEY), never in `state`, so backups never leak it.
  */
@@ -5108,6 +5109,8 @@ function coachTrialBase() {
     routine: deepClone(state.routine),
     settings: { tagPriority: deepClone(state.settings.tagPriority || {}) },
     deletedMoves: [],
+    calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary }
+    day: state.dayStamp,                   // the day the today-only tweaks are for
     // v4.8.8: today-only session tweaks the coach may add to (see the tweak_today_* tools). Carry the
     // athlete's current tweaks if they belong to this session; else start clean (null → lazily created).
     sessionTweaks: (state.sessionTweaks && state.sessionTweaks.session === state.session)
@@ -5516,15 +5519,23 @@ function applyCoachTool(name, args, trial) {
   }
 }
 
-function coachStagePending(trial, summary) {
-  ui.coach.pending = {
-    routine: deepClone(trial.routine),
-    settingsPatch: { tagPriority: deepClone(trial.settings.tagPriority) },
-    deletedNames: trial.deletedMoves.slice(),
-    // v4.8.8: carry the trial's today-only session tweaks (unchanged clone when no tweak tool ran).
-    sessionTweaks: trial.sessionTweaks ? deepClone(trial.sessionTweaks) : null,
-    summary: summary.slice()
-  };
+// v4.13.1: what waits for Apply is the list of edits, not the routine they gave: that one is as old
+// as the question, and would undo whatever the athlete changed since.
+function coachStagePending(trial) {
+  ui.coach.pending = { calls: deepClone(trial.calls), day: trial.day };
+}
+
+// Make the staged edits on the state as it is now. Returns the trial, and in `misfits` a line for
+// each edit that no longer fits (its move was deleted meanwhile, today's plan no longer has it...).
+function coachReplay(pending) {
+  const trial = coachTrialBase();
+  const misfits = [];
+  pending.calls.forEach((c) => {
+    const over = c.name.indexOf('tweak_today_') === 0 && pending.day !== state.dayStamp;
+    const r = over ? { ok: false, error: 'that day is over' } : applyCoachTool(c.name, c.args, trial);
+    if (!r.ok) misfits.push(c.summary + ' (' + r.error.replace(c.name + ': ', '') + ')');
+  });
+  return { trial: trial, misfits: misfits };
 }
 
 // Compact human-readable settings snapshot for the system prompt.
@@ -5834,6 +5845,7 @@ async function coachRun() {
         try { args = JSON.parse(tc.arguments || '{}'); }
         catch (e) { return { id: tc.call_id, error: 'Invalid JSON arguments' }; }
         const r = applyCoachTool(tc.name || '', args, trial);
+        if (r.ok) trial.calls.push({ name: tc.name, args: args, summary: r.summary });
         return { id: tc.call_id, summary: r.ok ? r.summary : null, error: r.ok ? null : r.error };
       });
       const anyErr = results.some((r) => r.error);
@@ -5858,8 +5870,8 @@ async function coachRun() {
         continue;                                           // one retry
       }
 
-      // Valid batch → stage it (replacing any earlier pending) and report back.
-      coachStagePending(trial, results.filter((r) => r.summary).map((r) => r.summary));
+      // Valid batch → stage it, with the batches before it, and report back.
+      coachStagePending(trial);
       calls.forEach((tc) => {
         const own = results.find((r) => r.id === tc.call_id);
         input.push({ type: 'function_call_output', call_id: tc.call_id,
@@ -5929,20 +5941,28 @@ function coachReviewSession() {
 function coachApplyPending() {
   const p = ui.coach.pending;
   if (!p) return;
+  ui.coach.pending = null;
+  const say = (text) => { ui.coach.messages.push({ role: 'assistant', text: text }); };
+  const { trial, misfits } = coachReplay(p);
+  const v = validateRoutine(trial.routine);
+  if (!v.valid || misfits.length === p.calls.length) {
+    say('Nothing was changed: this no longer fits your routine as it is now. Ask me again.\n' +
+      misfits.concat(v.errors).join('\n'));
+    render();
+    return;
+  }
   pushHistory(state.routine);
-  state.routine = deepClone(p.routine);
-  if (p.settingsPatch && p.settingsPatch.tagPriority) state.settings.tagPriority = deepClone(p.settingsPatch.tagPriority);
-  (p.deletedNames || []).forEach((name) => {
+  state.routine = trial.routine;
+  state.settings.tagPriority = trial.settings.tagPriority;
+  trial.deletedMoves.forEach((name) => {
     state.deletedMoves = state.deletedMoves || [];
     if (state.deletedMoves.indexOf(name) === -1) state.deletedMoves.push(name);
     forgetMove(name);
   });
   state.dismissed = {};                    // a routine change can invalidate per-session keys (mirrors rollback)
-  // v4.8.8: adopt the staged today-only session tweaks (pending always carries the field — an
-  // unchanged clone when no tweak tool ran — so this is a harmless no-op for non-tweak batches).
-  state.sessionTweaks = p.sessionTweaks ? deepClone(p.sessionTweaks) : null;
-  ui.coach.pending = null;
-  ui.coach.messages.push({ role: 'assistant', text: 'Applied — your routine is updated. (Undo via Settings → Routine history.)' });
+  state.sessionTweaks = trial.sessionTweaks;   // v4.8.8: today-only tweaks (as they were when no tweak tool ran)
+  say('Applied — your routine is updated. (Undo via Settings → Routine history.)' +
+    (misfits.length ? '\n\nLeft out, as it no longer fits your routine as it is now:\n' + misfits.join('\n') : ''));
   saveState();
   render();
 }
@@ -6000,12 +6020,10 @@ function renderCoach() {
     ).join('');
   }
   let pending = '';
-  if (c.pending) {
+  if (c.pending && !c.busy) {              // v4.13.1: not while more edits may still come
     pending = '<div class="coach-pending">' +
       '<div class="coach-pending-title">Proposed routine changes</div>' +
-      '<ul>' + (c.pending.summary.length
-        ? c.pending.summary.map((s) => '<li>' + escapeHtml(s) + '</li>').join('')
-        : '<li>(no summary)</li>') + '</ul>' +
+      '<ul>' + c.pending.calls.map((call) => '<li>' + escapeHtml(call.summary) + '</li>').join('') + '</ul>' +
       '<div class="row">' +
         '<button class="btn primary" data-action="coach-apply">Apply</button>' +
         '<button class="btn ghost" data-action="coach-discard">Discard</button>' +
@@ -6966,12 +6984,12 @@ if (typeof module !== 'undefined' && module.exports) {
     progressionReady, isDismissed, computeSuggestions,
     findExerciseByName, collectPools,
     // v3.9 Coach (pure-ish — applyCoachTool mutates the trial it's given); v4.8.5 adds deleteGoal
-    applyCoachTool, coachTrialBase, coachMarkdown, COACH_TOOLS, deleteGoal,
+    applyCoachTool, coachTrialBase, coachReplay, coachMarkdown, COACH_TOOLS, deleteGoal,
     // v4.8.6 Coach context builders (pure, read global state)
     coachSystemPrompt, coachSessionContext, coachSettingsContext, coachWorkoutHistoryContext,
-    // v4.8.8 today-only session tweaks: pure engine helpers + repair + the stage step + finishSession
+    // v4.8.8 today-only session tweaks: pure engine helpers + repair + finishSession
     // (Node-safe — no document). coachReviewSession/tweak-clear touch document via setView, so unexported.
-    applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks, coachStagePending,
+    applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks,
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
     syncDone, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,

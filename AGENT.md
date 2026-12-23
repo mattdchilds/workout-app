@@ -152,3 +152,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.12.3: a move put back (roll back, Coach, editor) is no longer deleted again at the next start; a roll back and an
   import of an older data version go through `normalizeState` (`adoptRoutine`, `importFile`).
 - v4.13: goal tags show weight × score (0 to 100), strongest first, none for a goal at weight 0; a superset shows the average.
+- v4.13.1: the Coach's Apply makes its edits on the routine as it is by then (`coachReplay`), so nothing changed
+  meanwhile is undone; its card lists the edits of every round.

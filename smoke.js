@@ -23,7 +23,9 @@
  *   - the app left open overnight starts the new day when it comes back into view, and the first set
  *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap);
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
- *     history entry from before the warm-up modules load whole (once, at the end).
+ *     history entry from before the warm-up modules load whole (once, at the end);
+ *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
+ *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once).
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
@@ -313,6 +315,66 @@ function inPage() {
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
     },
+    // Ask the Coach something. Its first answer waits until coachAnswer.
+    coachAsk() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const slide = (action) => {
+        const el = document.querySelector('[data-action="' + action + '"]');
+        el.value = +el.value > 3 ? 2 : 4;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const answers = [];
+      const realFetch = window.fetch;
+      let release;
+      const thinking = new Promise((ok) => { release = ok; });
+      window.fetch = (url, opts) => (String(url).indexOf('https://api.openai.com/') !== 0 ? realFetch(url, opts)
+        : thinking.then(() => new Response(JSON.stringify({ output: answers.shift() }))));
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      tap('[data-action="tab"][data-view="coach"]');
+      document.querySelector('#coach-input').value = 'Change something';
+      tap('[data-action="coach-send"]');
+      // While it thinks: a deleted move, a heart, a new tag and its slider.
+      const names = () => state().routine.blocks.moves.map((m) => m.name);
+      const had = names();
+      tap('[data-action="tab"][data-view="moves"]');
+      tap('[data-action="mv-delete"]');
+      tap('[data-action="mv-enjoy"]');
+      document.querySelector('#mv-new-tag').value = 'smoke';
+      tap('[data-action="mv-add-tag"]');
+      tap('[data-action="tab"][data-view="settings"]');
+      slide('tag-priority');
+      // Then it proposes, in two rounds, a goal weight, a new text on a move, and one on the deleted move.
+      const goal = state().routine.goals.filter((g) => g.kind === 'training').pop();
+      const c = this.coach = { goal: goal.id, weight: goal.weight === 7 ? 6 : 7, move: names().pop(), gone: had.find((n) => !names().includes(n)) };
+      const call = (id, name, args) => ({ type: 'function_call', call_id: id, name: name, arguments: JSON.stringify(args) });
+      answers.push([call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight })],
+        [call('b', 'update_move', { name: c.move, patch: { why: 'smoke' } }), call('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
+        [{ type: 'message', content: [{ type: 'output_text', text: 'Done.' }] }]);
+      this.coachAnswer = () => { tap('[data-action="tab"][data-view="coach"]'); release(); };
+      this.coachReady = () => !document.querySelector('.coach-typing');
+      this.coachApply = () => {
+        const errs = [];
+        const card = (document.querySelector('.coach-pending') || {}).textContent || '';
+        [c.goal, c.move, c.gone].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
+        tap('[data-action="tab"][data-view="settings"]');
+        slide('goal-weight');                               // the first goal: the Coach changes the last
+        const want = JSON.parse(JSON.stringify(state()));
+        want.routine.goals.find((g) => g.id === c.goal).weight = c.weight;
+        want.routine.blocks.moves.find((m) => m.name === c.move).why = 'smoke';
+        tap('[data-action="tab"][data-view="coach"]');
+        tap('[data-action="coach-apply"]');
+        const got = state();
+        if (!same(sorted(got.routine.goals), sorted(want.routine.goals))) errs.push('Apply left other goals or weights than his and the Coach\'s');
+        if (!same(got.routine.tags, want.routine.tags) || !same(got.settings, want.settings)) errs.push('Apply changed the tags or the settings');
+        const lost = want.routine.blocks.moves.filter((m) => !got.routine.blocks.moves.some((x) => same(sorted(x), sorted(m)))).map((m) => m.name);
+        if (lost.length) errs.push('Apply undid a change of: ' + lost);
+        if (!same(names(), want.routine.blocks.moves.map((m) => m.name))) errs.push('Apply brought back or lost a move; deleted was "' + c.gone + '"');
+        if (Array.from(document.querySelectorAll('.coach-msg')).pop().textContent.indexOf(c.gone) === -1) errs.push('the Coach does not say that "' + c.gone + '" could not be changed');
+        window.fetch = realFetch;
+        localStorage.removeItem('tumbleTrainer.openaiKey');
+        return errs;
+      };
+    },
     // Delete a move, then roll back to the routine that had it. Returns its name.
     undoDelete() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -457,7 +519,8 @@ async function main() {
     check((await ev('__smoke.snap()')).failed ? ['the app fell back to its error page on first load'] : []);
     const cached = await ev('Promise.race([navigator.serviceWorker.ready.then(() => caches.open(' + JSON.stringify(cache) +
       ')).then((c) => c.keys()).then((k) => k.length), new Promise((ok) => setTimeout(() => ok(-1), 15000))])');
-    check(cached === assets ? [] : ['the service worker cached ' + cached + ' of the ' + assets + ' files sw.js lists (-1: it never installed)']);
+    // More is fine: it also keeps what the page asked for since (the browser's favicon.ico).
+    check(cached >= assets ? [] : ['the service worker cached ' + cached + ' of the ' + assets + ' files sw.js lists (-1: it never installed)']);
 
     for (let day = 1; day <= DAYS; day++) {
       await ev('__smoke.startSession()');
@@ -499,7 +562,7 @@ async function main() {
       if (overnight) check(await ev('__smoke.firstSet()'));
     }
 
-    // Getting things back. Each time the state must be what the next start makes of it.
+    // The Coach, then getting things back. Each time the state must be what the next start makes of it.
     yes = true;
     const whole = async (what) => {
       const plan = (await ev('__smoke.snap()')).plan;
@@ -509,6 +572,11 @@ async function main() {
       await ready();
       check((await ev('__smoke.state()')) === stored ? [] : [what + ', the state changed across a reload']);
     };
+    await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
+    trail.push('(the Coach proposed changes, applied)');
+    for (let i = 0; i < 200 && !(await ev('__smoke.coachReady()')); i++) await new Promise((ok) => setTimeout(ok, 50));
+    check(await ev('__smoke.coachApply()'));
+    await whole('after the Coach\'s changes were applied');
     const back = await ev('__smoke.undoDelete()');
     trail.push('(deleted ' + back + ', rolled back)');
     check(back && await ev('__smoke.hasMove(' + JSON.stringify(back) + ')') ? [] : ['the roll back did not bring the deleted move back']);

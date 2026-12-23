@@ -6,9 +6,7 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **A gym session that runs past midnight is cut in two (a yes or no, 1 minute).** The day ends at 00:00: what is
-  ticked by then is logged, the rest of the session is gone and tomorrow's plan is on screen. Proposal: let the day
-  end at 3 in the morning instead, for the Gym and the Daily tab. If you never train that late, say no.
+Nothing now.
 
 ## Menu
 
@@ -18,14 +16,27 @@ Candidate free-time work, one line each.
   (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
-- Coach: its Apply puts in the whole routine as it was when it proposed, so a heart, switch or goal weight he changed
-  between the proposal and Apply is lost (read in the code, not run).
 - Coach: "Undo via Settings" (the roll back) leaves the tag priorities it changed, and a deleted move comes back at
   step 1 of its ladder (read in the code, not run). The history would have to keep both.
+- Coach: an Apply of today-only changes also puts the unchanged routine in the history, which keeps 10, so a few of
+  them push out a version worth rolling back to (read in the code, not run).
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-23, to-do 68cc: the day still ends at 00:00.** His answer to "a gym session that runs past midnight is
+  cut in two": it won't happen, so whatever is simple. Simplest is no change. Do not propose it again.
+- **2026-12-23, free time: the Coach's Apply undid what he changed meanwhile (v4.13.1).** Reproduced with real taps
+  in headless Edge and canned answers in place of OpenAI's: a heart, a deleted move and a new tag from while the
+  Coach was thinking, and a goal weight from after its proposal, were all undone by Apply. The same run showed a
+  second fault: the card listed only the last round of the Coach's edits, and Apply made them all. Now Apply makes the
+  listed edits on the routine as it is, all are listed, and one that no longer fits is left out and named (SPEC v4.13.1).
+  Proof: `smoke.js` asks the Coach once per run; it failed on v4.13.0 with both faults and passes now (3 days, seed 1).
+  A Node script on the real functions: a today-only change is made the same day and not the day after; when nothing
+  fits, or the result is not valid, the state stays as it was.
+  Also mended in `smoke.js`: it failed now and then because the service worker had cached the browser's favicon too.
+  Not covered: the real OpenAI.
 
 - **2026-12-22, to-do 4396: tags show how much each goal counted (v4.13.0).** No tag for a goal at weight 0; on the
   others the goal's weight × the move's score as a number and as the filled part of the tag, strongest first. A
