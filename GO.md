@@ -16,15 +16,23 @@ Candidate free-time work, one line each.
   (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
-- Coach: "Undo via Settings" (the roll back) leaves the tag priorities it changed, and a deleted move comes back at
-  step 1 of its ladder (read in the code, not run). The history would have to keep both.
-- Coach: an Apply of today-only changes also puts the unchanged routine in the history, which keeps 10, so a few of
-  them push out a version worth rolling back to (read in the code, not run).
+- Coach: a move it renames starts at step 1 of its ladder, and its ticks of today and its log stay under the old name
+  (`update_move` with a `name` in the patch; read in the code, not run).
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
 
+- **2026-12-23, free time: a roll back undid only part of the Coach's changes (v4.13.3).** Two Menu items, both real:
+  in headless Edge with canned answers, "Undo via Settings" left the tag priority the Coach had set, and a move it
+  had deleted came back at step 1 of its ladder; the unchanged routine went into the history again each time. Now a
+  roll back sets the priorities too, the step outlives a delete (a new move of that name still starts at step 1), and
+  the same version twice in a row is one entry (SPEC v4.13.3). Proof: `smoke.js` rolls the Coach's Apply back and
+  compares routine, priorities and steps; it failed on v4.13.2 with all three faults and passes now (3 days, seed 1).
+  A Node script on the real functions: three today-only Applies cost one entry, not three; a delete on the Moves tab,
+  the form, the Coach adding a move again, and history entries from before this version.
+  Decided here: a roll back also takes back a tag slider moved by hand since, as it always did a goal weight.
+  Trap: the seed routine has no tag of its own but `gym-only`, so a test of tag priorities must add one first.
 - **2026-12-23, by a go of the Go page (its to-do 3d67): To-dos is out of Settings (v4.13.2).** His ask: one list for all apps, on the Go page (PC and phone); the
   old to-do page with its server is gone. Proof: `smoke.js`, and Settings opened in a hidden browser.
 

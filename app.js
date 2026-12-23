@@ -209,7 +209,7 @@ function freshState(routine) {
     setsDone: {},                 // Feature E: { [exerciseName]: int } — per-session, cleared on finish
     rest: { name: null, startedAt: null }, // Feature E: single global rest clock
     routine: routine,
-    routineHistory: [],           // [{ timestamp, routine }] most-recent first, max 10
+    routineHistory: [],           // [{ timestamp, routine, tagPriority }] most-recent first, max 10
     log: [],                      // Phase 2 session log
     dailyLog: [],                 // v4.8.9 daily-practice history, recorded at the calendar-day rollover
     lastFinished: null,
@@ -3144,6 +3144,11 @@ function buildFutureSession(st, offset) {
   return buildSession(sim);
 }
 
+// The name of every move in the routine, module moves too.
+function moveNames(routine) {
+  return [].concat.apply([], collectPools(routine)).map((m) => m && m.name);
+}
+
 // Find an exercise object anywhere in the routine by name (base, unresolved).
 function findExerciseByName(routine, name) {
   for (const pool of collectPools(routine)) {
@@ -4516,6 +4521,7 @@ function addMove() {
   state.routine.blocks = state.routine.blocks || {};
   state.routine.blocks.moves = state.routine.blocks.moves || [];
   state.routine.blocks.moves.push(move);
+  delete state.intensity[name];            // a deleted move of that name may have left its step
   saveState();
   render();
 }
@@ -5940,7 +5946,9 @@ function coachApplyPending() {
     render();
     return;
   }
-  pushHistory(state.routine);
+  pushHistory();
+  const held = moveNames(state.routine).filter((n) => trial.deletedMoves.indexOf(n) === -1);
+  moveNames(trial.routine).forEach((n) => { if (held.indexOf(n) === -1) delete state.intensity[n]; });   // new: step 1
   state.routine = trial.routine;
   state.settings.tagPriority = trial.settings.tagPriority;
   trial.deletedMoves.forEach((name) => {
@@ -6422,10 +6430,10 @@ function isDoneToday(name) {
 }
 
 // A move was deleted: drop its name-keyed state so a stale key can't linger. A move completed
-// today keeps it, so it still shows, and is logged, as done at the dose it was done at.
+// today keeps it, so it still shows, and is logged, as done at the dose it was done at. Its ladder step
+// always stays, for a roll back that brings the move back; a new move of that name drops it.
 function forgetMove(name) {
   if (!isDoneToday(name)) {
-    delete state.intensity[name];
     delete state.checks[name];
     delete state.setsDone[name];
   }
@@ -6632,23 +6640,33 @@ async function clearData() {
   render();
 }
 
-function pushHistory(routine) {
-  state.routineHistory.unshift({ timestamp: new Date().toISOString(), routine: deepClone(routine) });
+// Keep what is about to be replaced: the routine, and the tag priorities, which the Coach can change too.
+// The same version again (a today-only change leaves both as they are) takes the place of its last entry,
+// so it pushes no other out.
+function pushHistory() {
+  const now = deepClone({ routine: state.routine, tagPriority: state.settings.tagPriority });
+  const last = state.routineHistory[0];
+  if (last && JSON.stringify([last.routine, last.tagPriority]) === JSON.stringify([now.routine, now.tagPriority])) {
+    state.routineHistory.shift();
+  }
+  state.routineHistory.unshift(Object.assign({ timestamp: new Date().toISOString() }, now));
   state.routineHistory = state.routineHistory.slice(0, 10);
 }
 
 // Take a whole routine from the history or the raw editor. Like a stored one it goes through
 // normalizeState, so an old one is migrated now and not at the next start.
-function adoptRoutine(routine) {
-  pushHistory(state.routine);            // current becomes undoable
-  state = normalizeState(Object.assign({}, state, { routine: routine }));
+function adoptRoutine(routine, tagPriority) {
+  pushHistory();                         // current becomes undoable
+  const settings = tagPriority ? Object.assign({}, state.settings, { tagPriority: tagPriority }) : state.settings;
+  state = normalizeState(Object.assign({}, state, { routine: routine, settings: settings }));
 }
 
 function rollback(hidx) {
   const entry = state.routineHistory[hidx];
   if (!entry) return;
   if (!confirm('Roll back to this routine version?')) return;
-  adoptRoutine(deepClone(entry.routine));
+  // An entry from before v4.13.3 has no tag priorities: they stay as they are.
+  adoptRoutine(deepClone(entry.routine), entry.tagPriority && deepClone(entry.tagPriority));
   state.dismissed = {};                  // a routine change may invalidate dismissed keys
   state.sessionTweaks = null;            // v4.8.8: tweaks were staged against the replaced routine
   saveState();

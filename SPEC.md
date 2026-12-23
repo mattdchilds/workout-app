@@ -2191,3 +2191,21 @@ Both faults were reproduced in the real app, with canned answers in place of Ope
 Matthew's ask: one to-do list for all his apps, on the PC's Go page (on his phone too). The **To-dos** panel of v4.10.1 and its
 link (`TODO_URL`, `a.btn`) are gone, and so is the page they opened. A `/go` session still reads the queue with
 `python I:/todo-inbox/todo.py`. The cache is `tumble-trainer-v4.13.2`; no data-schema change.
+
+## v4.13.3 — A roll back undoes all of the Coach's changes
+
+"Undo via Settings → Routine history" brought back the routine only. Reproduced in the real app, with canned
+answers in place of OpenAI's. The cache is `tumble-trainer-v4.13.3`; no data-schema change.
+
+- **The tag priorities the Coach changed stayed changed.** A history entry now holds `tagPriority` beside the
+  routine, and a roll back sets both. So it also takes back a tag slider moved by hand since, as it always did a
+  goal weight or a heart. An entry from before this version has no priorities, and leaves them alone.
+- **A deleted move came back at step 1 of its ladder** (▲ / ▼). `forgetMove` now leaves the step in
+  `state.intensity`, whoever deleted the move, so it comes back at the step it had. A new move that takes the name
+  of a deleted one (the Moves tab's form, the Coach) still starts at step 1. The steps of the other moves are
+  progress, not routine: a roll back leaves them.
+- **The history held the same version again and again.** Every Apply of today-only changes added the unchanged
+  routine, and only 10 entries are kept, so versions worth going back to fell out. The same version again now
+  takes the place of its last entry (`pushHistory`). Rolling back to it still clears the today-only changes.
+- `smoke.js` has the Coach change a tag priority and delete a move that is up its ladder, rolls that back and
+  compares the routine, the priorities and the steps with those from just before Apply.

@@ -25,7 +25,9 @@
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
- *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once).
+ *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
+ *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
+ *     the history does not hold the same version twice in a row (once).
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
@@ -318,8 +320,9 @@ function inPage() {
     // Ask the Coach something. Its first answer waits until coachAnswer.
     coachAsk() {
       const tap = (sel) => document.querySelector(sel).click();
-      const slide = (action) => {
-        const el = document.querySelector('[data-action="' + action + '"]');
+      const slide = (action, last) => {
+        const els = document.querySelectorAll('[data-action="' + action + '"]');
+        const el = els[last ? els.length - 1 : 0];
         el.value = +el.value > 3 ? 2 : 4;
         el.dispatchEvent(new Event('change', { bubbles: true }));
       };
@@ -329,25 +332,45 @@ function inPage() {
       const thinking = new Promise((ok) => { release = ok; });
       window.fetch = (url, opts) => (String(url).indexOf('https://api.openai.com/') !== 0 ? realFetch(url, opts)
         : thinking.then(() => new Response(JSON.stringify({ output: answers.shift() }))));
+      // ▲ on Gym cards, until three pool moves are up their ladder: the Coach will delete one of them, and
+      // the delete and the new text below may take the other two.
+      const names = () => state().routine.blocks.moves.map((m) => m.name);
+      const stepped = () => names().filter((n) => state().intensity[n]);
+      tap('[data-action="tab"][data-view="today"]');
+      const cards = () => Array.from(document.querySelectorAll('.card')).filter((el) => el.querySelector('[data-action="expand"]'));
+      for (let i = 0; cards()[i] && stepped().length < 3; i++) {
+        if (!cards()[i].querySelector('[data-action="prog"]')) cards()[i].querySelector('[data-action="expand"]').click();
+        const up = cards()[i].querySelector('[data-action="prog"][data-dir="1"]:not([disabled])');
+        if (up) up.click();
+      }
+      const addTag = (name) => {
+        document.querySelector('#mv-new-tag').value = name;
+        tap('[data-action="mv-add-tag"]');
+      };
+      tap('[data-action="tab"][data-view="moves"]');
+      addTag('smoke before');                              // the Coach will change its priority
+      const tag = state().routine.tags[state().routine.tags.length - 1].id;
       localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
       tap('[data-action="tab"][data-view="coach"]');
       document.querySelector('#coach-input').value = 'Change something';
       tap('[data-action="coach-send"]');
       // While it thinks: a deleted move, a heart, a new tag and its slider.
-      const names = () => state().routine.blocks.moves.map((m) => m.name);
       const had = names();
       tap('[data-action="tab"][data-view="moves"]');
       tap('[data-action="mv-delete"]');
       tap('[data-action="mv-enjoy"]');
-      document.querySelector('#mv-new-tag').value = 'smoke';
-      tap('[data-action="mv-add-tag"]');
+      addTag('smoke');
       tap('[data-action="tab"][data-view="settings"]');
-      slide('tag-priority');
-      // Then it proposes, in two rounds, a goal weight, a new text on a move, and one on the deleted move.
+      slide('tag-priority', true);
+      // Then it proposes, in two rounds, a goal weight, a tag priority, a new text on a move, one on the
+      // deleted move, and to delete a move that is up its ladder.
       const goal = state().routine.goals.filter((g) => g.kind === 'training').pop();
       const c = this.coach = { goal: goal.id, weight: goal.weight === 7 ? 6 : 7, move: names().pop(), gone: had.find((n) => !names().includes(n)) };
+      c.cut = stepped().find((n) => n !== c.move);
+      c.tag = tag;
       const call = (id, name, args) => ({ type: 'function_call', call_id: id, name: name, arguments: JSON.stringify(args) });
-      answers.push([call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight })],
+      answers.push([call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight }), call('d', 'set_tag_priority', { tagId: c.tag, priority: 5 }),
+        call('e', 'delete_move', { name: c.cut })],
         [call('b', 'update_move', { name: c.move, patch: { why: 'smoke' } }), call('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
         [{ type: 'message', content: [{ type: 'output_text', text: 'Done.' }] }]);
       this.coachAnswer = () => { tap('[data-action="tab"][data-view="coach"]'); release(); };
@@ -355,11 +378,14 @@ function inPage() {
       this.coachApply = () => {
         const errs = [];
         const card = (document.querySelector('.coach-pending') || {}).textContent || '';
-        [c.goal, c.move, c.gone].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
+        [c.goal, c.move, c.gone, c.tag, c.cut].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
         tap('[data-action="tab"][data-view="settings"]');
         slide('goal-weight');                               // the first goal: the Coach changes the last
+        sessionStorage.setItem('smoke.before', JSON.stringify(this.undoable()));   // for coachUndo, a reload later
         const want = JSON.parse(JSON.stringify(state()));
         want.routine.goals.find((g) => g.id === c.goal).weight = c.weight;
+        want.settings.tagPriority[c.tag] = 5;
+        want.routine.blocks.moves = want.routine.blocks.moves.filter((m) => m.name !== c.cut);
         want.routine.blocks.moves.find((m) => m.name === c.move).why = 'smoke';
         tap('[data-action="tab"][data-view="coach"]');
         tap('[data-action="coach-apply"]');
@@ -374,6 +400,23 @@ function inPage() {
         localStorage.removeItem('tumbleTrainer.openaiKey');
         return errs;
       };
+    },
+    // What the Coach's Apply can change for good.
+    undoable: () => sorted({ routine: state().routine, 'tag priorities': state().settings.tagPriority, 'ladder steps': state().intensity }),
+    // Roll back the Coach's Apply: everything must be as it was just before it.
+    coachUndo() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const was = JSON.parse(sessionStorage.getItem('smoke.before'));
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="rollback"]');
+      const now = this.undoable();
+      const errs = Object.keys(was).filter((k) => !same(was[k], now[k])).map((k) => 'a roll back of the Coach\'s changes left another ' + k +
+        (k === 'routine' ? '' : ': ' + JSON.stringify(now[k]) + ', it was ' + JSON.stringify(was[k])));
+      tap('[data-action="save-routine"]');
+      tap('[data-action="save-routine"]');                 // twice as it is
+      const h = state().routineHistory;
+      if (same(h[0].routine, h[1].routine)) errs.push('the history holds the same version twice in a row');
+      return errs;
     },
     // Delete a move, then roll back to the routine that had it. Returns its name.
     undoDelete() {
@@ -577,6 +620,9 @@ async function main() {
     for (let i = 0; i < 200 && !(await ev('__smoke.coachReady()')); i++) await new Promise((ok) => setTimeout(ok, 50));
     check(await ev('__smoke.coachApply()'));
     await whole('after the Coach\'s changes were applied');
+    trail.push('(rolled the Coach\'s changes back)');
+    check(await ev('__smoke.coachUndo()'));
+    await whole('after the Coach\'s changes were rolled back');
     const back = await ev('__smoke.undoDelete()');
     trail.push('(deleted ' + back + ', rolled back)');
     check(back && await ev('__smoke.hasMove(' + JSON.stringify(back) + ')') ? [] : ['the roll back did not bring the deleted move back']);

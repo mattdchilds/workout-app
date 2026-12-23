@@ -154,3 +154,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.13: goal tags show weight × score (0 to 100), strongest first, none for a goal at weight 0; a superset shows the average.
 - v4.13.1: the Coach's Apply makes its edits on the routine as it is by then (`coachReplay`), so nothing changed
   meanwhile is undone; its card lists the edits of every round.
+- v4.13.3: a roll back also sets the tag priorities, and a move it brings back has its ladder step (`forgetMove` keeps it);
+  the history never holds the same version twice in a row (`pushHistory`).
