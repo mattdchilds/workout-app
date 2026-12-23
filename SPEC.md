@@ -2185,3 +2185,9 @@ Both faults were reproduced in the real app, with canned answers in place of Ope
 - The card shows once the Coach is done, not while more edits may still come.
 - `smoke.js` asks the Coach once per run, changes a heart, a move, a tag and two sliders before Apply, and checks
   that everything else is as it was left.
+
+## v4.13.2 — To-dos leaves Settings
+
+Matthew's ask: one to-do list for all his apps, on the PC's Go page (on his phone too). The **To-dos** panel of v4.10.1 and its
+link (`TODO_URL`, `a.btn`) are gone, and so is the page they opened. A `/go` session still reads the queue with
+`python I:/todo-inbox/todo.py`. The cache is `tumble-trainer-v4.13.2`; no data-schema change.

@@ -25,6 +25,9 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-23, by a go of the Go page (its to-do 3d67): To-dos is out of Settings (v4.13.2).** His ask: one list for all apps, on the Go page (PC and phone); the
+  old to-do page with its server is gone. Proof: `smoke.js`, and Settings opened in a hidden browser.
+
 - **2026-12-23, to-do 68cc: the day still ends at 00:00.** His answer to "a gym session that runs past midnight is
   cut in two": it won't happen, so whatever is simple. Simplest is no change. Do not propose it again.
 - **2026-12-23, free time: the Coach's Apply undid what he changed meanwhile (v4.13.1).** Reproduced with real taps

@@ -18,7 +18,7 @@ checklist, how to verify); read it first.
 ## Start
 
 1. Run `python I:/todo-inbox/todo.py` and read `GO.md` and `AGENT.md`. The command prints Matthew's queue: the
-   to-dos he types on his phone's To-dos page, top first, each with an id, and under one
+   to-dos he types on the Go page, top first, each with an id, and under one
    what a session asked him and what he answered. (No `I:/todo-inbox` on this machine: no
    queue here, it is free time.) `GO.md` is your journal: **For Matthew** (what waits on him),
    **Menu** (candidate work), **Done and dead ends** (what not to repeat).
@@ -58,7 +58,7 @@ checklist, how to verify); read it first.
 ## Finish
 
 1. `python I:/todo-inbox/todo.py done ID "what came of it"` for each to-do finished: it leaves
-   the queue and that line is what he reads on his phone under Done lately, so make it one
+   the queue. Make that line one
    plain sentence of what changed for him.
 2. Log it in `GO.md` under **Done and dead ends**: the date, the item, what came of it (the
    proof, the commit), where it leads. A dead end is logged as plainly as a win, with why it

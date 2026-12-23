@@ -22,7 +22,7 @@ only pick it up if the service-worker cache name was bumped.
 | `SPEC.md` | Running changelog/spec. Append one `## vX.Y — Title` section per release (match prior sections' style). |
 | `REDESIGN.md` | v4 architecture plan of record. Only touch when the plan itself changes. |
 | `HOW-TO-RUN.txt` | Serving, phone install, cache-refresh instructions. |
-| (not in the repo) | The user's own to-do list is the phone inbox, `I:/todo-inbox` on the PC: `python I:/todo-inbox/todo.py` prints this project's queue, `done ID "result"` takes a finished one off. He adds to it from the app's Settings › To-dos (a link to the inbox's page over Tailscale). |
+| (not in the repo) | The user's own to-do list is `I:/todo-inbox` on the PC: `python I:/todo-inbox/todo.py` prints this project's queue, `done ID "result"` takes a finished one off. He adds to it on the Go page (PC and phone); this app has no button for it. |
 
 ## Two independent version numbers
 
@@ -143,7 +143,7 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   plyo (impact ≥ 1) pair with a no-impact quality-sensitive move; Tibialis raises gets `muscle`
   (data-schema 23).
 - v4.10: ♥ Always (`enjoyment: 6`) forces a move into every session (data-schema 24, prose-only).
-- v4.10.1: Settings › To-dos links to the PC's to-do inbox (`TODO_URL`); `todo.txt` is gone.
+- v4.10.1: `todo.txt` is gone; the to-dos live on the PC (Files, last row). Its link in Settings went in v4.13.2.
 - v4.11: completed cards stay as they were for the rest of the day (`state.doneToday`); Explain asks only
   what the move is and how to do it. v4.11.1: the log keeps the dose a move was completed at.
 - v4.12: a completed card shows the dose it was done at, and "next time 3 × 9" once ▲ / ▼ moves it on.
