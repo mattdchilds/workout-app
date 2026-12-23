@@ -164,7 +164,7 @@ html, body {
   cursor: pointer;
   min-height: 44px;
 }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px 4px; margin-bottom: 6px; }
 .tag, .chip {
   font-size: 11px;
   font-weight: 600;
@@ -181,6 +181,13 @@ html, body {
   opacity: 0.85;
   background: color-mix(in srgb, var(--cat) 10%, transparent);
 }
+/* v4.13: a goal that counted in picking the move: the tag fills up to its pull (0-100), the number says it. */
+.has-pull {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cat) 32%, transparent) var(--pull),
+    color-mix(in srgb, var(--cat) 8%, transparent) var(--pull));
+}
+.chips .tag, .chips .chip { padding: 3px 6px; }   /* tight: the numbers must not cost a line */
+.pull { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--text); }
 /* v4.8.8: a coach today-only session tweak flags its card with an accent "today" chip. */
 .tweak-chip {
   color: var(--accent);
@@ -276,6 +283,7 @@ html, body {
   color: var(--muted);
   padding: 10px 14px 0;
 }
+.ss-prog-move .chips { margin: 6px 14px 0; }
 .ss-prog-move .progression { border-top: 0; padding-top: 6px; }
 
 /* v4.8.6: "Explain" button in a card's expanded detail area — kept tight. Border-top

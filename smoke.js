@@ -15,6 +15,8 @@
  *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
  *   - the sets a card shows as done never change by a click elsewhere, also when that click regroups
  *     the supersets;
+ *   - no card has a tag of a goal at weight 0, and the number on each other tag is the goal's weight ×
+ *     the move's score (a superset: the average of its moves);
  *   - state survives a reload unchanged;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
  *     when ▲ was tapped after the tick;
@@ -155,6 +157,33 @@ function inPage() {
     });
     return errs;
   };
+  // What is wrong with the goal tags on screen (v4.13).
+  const mistagged = () => {
+    const errs = [];
+    const goals = state().routine.goals;
+    const pool = state().routine.blocks.moves.concat(kept('gym').reduce((all, e) => all.concat(e.moves), []));
+    const look = (names, chips) => {
+      const moves = names.map((n) => pool.find((m) => m.name === n && m.goalScores)).filter(Boolean);
+      const shown = Array.from(chips ? chips.querySelectorAll('.tag, .chip:not(.tweak-chip)') : []).map((el) => el.textContent);
+      const off = goals.find((g) => g.kind === 'training' && !(g.weight > 0) && shown.some((t) => t.indexOf(g.name) === 0));
+      if (off) errs.push('"' + names + '" has a tag of "' + off.name + '", which is at weight 0');
+      if (!moves.length) return;                       // warm-up, cool-down and daily moves have no scores
+      const want = goals.filter((g) => g.kind === 'training').map((g) => [g.name,
+        moves.reduce((sum, m) => sum + g.weight * (m.goalScores[g.id] || 0), 0) / moves.length])
+        .filter((w) => w[1] > 0).map((w) => w[0] + ' ' + Math.max(1, Math.round(w[1])));
+      const got = shown.filter((t) => / \d+$/.test(t));
+      if (!same(want.sort(), got.slice().sort())) errs.push('"' + names + '" has the tags ' + got + ', not ' + want);
+      const pulls = got.map((t) => +/\d+$/.exec(t)[0]);
+      if (pulls.some((n, i) => i && n > pulls[i - 1])) errs.push('"' + names + '" has its tags out of order: ' + got);
+    };
+    document.querySelectorAll('.card').forEach((card) => {
+      const title = (el) => el.firstChild.textContent.trim();
+      const members = Array.from(card.querySelectorAll('.ss-move-name')).map(title);
+      look(members.length ? members : [title(card.querySelector('.card-name'))], card.querySelector('.card-body .chips'));
+      if (members.length) card.querySelectorAll('.ss-prog-move').forEach((el) => look([title(el.querySelector('.ss-prog-name'))], el.querySelector('.chips')));
+    });
+    return errs;
+  };
   // The sets each move on screen shows as done. A superset's round is a set of each member, up to its own.
   const setsShown = () => {
     const shown = {};
@@ -179,7 +208,7 @@ function inPage() {
         const names = bl.exercises.map((ex) => ex.name);
         plan[plan[bl.key] ? bl.key : 'main'] = plan[plan[bl.key] ? bl.key : 'main'].concat(names);
       });
-      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, misdrawn: misdrawn(), sets: setsShown(),
+      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, misdrawn: misdrawn().concat(mistagged()), sets: setsShown(),
         supersets: Object.keys(state().checks).filter((k) => k.indexOf('superset:') === 0) };
     },
     // One click, chosen by three random numbers. A third of the time a completion tick, mostly of

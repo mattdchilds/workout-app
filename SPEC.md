@@ -2147,3 +2147,23 @@ Undo and old backups did not hold. All four were reproduced with real taps. The 
   tag priorities.
 - `smoke.js` ends with a delete and a roll back, the import of an old backup and a roll back to an old routine,
   with a reload after each.
+
+## v4.13 — Tags show how much each goal counted
+
+Matthew's ask: no tags for goals at weight 0, and on the others, compactly, how much each counted in choosing
+the move. The cache is `tumble-trainer-v4.13.0`; no data-schema change, and the generator picks as before.
+
+- **A goal at weight 0 has no tag**, on any card (Gym, Daily, previews) or in the Moves tab. A move left without
+  goals gets no tag row and a gray card; it used to get a made-up "General gymnastics".
+- **The number on a tag is the goal's weight × the move's score for it** (0 to 100): the goal's part of the score
+  the generator starts from (`scoreMove`). The tag is filled to the same level. `cardTags` works it out,
+  `renderTags` draws it.
+- **Strongest first**: tags are ordered by that number, and the first gives the card its color. Before, both followed
+  the move's own scores, whatever the weights. The rest clock still does (`topGoalId`).
+- **A superset** shows the average of its moves, so its numbers compare with a single card's. Opened, it shows each
+  move's own tags.
+- **No number** on care goals and on warm-up, cool-down and daily moves: no weight picks those.
+- The numbers follow the weights as they are now, on a completed card too.
+- The Moves tab still shows each move's own 0 to 10 scores. Settings › Goals says what the number means.
+- Tags are a little tighter, so the numbers do not cost a line.
+- `smoke.js` checks the tags of every card against the weights and scores, after every click.

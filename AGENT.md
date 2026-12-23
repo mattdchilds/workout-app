@@ -67,7 +67,7 @@ only pick it up if the service-worker cache name was bumped.
   reshuffle the unfinished ones. Log doses through `loggedDose` and draw them through `cardDose` /
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
 - **Rendering**: Gym/Today tab (readiness panel `renderReadinessPanel`, adjust-session
-  panel, block cards), cool-down/daily cards, Settings, Coach (OpenAI chat; context
+  panel, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards, Settings, Coach (OpenAI chat; context
   builders summarize state into prose).
 - **Action dispatch**: one delegated click handler switching on `data-action`.
 - **Mutations**: `setReadiness`/`resetReadiness`, mode cyclers, `finishSession` (logging,
@@ -151,3 +151,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.12.2: an app left open overnight starts the new day when it comes back into view (`onResume`), not at the first tap.
 - v4.12.3: a move put back (roll back, Coach, editor) is no longer deleted again at the next start; a roll back and an
   import of an older data version go through `normalizeState` (`adoptRoutine`, `importFile`).
+- v4.13: goal tags show weight × score (0 to 100), strongest first, none for a goal at weight 0; a superset shows the average.

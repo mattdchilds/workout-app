@@ -2419,14 +2419,25 @@ function moveChipIds(move) {
   return ids;
 }
 
-// Chip ids for any card: v3.0 moves use goalScores + care; static warm-up/
-// cool-down entries keep their `goals` tag array; synthetic cards pass `goals`.
-function cardGoalIds(ex) {
-  if (ex && (ex.goalScores || ex.care)) {
-    const ids = moveChipIds(ex);
-    return ids.length ? ids : ['gym'];
-  }
+// Goal ids of any move: v3.0 moves use goalScores + care; static warm-up /
+// cool-down / daily entries keep their `goals` tag array.
+function moveGoalIds(ex) {
+  if (ex && (ex.goalScores || ex.care)) return moveChipIds(ex);
   return (ex && ex.goals && ex.goals.length) ? ex.goals : ['recovery'];
+}
+
+// v4.13: the goal tags of a card with these moves (one, or a superset's / warm-up module's members):
+// [{ id, pull }], strongest pull first. A goal at weight 0 gets no tag. `pull` is what the goal added
+// to the move's score in scoreMove, its weight × the move's score for it: 0-100, on a card of several
+// moves their average. It is 0 for what is never weighed: care goals, warm-up, cool-down and daily moves.
+function cardTags(moves) {
+  const tags = [];
+  moves.forEach((ex) => moveGoalIds(ex).filter(goalActive).forEach((id) => {
+    let tag = tags.find((t) => t.id === id);
+    if (!tag) tags.push(tag = { id: id, pull: 0 });
+    tag.pull += scoreMove(ex, [goalById(id)]) / moves.length;
+  }));
+  return tags.sort((a, b) => b.pull - a.pull);
 }
 
 // Index of the most recent log entry in which `name` was COMPLETED (done),
@@ -3715,13 +3726,26 @@ function renderToday(build) {
   return html;
 }
 
+// v4.13: the goal tags as HTML (see cardTags). A tag with a pull shows it as a number and as the
+// filled part of the tag. `extra` = more chips for the same row.
+function renderTags(tags, extra) {
+  const html = tags.map((t, i) => {
+    const pull = t.pull > 0 ? Math.max(1, Math.round(t.pull)) : 0;
+    return '<span class="' + (i === 0 ? 'tag' : 'chip') + ' c-' + escapeHtml(goalColor(t.id)) +
+      (pull ? ' has-pull" style="--pull:' + pull + '%' : '') + '">' + escapeHtml(goalName(t.id)) +
+      (pull ? ' <span class="pull">' + pull + '</span>' : '') + '</span>';
+  }).join('') + (extra || '');
+  return html ? '<div class="chips">' + html + '</div>' : '';
+}
+// The card's color: its first tag's.
+function tagsColor(tags) { return tags.length ? goalColor(tags[0].id) : 'gray'; }
+
 /*
  * v2.4.1: fold the warm-up block's moves into render items — one per contiguous
  * run of moves sharing a `group`, plus standalone items for ungrouped moves.
  * Pure; exported for tests. Each group item carries a synthetic `card` object
  * whose stable key is 'warmup:' + group (so state.checks / progress key off the
- * group, not the individual moves) and whose goals are the union of its moves'
- * tags (first-appearance order; first tag drives the card color).
+ * group, not the individual moves).
  */
 function warmupGroups(exercises) {
   const items = [];
@@ -3735,9 +3759,7 @@ function warmupGroups(exercises) {
   });
   items.forEach((it) => {
     if (it.kind !== 'group') return;
-    const goals = [];
-    it.moves.forEach((m) => (m.goals || []).forEach((id) => { if (!goals.includes(id)) goals.push(id); }));
-    it.card = { name: 'warmup:' + it.groupName, isWarmupGroup: true, groupName: it.groupName, moves: it.moves, goals: goals };
+    it.card = { name: 'warmup:' + it.groupName, isWarmupGroup: true, groupName: it.groupName, moves: it.moves };
   });
   return items;
 }
@@ -3750,12 +3772,8 @@ function warmupGroups(exercises) {
 // (dose reflects state.intensity), reusing renderProgression via a member index like supersets.
 function renderWarmupGroupCard(card, idx) {
   const preview = inPreview();
-  const goals = card.goals.length ? card.goals : ['recovery'];
-  const mainColor = goalColor(goals[0]);
+  const tags = cardTags(card.moves);
   const done = !preview && !!state.checks[card.name];
-  const chips = goals.map((id, i) =>
-    '<span class="' + (i === 0 ? 'tag' : 'chip') + ' c-' + escapeHtml(goalColor(id)) + '">' +
-      escapeHtml(goalName(id)) + '</span>').join('');
   const list = card.moves.map((m) => {
     const tempo = (m.dose && m.dose.tempoNote) ? ', ' + m.dose.tempoNote : '';
     const over = !preview && currentLevel(m) > 0;
@@ -3782,10 +3800,10 @@ function renderWarmupGroupCard(card, idx) {
     '</div>').join('') + '</div>' : '';
 
   return '' +
-    '<div class="card cat-' + escapeHtml(mainColor) + (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
+    '<div class="card cat-' + escapeHtml(tagsColor(tags)) + (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
       '<div class="card-main"' + mainAttrs + '>' +
         '<div class="card-body">' +
-          '<div class="chips">' + chips + '</div>' +
+          renderTags(tags) +
           '<div class="card-name">' + escapeHtml(card.groupName) + '</div>' +
           '<ul class="wu-list">' + list + '</ul>' +
         '</div>' +
@@ -3917,15 +3935,12 @@ function supersetPlan(build, setsDone) {
   keptGroups.concat(groups(started), groupSupersets(members)).forEach((g) => {
     if (g.members.length < 2) return;
     const moves = g.members.map((m) => m.ex);
-    const goals = [];
-    moves.forEach((ex) => cardGoalIds(ex).forEach((id) => { if (!goals.includes(id)) goals.push(id); }));
     const card = {
       name: supersetKey(moves.map((ex) => ex.name)),
       isSuperset: true,
       location: g.location,
       members: g.members,                                   // [{ ex, block }] ordered; anchor = members[0]
       moves: moves,
-      goals: goals,
       label: moves.length >= 3 ? 'Giant set' : 'Superset'
     };
     g.members.forEach((m) => map.set(m.ex, card));
@@ -3989,13 +4004,9 @@ function renderSupersetRestClock(card) {
 // hint, and a single group check-off. No steppers/set-circles (like warm-up).
 function renderSupersetCard(card, idx) {
   const preview = inPreview();
-  const goals = card.goals.length ? card.goals : ['gym'];
-  const mainColor = goalColor(goals[0]);
+  const tags = cardTags(card.moves);
   const done = !preview && !!state.checks[card.name];
   const expanded = !preview && ui.expanded.has(card.name);
-  const chips = goals.map((id, i) =>
-    '<span class="' + (i === 0 ? 'tag' : 'chip') + ' c-' + escapeHtml(goalColor(id)) + '">' +
-      escapeHtml(goalName(id)) + '</span>').join('');
   const rows = card.moves.map((ex) => {
     const over = currentLevel(ex) > 0;
     return '<li class="ss-move">' +
@@ -4010,11 +4021,11 @@ function renderSupersetCard(card, idx) {
       (done ? ' checked' : '') + ' aria-label="Mark ' + escapeHtml(card.label) + ' done">';
 
   return '' +
-    '<div class="card ss-card cat-' + escapeHtml(mainColor) +
+    '<div class="card ss-card cat-' + escapeHtml(tagsColor(tags)) +
       (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
       '<div class="card-main"' + mainAttrs + '>' +
         '<div class="card-body">' +
-          '<div class="chips">' + chips + '</div>' +
+          renderTags(tags) +
           '<div class="card-name"><span class="ss-label">' + escapeHtml(card.label) + '</span></div>' +
           '<ul class="ss-list">' + rows + '</ul>' +
           '<div class="ss-hint">Alternate moves, rest after each round</div>' +
@@ -4050,6 +4061,7 @@ function renderSupersetProgression(card, idx) {
   return '<div class="ss-prog">' + card.members.map((m, i) =>
     '<div class="ss-prog-move">' +
       '<div class="ss-prog-name">' + escapeHtml(m.ex.name) + '</div>' +
+      renderTags(cardTags([m.ex])) +               // v4.13: the card's own tags average its members
       renderProgression(m.ex, idx, i) +
       explainMoveBtn(m.ex.name) +                  // v4.8.6: per-member Explain
     '</div>').join('') + '</div>';
@@ -4058,8 +4070,7 @@ function renderSupersetProgression(card, idx) {
 function renderCard(ex, idx, blockKey) {
   const preview = inPreview();
   const eff = cardDose(ex);
-  const goals = cardGoalIds(ex);
-  const mainColor = goalColor(goals[0]);
+  const tags = cardTags([ex]);
   const done = !preview && !!state.checks[ex.name];
   const overridden = currentLevel(ex) > 0;
   const expanded = !preview && ui.expanded.has(ex.name);
@@ -4069,22 +4080,19 @@ function renderCard(ex, idx, blockKey) {
   // progression controls (the gym Today tab keeps them).
   const showProg = expanded && blockKey !== 'warmup' && state.view !== 'daily';
 
-  const chips = goals.map((id, i) =>
-    '<span class="' + (i === 0 ? 'tag' : 'chip') + ' c-' + escapeHtml(goalColor(id)) + '">' +
-      escapeHtml(goalName(id)) + '</span>').join('') +
-    // v4.8.8: a coach today-only tweak (added move or dose override) flags the card with a "today" chip.
-    (ex.tweaked ? '<span class="chip tweak-chip">today</span>' : '');
+  // v4.8.8: a coach today-only tweak (added move or dose override) flags the card with a "today" chip.
+  const chips = renderTags(tags, ex.tweaked ? '<span class="chip tweak-chip">today</span>' : '');
   const mainAttrs = preview ? '' : ' data-action="expand" data-idx="' + idx + '"';
   const check = preview ? '' :
     '<input type="checkbox" class="check" data-action="check" data-idx="' + idx + '"' +
       (done ? ' checked' : '') + ' aria-label="Mark done">';
 
   return '' +
-    '<div class="card cat-' + escapeHtml(mainColor) +
+    '<div class="card cat-' + escapeHtml(tagsColor(tags)) +
       (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
       '<div class="card-main"' + mainAttrs + '>' +
         '<div class="card-body">' +
-          '<div class="chips">' + chips + '</div>' +
+          chips +
           '<div class="card-name">' + escapeHtml(ex.name) +
             (overridden ? ' <span class="mod">modified</span>' : '') + '</div>' +
           '<div class="dose">' + renderDose(ex) + '</div>' +
@@ -4277,7 +4285,8 @@ function renderMoves() {
   let html = '<div class="moves-viewer">';
 
   html += '<section class="panel"><h3>Moves (' + moves.length + ')</h3>' +
-    '<p class="muted">Everything the session generator can pick from, with its 0–10 goal scores. ' +
+    '<p class="muted">Everything the session generator can pick from, with its 0–10 goal scores ' +
+    '(a goal at weight 0 is left out). ' +
     'Delete removes a move for good (it won\'t come back on updates); Add creates a new one. ' +
     'The ♥ button rates how much you enjoy a move (1–5, 3 is neutral) — it nudges the generator ' +
     'a little towards your favourites, without overriding the session structure. Tap past 5 for ' +
@@ -4302,7 +4311,7 @@ function renderMoves() {
 
 function renderMoveRow(m, idx, training) {
   const gs = m.goalScores || {};
-  const scoreChips = training.filter((g) => gs[g.id] > 0)
+  const scoreChips = training.filter((g) => gs[g.id] > 0 && goalActive(g.id))   // v4.13: none at weight 0
     .sort((a, b) => gs[b.id] - gs[a.id])
     .map((g) => '<span class="mv-score c-' + escapeHtml(g.colorId || 'gray') + '">' +
       escapeHtml(g.name) + ' ' + gs[g.id] + '</span>').join(' ');
@@ -4677,7 +4686,9 @@ function renderSettings() {
   const care = (state.routine.goals || []).filter((g) => g && g.kind === 'care');
   html += '<section class="panel"><h3>Goals</h3>' +
     renderGoalWeightSliders() +
-    '<p class="muted">Higher weight pulls a goal\'s moves in more often. 0 turns it off.</p>' +
+    '<p class="muted">Higher weight pulls a goal\'s moves in more often. 0 turns it off, and its tag goes. ' +
+      'The number on a move\'s tag is how much that goal counted in picking it: this weight × the move\'s ' +
+      'score for it, up to 100. A superset shows the average of its moves; open it for each one\'s own.</p>' +
     '</section>';
 
   // Care goals — always covered in the static warm-up & cool-down (no controls).
@@ -6938,7 +6949,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // (v4.10: the Always level)
     GYM_ONLY_AT_GYM_MULT, ENJOYMENT_DEFAULT, ENJOYMENT_ALWAYS, isAlwaysMove, enjoymentLabel, alwaysBudgets, moveEnjoyment, enjoymentFactor, moveEnjoymentFactor,
     slugify, uniqueTagId,
-    cardGoalIds, moveChipIds,
+    moveGoalIds, moveChipIds, cardTags,
     // v4.3 (Phase 5) — warm-up engine (pure)
     buildWarmup, warmupContext, warmupMode, warmupModules, warmupRotationIndex, warmupModuleEligible, warmupModulePinned, warmupRotatePick,
     // v4.4 (Phase 6) — cool-down engine (pure)

@@ -27,6 +27,13 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-22, to-do 4396: tags show how much each goal counted (v4.13.0).** No tag for a goal at weight 0; on the
+  others the goal's weight × the move's score as a number and as the filled part of the tag, strongest first. A
+  superset shows the average, and each move's own when opened (SPEC v4.13). Decided here: care tags stay, without a
+  number, as they have no weight; the Moves tab keeps the 0 to 10 scores but hides goals at weight 0 too.
+  Proof: screenshots before and after at phone size; over 24 generated sessions, 51 different cards, one tag row got
+  a line longer and three got shorter; `smoke.js` now checks every card's tags after every click: passes on seeds 1
+  to 7, and fails on 4 of 4 copies with one fault put in (weight 0 shown, score alone, sum for average, unordered).
 - **2026-12-21, free time: undo and old backups did not hold (v4.12.3).** Reproduced with real taps in headless Edge:
   a deleted move brought back by a roll back, or added again by the Coach, was gone at the next start; a roll back to
   a routine of July left the session without warm-up and cool-down and the Daily tab empty until the next start; a
