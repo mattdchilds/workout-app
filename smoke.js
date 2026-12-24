@@ -26,6 +26,10 @@
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
  *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
+ *   - a move the Coach renames keeps its ladder step and what is done of it today (once);
+ *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
+ *     comes back into view, and half-typed text stays (once);
+ *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
  *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
  *     the history does not hold the same version twice in a row (once).
  * A failure prints the seed and the last clicks, which replay it exactly.
@@ -418,6 +422,101 @@ function inPage() {
       if (same(h[0].routine, h[1].routine)) errs.push('the history holds the same version twice in a row');
       return errs;
     },
+    // The Coach renames a move that is up its ladder and completed today.
+    rename() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const NEW = 'smoke renamed';
+      tap('[data-action="tab"][data-view="today"]');
+      const main = () => kept('gym').find((x) => x.block === 'main');
+      for (let i = 0; !main(); i++) document.querySelectorAll('[data-action="check"]')[i].click();
+      const old = main().key;
+      const dose = main().dose;
+      state().intensity[old] = { level: 1 };
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      ui.coach.pending = { calls: [{ name: 'update_move', args: { name: old, patch: { name: NEW } }, summary: 'Rename' }], day: state().dayStamp };
+      tap('[data-action="tab"][data-view="coach"]');
+      tap('[data-action="coach-apply"]');
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      tap('[data-action="tab"][data-view="today"]');
+      const errs = [];
+      if (!same(state().intensity[NEW], { level: 1 })) errs.push('a renamed move lost its ladder step');
+      if (!state().checks[NEW] || !same((kept('gym').find((x) => x.key === NEW) || {}).dose, dose)) errs.push('a renamed move lost what was done of it today');
+      if (window.TumbleTrainer.buildSession().blocks.some((b) => b.exercises.some((x) => x.name === old))) errs.push('today\'s plan still has "' + old + '", renamed');
+      return errs;
+    },
+    // What another open copy of the app would store: one more tick. This page gets no event of its own
+    // write, as an app the phone had frozen gets none.
+    otherCopyTicks(name) {
+      const st = JSON.parse(localStorage.getItem('tumbleTrainer.v2'));
+      st.checks[name] = true;
+      localStorage.setItem('tumbleTrainer.v2', JSON.stringify(st));
+    },
+    typeName: () => {
+      document.querySelector('[data-action="tab"][data-view="moves"]').click();
+      document.querySelector('#mv-name').value = 'half a na';
+    },
+    // Back in view: that tick is here and stays through a save, and the text is still in its box.
+    otherCopySeen(name) {
+      const errs = [];
+      if (document.querySelector('#mv-name').value !== 'half a na') errs.push('half-typed text was lost');
+      document.querySelector('[data-action="mv-enjoy"]').click();
+      if (!JSON.parse(localStorage.getItem('tumbleTrainer.v2')).checks[name]) errs.push('a save undid what another open copy had saved');
+      return errs;
+    },
+    // A second copy beside this one, tapped in turn: both hear of a save at once.
+    async twoCopies() {
+      const f = document.createElement('iframe');
+      f.src = 'index.html';
+      document.body.appendChild(f);
+      const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((go) => setTimeout(go, 50)); return ok(); };
+      await until(() => f.contentWindow.__smoke && f.contentWindow.TumbleTrainer && f.contentWindow.__smoke.ready());
+      const errs = [];
+      const goal = () => state().routine.goals.find((g) => g.kind === 'training').weight;
+      const slide = (doc) => {
+        doc.querySelector('[data-action="tab"][data-view="settings"]').click();
+        const el = doc.querySelector('[data-action="goal-weight"]');
+        el.value = +el.value > 3 ? 2 : 4;
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        return +el.value;
+      };
+      const there = () => f.contentWindow.TumbleTrainer.getState().routine.goals.find((g) => g.kind === 'training').weight;
+      const one = slide(document);
+      if (!await until(() => there() === one)) errs.push('a second open copy did not take over a change');
+      const two = slide(f.contentDocument);
+      if (!await until(() => goal() === two)) errs.push('a change in a second open copy did not come here');
+      f.remove();
+      return errs;
+    },
+    // Fill the store, change something: the app must say it is not saved, until it is.
+    storageFull() {
+      const tap = () => document.querySelector('[data-action="tab"][data-view="settings"]').click();
+      const said = () => /Not saved/.test(document.querySelector('#app-header').textContent);
+      let n = 0;
+      for (let s = 'x'.repeat(1 << 20); s;) {
+        try { localStorage.setItem('smoke.fill' + n, s); n++; } catch (e) { s = s.slice(Math.ceil(s.length / 2)); }
+      }
+      state().dismissed['smoke'.repeat(50)] = 1;            // the state itself must not fit any more
+      tap();
+      const errs = said() ? [] : ['a save failed and the app did not say so'];
+      while (n) localStorage.removeItem('smoke.fill' + --n);
+      delete state().dismissed['smoke'.repeat(50)];
+      tap();
+      if (said()) errs.push('the app says "Not saved" after it saved');
+      return errs;
+    },
+    // Cut the stored state off half way. After a reload it must still be there, and said to be unreadable.
+    cutStored() {
+      this.whole = localStorage.getItem('tumbleTrainer.v2');
+      sessionStorage.setItem('smoke.whole', this.whole);
+      localStorage.setItem('tumbleTrainer.v2', this.whole.slice(0, this.whole.length / 2));
+    },
+    cutKept() {
+      const whole = sessionStorage.getItem('smoke.whole');
+      const errs = localStorage.getItem('tumbleTrainer.v2') === whole.slice(0, whole.length / 2) && document.querySelector('.init-error')
+        ? [] : ['a stored state that cannot be read was written over'];
+      localStorage.setItem('tumbleTrainer.v2', whole);
+      return errs;
+    },
     // Delete a move, then roll back to the routine that had it. Returns its name.
     undoDelete() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -436,6 +535,7 @@ function inPage() {
     // Import this state as a backup of data version 15 (no warm-up, cool-down or daily modules yet),
     // with that same old routine in its history. The app reads the file after this returns.
     importOld() {
+      document.querySelector('[data-action="tab"][data-view="settings"]').click();
       const old = JSON.parse(JSON.stringify(state()));
       const b = old.routine.blocks;
       ['warmupModules', 'cooldownModules', 'dailyModules'].forEach((k) => { delete b[k]; });
@@ -446,10 +546,10 @@ function inPage() {
       old.session = 4242;
       const files = new DataTransfer();
       files.items.add(new File([JSON.stringify(old)], 'backup.json', { type: 'application/json' }));
-      document.querySelector('[data-action="tab"][data-view="settings"]').click();
       const input = document.querySelector('[data-action="import"]');
       input.files = files.files;
       input.dispatchEvent(new Event('change', { bubbles: true }));
+      return input.value ? ['the file stays picked: picking it again would do nothing'] : [];
     },
     imported: () => state().session === 4242,
     rollBack: () => document.querySelector('[data-action="rollback"]').click(),
@@ -627,7 +727,26 @@ async function main() {
     trail.push('(deleted ' + back + ', rolled back)');
     check(back && await ev('__smoke.hasMove(' + JSON.stringify(back) + ')') ? [] : ['the roll back did not bring the deleted move back']);
     await whole('after a deleted move was rolled back');
-    await ev('__smoke.importOld()');
+    check(await ev('__smoke.rename()'));
+    trail.push('(the Coach renamed a move)');
+    await whole('after the Coach renamed a move');
+    trail.push('(another open copy of the app)');
+    const theirs = JSON.stringify('smoke tick');
+    await ev('__smoke.typeName()');
+    await show(other, true);
+    await ev('__smoke.otherCopyTicks(' + theirs + ')');
+    await show(app, false);
+    check(await ev('__smoke.otherCopySeen(' + theirs + ')'));
+    check(await ev('__smoke.twoCopies()'));
+    trail.push('(the store is full, then unreadable)');
+    check(await ev('__smoke.storageFull()'));
+    await ev('__smoke.cutStored()');
+    await cdp.send('Page.reload');
+    await ready();
+    check(await ev('__smoke.cutKept()'));
+    await cdp.send('Page.reload');
+    await ready();
+    check(await ev('__smoke.importOld()'));
     trail.push('(imported an old backup)');
     for (let i = 0; i < 200 && !(await ev('__smoke.imported()')); i++) await new Promise((ok) => setTimeout(ok, 50));
     check(await ev('__smoke.imported()') ? [] : ['the app refused a backup of an older version']);

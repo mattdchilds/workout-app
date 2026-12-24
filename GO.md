@@ -6,23 +6,34 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-Nothing now.
+- **Should a day with only the Daily tab's warm-up or cool-down ticked count as a Daily day?** Today it leaves no
+  trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
+  the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
 
 ## Menu
 
 Candidate free-time work, one line each.
 
-- Daily tab: a completed warm-up or cool-down move is logged only when a gym session was started that day
-  (`logDailyPractice` records `buildDaily` alone; read in the code, not run). Check, then propose.
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
-- Coach: a move it renames starts at step 1 of its ladder, and its ticks of today and its log stay under the old name
-  (`update_move` with a `name` in the patch; read in the code, not run).
+- A move with `|` in its name splits its superset when ticked: the names in a superset's key are joined by `|`
+  (`supersetKey` / `supersetNames`). Seen with "Plank | side"; the ticks themselves stay. Rare.
+- A move the Coach renamed counts as never done in the next pick, as the log has its old name: it comes a session too early once.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
 
+- **2026-12-23, Check, bugs: how the app keeps his data (saving, loading, two copies open, backup files, names) (v4.13.4).**
+  Seven suspects from reading, each made to happen in headless Edge; all real, five mended (SPEC v4.13.4): with the
+  app open twice, a tap in one copy undid 3 of 3 ticks of the other; a stored state cut short by 20 characters was
+  replaced by an empty one; with the store full 6 ticks showed and 0 were there after a reload; a renamed move
+  went from step 3 to 0 and was asked for again; the same backup file picked twice did nothing the second time.
+  The sixth, a Daily day of warm-up alone, is his to decide (above). The seventh, a `|` in a name, is on the Menu.
+  Proof: the same taps after the change, and new checks in `smoke.js`; it passes, and v4.13.3 fails it.
+  Decided here: an unreadable store stops the app with two buttons instead of starting empty, so that a mended version
+  can still read it. Not covered: two copies on a real phone; a tap within milliseconds of one in the other copy.
+  Parts not looked at yet: the generator, the Coach's talk with OpenAI, the service worker's update.
 - **2026-12-23, free time: a roll back undid only part of the Coach's changes (v4.13.3).** Two Menu items, both real:
   in headless Edge with canned answers, "Undo via Settings" left the tag priority the Coach had set, and a move it
   had deleted came back at step 1 of its ladder; the unchanged routine went into the history again each time. Now a

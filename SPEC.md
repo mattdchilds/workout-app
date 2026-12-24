@@ -2209,3 +2209,26 @@ answers in place of OpenAI's. The cache is `tumble-trainer-v4.13.3`; no data-sch
   takes the place of its last entry (`pushHistory`). Rolling back to it still clears the today-only changes.
 - `smoke.js` has the Coach change a tag priority and delete a move that is up its ladder, rolls that back and
   compares the routine, the priorities and the steps with those from just before Apply.
+
+## v4.13.4 — What is saved stays saved
+
+Five faults in how the app keeps its data, each of them silent. The cache is `tumble-trainer-v4.13.4`; no
+data-schema change.
+
+- **Two open copies.** Installed and open in a browser tab, the app has one store, and a save writes the
+  whole state: a tap in the copy that was opened first undid everything the other had saved since. Now a
+  copy takes over what another saved (`adoptStored`), at once by the `storage` event and again when it comes
+  back into view, before the day can turn. Each stays on its own tab, and the add-a-move form and the Coach's
+  box keep what is typed in them (`renderAroundForm`).
+- **A stored state that cannot be read** (cut off, or an update that trips over it) started the app empty,
+  and the first save wrote over it. Now nothing is written: a page says so, with "Save it to a file" and
+  "Start empty" (`showUnreadable`). Left alone, a mended version can still read it.
+- **A save that fails** was swallowed: ticks showed and were gone at the next start. The header now says
+  "Not saved: storage full" until a save succeeds. The store is shared by all apps on mattdchilds.github.io.
+- **A move the Coach renames** fell back to step 1 of its ladder, and one completed today was asked for
+  again under its new name. Its step, today's ticks and today-only changes now go along (`renameMove`; the
+  old name keeps the step too, for a roll back). A new name another move has, in any block, is refused.
+  The log keeps the name a move had when it was done.
+- **Import backup** did nothing when the same file was picked again after a "Cancel" or a refusal, and said
+  nothing when the file could not be read. The name of an export carries the local date: in the evening it
+  was tomorrow's.

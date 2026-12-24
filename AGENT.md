@@ -103,6 +103,8 @@ prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move
 - The `"Misc"` warm-up shoulder move is intentional (user's own entry) — not a bug.
 - A whole routine or state from outside (history, raw editor, backup) goes in through `normalizeState`, and is
   validated after it: `validateRoutine` knows only the current data version.
+- The app may be open twice on one store. Any code that puts another object in `state` goes through `saveState`,
+  which tells the other copy; `adoptStored` replaces `state` whole, so hold no reference into it across a wait.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
 - Tag `gym-only` + `settings.tagPriority` (1 = hard-exclude … 5 = ×2.5) is how at-home
@@ -158,3 +160,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   meanwhile is undone; its card lists the edits of every round.
 - v4.13.3: a roll back also sets the tag priorities, and a move it brings back has its ladder step (`forgetMove` keeps it);
   the history never holds the same version twice in a row (`pushHistory`).
+- v4.13.4: two open copies no longer undo each other (`adoptStored`); an unreadable store is left alone (`showUnreadable`);
+  a failed save is said in the header; a move the Coach renames keeps its step and today's ticks (`renameMove`).

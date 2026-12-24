@@ -1566,9 +1566,29 @@ function normalizeState(obj) {
   return merged;
 }
 
+let savedText = null;              // the stored text as this copy of the app last wrote or read it
+let saveError = '';                // why the last save failed; render() shows it until one succeeds
+
 function saveState() {
-  try { localStorage.setItem(V2_KEY, JSON.stringify(state)); }
-  catch (e) { /* quota / private-mode: fail quietly, app still works this session */ }
+  const text = JSON.stringify(state);
+  try { localStorage.setItem(V2_KEY, text); savedText = text; saveError = ''; }
+  catch (e) { saveError = 'Not saved' + (e && e.name === 'QuotaExceededError' ? ': storage full' : ''); }
+}
+
+// v4.13.4: the app can be open twice (installed and in a browser tab) on the one store. What the other
+// copy saved is taken over here before this one saves again: a save writes the whole state, and an older
+// one would undo it all. Returns true when there was something to take over.
+function adoptStored() {
+  let next, raw;
+  try {
+    raw = localStorage.getItem(V2_KEY);
+    if (!raw || raw === savedText) return false;
+    next = normalizeState(JSON.parse(raw));
+  } catch (e) { return false; }
+  next.view = state.view;          // each copy stays on its own tab
+  state = next;
+  savedText = raw;
+  return true;
 }
 
 async function loadSeed() {
@@ -3409,6 +3429,9 @@ function render() {
     renderHeader(build, inPreview());
   }
   view.classList.toggle('is-preview', state.view === 'today' && inPreview());
+  if (saveError) {
+    document.getElementById('app-header').insertAdjacentHTML('beforeend', '<div class="errors show">' + saveError + '</div>');
+  }
   syncRestTicker();
   window.scrollTo(0, y);
 }
@@ -5104,6 +5127,7 @@ function coachTrialBase() {
     routine: deepClone(state.routine),
     settings: { tagPriority: deepClone(state.settings.tagPriority || {}) },
     deletedMoves: [],
+    renames: [],                           // v4.13.4: [old name, new name] of each move given another name
     calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary }
     day: state.dayStamp,                   // the day the today-only tweaks are for
     // v4.8.8: today-only session tweaks the coach may add to (see the tweak_today_* tools). Carry the
@@ -5183,6 +5207,7 @@ function applyCoachTool(name, args, trial) {
     return ['warmupModules', 'dailyModules', 'cooldownModules'].some((k) =>
       (b[k] || []).some((mod) => (mod && mod.moves || []).some((x) => x && x.name === n && x !== ignore)));
   };
+  const noteRename = (from, to) => { if (to && to !== from) trial.renames.push([from, to]); };
   const moduleKey = (block) => ({
     warmup: 'warmupModules', cooldown: 'cooldownModules', daily: 'dailyModules'
   })[block] || null;
@@ -5218,6 +5243,10 @@ function applyCoachTool(name, args, trial) {
       if (!args.patch || typeof args.patch !== 'object') return err('update_move: "patch" object is required');
       const mv = findMove(args.name);
       if (!mv) return err('update_move: no move named "' + args.name + '"');
+      if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, mv)) {
+        return err('update_move: a move named "' + args.patch.name + '" already exists in the routine');
+      }
+      noteRename(args.name, args.patch.name);
       Object.assign(mv, deepClone(args.patch));   // dose/goalScores/progression/tags/care/loads replace wholesale
       // v4.8.1: noSuperset is an absent-means-false flag — a patch of false clears it rather than storing false.
       if (mv.noSuperset === false) delete mv.noSuperset;
@@ -5370,6 +5399,7 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
         return err('update_module_move: a move named "' + args.patch.name + '" already exists in the routine');
       }
+      noteRename(args.name, args.patch.name);
       Object.assign(hit.mv, deepClone(args.patch));
       return ok('Update ' + args.block + ' move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
@@ -5407,6 +5437,7 @@ function applyCoachTool(name, args, trial) {
         return err('update_daily_move: a move named "' + args.patch.name +
           '" already exists in the routine (names must be unique across the whole routine)');
       }
+      noteRename(args.name, args.patch.name);
       Object.assign(hit.mv, deepClone(args.patch));   // dose/goals/loads/progression replace wholesale
       return ok('Update daily move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
@@ -5958,6 +5989,7 @@ function coachApplyPending() {
   });
   state.dismissed = {};                    // a routine change can invalidate per-session keys (mirrors rollback)
   state.sessionTweaks = trial.sessionTweaks;   // v4.8.8: today-only tweaks (as they were when no tweak tool ran)
+  trial.renames.forEach((r) => renameMove(r[0], r[1]));
   say('Applied — your routine is updated. (Undo via Settings → Routine history.)' +
     (misfits.length ? '\n\nLeft out, as it no longer fits your routine as it is now:\n' + misfits.join('\n') : ''));
   saveState();
@@ -6169,6 +6201,7 @@ function onChange(e) {
     coachSaveProfile(el);                        // v3.9 persist the athlete profile on edit (no re-render)
   } else if (action === 'import') {
     importFile(el.files && el.files[0]);
+    el.value = '';                               // or the same file picked again is no change, and nothing happens
   }
 }
 
@@ -6440,6 +6473,30 @@ function forgetMove(name) {
   ui.expanded.delete(name);
 }
 
+// v4.13.4: a move got another name. Its ladder step goes along (and stays under the old name too, for a
+// roll back), and so does what is done or changed of it today: else today's plan asks for it once more.
+// The log keeps the name a move had when it was done.
+function renameMove(from, to) {
+  if (state.intensity[from]) state.intensity[to] = deepClone(state.intensity[from]);
+  const name = (n) => (n === from ? to : n);
+  const key = (k) => supersetKey(supersetNames(k).map(name)) || name(k);
+  const rekey = (map) => Object.keys(map).forEach((k) => {
+    if (key(k) === k) return;
+    map[key(k)] = map[k];
+    delete map[k];
+  });
+  rekey(state.checks);
+  rekey(state.setsDone);
+  if (state.rest && state.rest.name) state.rest.name = key(state.rest.name);
+  ['gym', 'daily'].forEach((tab) => state.doneToday[tab].forEach((e) => {
+    e.key = name(e.key);
+    if (e.group) e.group = e.group.map(name);
+    e.moves.forEach((m) => { m.name = name(m.name); });
+  }));
+  const tw = state.sessionTweaks;
+  if (tw) { tw.drops = tw.drops.map(name); tw.adds = tw.adds.map(name); rekey(tw.doses); }
+}
+
 /* --- v4.8.1: calendar-day rollover --------------------------------------- *
  * The per-day state (checks, setsDone, rest clock, readiness dials, session intent)
  * is meant to describe TODAY. If the app is left open (or a PWA is reopened) after
@@ -6518,8 +6575,24 @@ function rolloverNewDay() {
 // view. Left to the first tap, that tap was made on yesterday's screen and counted for yesterday. Only
 // the two tabs that draw the day are redrawn: the others may hold half-typed text.
 function onResume() {
-  if (document.hidden || !rolloverNewDay()) return;
-  if (state.view === 'today' || state.view === 'daily') render();
+  if (document.hidden) return;
+  const other = adoptStored();             // first: the other copy may have ended the day already
+  const newDay = rolloverNewDay();
+  if (other) renderAroundForm();
+  else if (newDay && (state.view === 'today' || state.view === 'daily')) render();
+}
+
+// The other open copy of the app saved something.
+function onStorage(e) {
+  if ((e.key === V2_KEY || e.key === null) && adoptStored()) renderAroundForm();
+}
+
+// Redraw, but keep the add-a-move form and the Coach's box as they are, with what is typed in them.
+function renderAroundForm() {
+  const find = () => document.querySelector('#view .add-move, #view .coach-compose');
+  const form = find();
+  render();
+  if (form && find()) find().replaceWith(form);
 }
 
 // Finish: log the session (Phase 2), advance index, clear checks. v4.8.9: called only
@@ -6589,12 +6662,14 @@ function finishSession(note) {
 
 /* --- 8. Import / export / clear / history --------------------------------- */
 
-function exportState() {
-  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+function exportState() { download(JSON.stringify(state, null, 2)); }
+
+function download(text) {
+  const blob = new Blob([text], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'tumble-trainer-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.download = 'tumble-trainer-' + localDayKey() + '.json';
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -6626,6 +6701,7 @@ function importFile(file) {
     saveState();
     render();
   };
+  reader.onerror = () => alert('That file could not be read.');
   reader.readAsText(file);
 }
 
@@ -6893,7 +6969,8 @@ async function init() {
   const raw = localStorage.getItem(V2_KEY);
   if (raw) {
     try { state = normalizeState(JSON.parse(raw)); }
-    catch (e) { state = freshState(deepClone(SEED_ROUTINE)); }
+    catch (e) { showUnreadable(raw); return; }
+    savedText = raw;
     if (!state.routine || !state.routine.blocks) {
       state.routine = deepClone(SEED_ROUTINE);
     }
@@ -6919,8 +6996,29 @@ async function init() {
   app.addEventListener('click', onClick);
   app.addEventListener('change', onChange);
   document.addEventListener('visibilitychange', onResume);
+  window.addEventListener('storage', onStorage);
   render();
   registerSW();
+}
+
+// v4.13.4: the stored data cannot be read. To start over would write over it at the first save, so that
+// is his to choose; left where it is, a mended version of the app can still read it.
+function showUnreadable(raw) {
+  document.getElementById('app').innerHTML =
+    '<div class="init-error">' +
+    '<h2>Couldn’t read your saved data</h2>' +
+    '<p>It is still on this device.</p>' +
+    '<div class="row wrap">' +
+      '<button class="btn primary" id="unreadable-save">Save it to a file</button>' +
+      '<button class="btn danger" id="unreadable-clear">Start empty</button>' +
+    '</div></div>';
+  document.getElementById('unreadable-save').addEventListener('click', () => download(raw));
+  document.getElementById('unreadable-clear').addEventListener('click', () => {
+    if (!confirm('Erase all data and reset to the default routine?')) return;
+    localStorage.removeItem(V2_KEY);
+    location.reload();
+  });
+  registerSW();                            // so that a mended version gets here
 }
 
 // A failed init (e.g. seed fetch blocked on the file:// protocol) must show a
