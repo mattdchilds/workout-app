@@ -2330,3 +2330,18 @@ The cache is `tumble-trainer-v4.13.10`; no data-schema change.
 - **The athlete profile was saved only once the box was left,** so not when the phone ended the app before that. It is
   saved when the app goes out of view too.
 - `smoke.js` types a key and an edit, moves a slider, deletes a move and saves; and hides the app on a typed profile.
+
+## v4.13.11 — Fewer moves are offered only for moves left undone
+
+Three faults in the banner on the Gym tab that offers one move more or fewer (`volumeNudge`). The cache is
+`tumble-trainer-v4.13.11`; no data-schema change.
+
+- **"Only partly finishing lately" came though every main move was done.** Two sessions without the warm-up and
+  cool-down are under 60 % of all cards, and the number of main moves took the blame. It is offered now only when less
+  than 60 % of the main moves were done too. A move the Coach renamed counts under its earlier names (`loggedNames`).
+- **The banner was back the moment it was taken,** one lower each time, from 10 down to 3, on the same two sessions.
+  Now both must have been trained at the number set now, as the offer of one more always asked.
+- **A session the Coach changed for the day counted as a usual one:** three that it had cut to 2 moves brought "raise
+  to 11". Such a session is stamped (`tweaked`) and left out both ways, as one with a dial or an intent is.
+- `.suggest-swap`, the style of a banner that is long gone, is out.
+- `smoke.js` plays those sessions through and taps the banner.

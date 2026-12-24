@@ -6690,6 +6690,7 @@ function finishSession(note) {
   // modified (lighter/filtered) session from a normal one.
   if (state.sessionIntent && state.sessionIntent !== 'default') entry.intent = state.sessionIntent;
   if (!readinessIsDefault(state.readiness)) entry.readiness = normalizeReadiness(state.readiness);
+  if (sessionTweaksActive(state)) entry.tweaked = true;   // the Coach changed it for the day (v4.13.11)
 
   state.log.push(entry);
   state.session += 1;
@@ -6880,6 +6881,7 @@ function saveRoutineFromEditor() {
  */
 
 const DISMISS_COOLDOWN = 3;                    // sessions to suppress an identical dismissed key
+const PARTLY_DONE = 0.6;                       // below this fraction a session, or a block, was left undone
 // v4.4: the cool-down length is now a mode toggle (settings.cooldownMode), not a volume-nudge
 // knob — only the unified moves count remains.
 const ALL_KNOBS = ['moves'];
@@ -6903,7 +6905,9 @@ function sessionCompletion(entry) {
 function buildKnobMap(routine) {
   const b = (routine && routine.blocks) || {};
   const map = {};
-  const add = (arr, knob) => (arr || []).forEach((ex) => { if (ex && ex.name) map[ex.name] = knob; });
+  const add = (arr, knob) => (arr || []).forEach((ex) => {
+    if (ex && ex.name) loggedNames(ex).forEach((name) => { map[name] = knob; });
+  });
   add(b.moves, 'moves');
   // Tolerate pre-v3.0 logs whose names still live under the old block shape.
   if (b.skill) { add(b.skill.staples, 'moves'); add(b.skill.varietyPool, 'moves'); }
@@ -6917,11 +6921,11 @@ function sameKnobs(a, b, keys) {
   return !!a && !!b && keys.every((k) => a[k] === b[k]);
 }
 
-// v4.1: a session finished under a non-default intent or readiness (stamped on the entry by
-// finishSession) was deliberately lighter/filtered — it says nothing about whether the base
-// sliders fit, so the volume nudge skips it both ways.
+// v4.1: a session finished under a non-default intent or readiness, or changed for the day by the
+// Coach (stamped on the entry by finishSession), was deliberately another one — it says nothing about
+// whether the base sliders fit, so the volume nudge skips it both ways.
 function unmodifiedEntry(e) {
-  return !!e && !e.intent && !e.readiness;
+  return !!e && !e.intent && !e.readiness && !e.tweaked;
 }
 
 // Lowest-value raisable knob (most room to grow); tie-break by RAISE_KNOBS order.
@@ -6932,7 +6936,8 @@ function pickRaiseKnob(settings, ranges) {
   return cands[0];
 }
 
-// Least-completed lowerable block's knob across the given entries; tie-break by ALL_KNOBS order.
+// Least-completed lowerable block's knob across the given entries; tie-break by ALL_KNOBS order. Only a
+// block that was itself left undone: a skipped warm-up or cool-down is no reason for fewer moves.
 function pickLowerKnob(entries, routine, settings, ranges) {
   const knobMap = buildKnobMap(routine);
   const agg = {};   // knob -> { done, total }
@@ -6943,7 +6948,8 @@ function pickLowerKnob(entries, routine, settings, ranges) {
     agg[knob].total++;
     if (ex.done) agg[knob].done++;
   }));
-  const cands = Object.keys(agg).filter((k) => settings[k] > (ranges[k] || DEFAULT_RANGES[k])[0]);
+  const cands = Object.keys(agg).filter((k) => settings[k] > (ranges[k] || DEFAULT_RANGES[k])[0] &&
+    agg[k].done / agg[k].total < PARTLY_DONE);
   if (!cands.length) return null;
   cands.sort((x, y) =>
     (agg[x].done / agg[x].total) - (agg[y].done / agg[y].total) ||
@@ -6955,21 +6961,23 @@ function pickLowerKnob(entries, routine, settings, ranges) {
  * Heuristic #1 — volume nudge. Returns a suggestion object or null.
  *   RAISE: last 3 logged sessions all 100% AND all logged at the CURRENT slider
  *          values (so the streak really reflects today's load) -> raise a knob.
- *   LOWER: last 2 logged sessions both < 60% complete -> lower the least-
- *          completed block's knob.
- *   Sessions stamped with a non-default intent/readiness are excluded from both
- *   (a cleared "short" session is not a mandate to raise the base slider).
+ *   LOWER: last 2 logged sessions both < 60% complete, at the CURRENT slider
+ *          values too (else the banner is back the moment it is taken) -> lower
+ *          the least-completed block's knob, if < 60% of that block was done.
+ *   Sessions stamped with a non-default intent/readiness or a change by the Coach
+ *   are excluded from both (a cleared "short" session is not a mandate to raise
+ *   the base slider).
  */
 function volumeNudge(st) {
   const log = st.log || [];
   const s = st.settings;
   const ranges = sliderRanges(st.routine);
+  const sameLoad = (e) => unmodifiedEntry(e) && sameKnobs(e.settings, s, ALL_KNOBS);
 
   if (log.length >= 3) {
     const last3 = log.slice(-3);
     const all100 = last3.every((e) => sessionCompletion(e) >= 1);
-    const sameLoad = last3.every((e) => sameKnobs(e.settings, s, ALL_KNOBS) && unmodifiedEntry(e));
-    if (all100 && sameLoad) {
+    if (all100 && last3.every(sameLoad)) {
       const knob = pickRaiseKnob(s, ranges);
       if (knob) {
         const target = s[knob] + 1;
@@ -6985,7 +6993,7 @@ function volumeNudge(st) {
 
   if (log.length >= 2) {
     const last2 = log.slice(-2);
-    if (last2.every((e) => unmodifiedEntry(e) && sessionCompletion(e) < 0.6)) {
+    if (last2.every((e) => sameLoad(e) && sessionCompletion(e) < PARTLY_DONE)) {
       const knob = pickLowerKnob(last2, st.routine, s, ranges);
       if (knob) {
         const target = s[knob] - 1;

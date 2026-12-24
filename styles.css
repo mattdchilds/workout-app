@@ -470,7 +470,6 @@ textarea {
   padding: 12px 14px;
 }
 .suggest-lower { border-left-color: var(--danger); }
-.suggest-swap { border-left-color: var(--teal); }
 .suggest-text { font-size: 14px; line-height: 1.4; }
 .suggest-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
 .suggest-actions .btn { flex: 0 0 auto; }

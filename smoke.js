@@ -23,6 +23,8 @@
  *   - the app left open overnight starts the new day when it comes back into view, and the first set
  *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap);
  *   - with a readiness dial set, the look ahead to the next session shows what comes once today's is done (once);
+ *   - fewer moves are offered after two sessions left undone, not when only the warm-up and cool-down were or the
+ *     Coach had changed them, and not again right after the offer is taken (once);
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
@@ -360,6 +362,35 @@ function inPage() {
     lookedRight() {
       const came = this.names(window.TumbleTrainer.buildSession());
       return came === this.ahead ? [] : ['the look ahead showed\n' + this.ahead + '\nand what came is\n' + came];
+    },
+    // The banner that offers fewer moves, each time after two sessions with the first `n` main moves done.
+    fewerMoves() {
+      const errs = [];
+      const offer = () => document.querySelector('.suggest-lower [data-action="suggest-apply"]');
+      const two = (n, coach) => {
+        for (let i = 0; i < 2; i++) {
+          const main = [].concat(...window.TumbleTrainer.buildSession().blocks
+            .filter((bl) => bl.key !== 'warmup' && bl.key !== 'cooldown').map((bl) => bl.exercises.map((ex) => ex.name)));
+          if (coach) state().sessionTweaks = { session: state().session, drops: main.slice(-1), adds: [], doses: {} };
+          main.slice(0, n).forEach((name) => { state().checks[name] = true; });
+          this.tapTab();
+          this.midnight();
+          this.tapTab();
+        }
+        const all = state().log[state().log.length - 1].exercises;
+        if (all.filter((ex) => ex.done).length / all.length >= 0.6) errs.push('too much was done to try the offer of fewer moves');
+      };
+      Object.assign(state().settings, { moves: 6, warmupMode: 'long', cooldownMode: 'long' });
+      state().dismissed = {};
+      two(99);
+      if (offer()) errs.push('fewer moves are offered though every main move was done');
+      two(1, true);
+      if (offer()) errs.push('fewer moves are offered for sessions the Coach had changed');
+      two(1);
+      if (!offer()) return errs.concat('fewer moves are not offered after two sessions left undone');
+      offer().click();
+      if (offer() || state().settings.moves !== 5) errs.push('fewer moves are offered again right after a tap on it');
+      return errs;
     },
     // A question that gets no answer, twice over, and then one that comes while he fills in a form.
     async coachTyping() {
@@ -921,6 +952,8 @@ async function main() {
     trail.push('(a session with the intent "Upper", all done)');
     await ev('__smoke.midnight(), __smoke.tapTab()');
     check((await ev('__smoke.dayEnded()')).errs.concat(await ev('__smoke.lookedRight()')));
+    trail.push('(sessions left undone)');
+    check(await ev('__smoke.fewerMoves()'));
 
     // The Coach, then getting things back. Each time the state must be what the next start makes of it.
     yes = true;

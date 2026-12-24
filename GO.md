@@ -25,10 +25,21 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
+- Dead code: `renderSupersetBiasField` has had no caller since v4.8.5; two comments still point to it.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: "ease number of moves down" when nothing was left undone (v4.13.11).** The banner on the Gym tab
+  that offers one move more or fewer, which no go had looked at. Three faults, on the real functions in Node: with every
+  main move done and no warm-up or cool-down, two sessions brought it (at the lengths Standard and Long); taken, it was
+  back at once, from 10 down to 3 in seven taps; three sessions the Coach had cut to 2 moves brought "raise to 11".
+  Proof: the same script after the change brings none of the three, and two empty sessions still bring one offer, once.
+  The new check in `smoke.js` taps the banner in the browser; it passes (3 days, seed 1), and v4.13.10 fails it on all three.
+  Decided here: only wrong offers go, none is new. One move more is still offered only when everything was ticked,
+  warm-up and cool-down too, as the spec has it.
+  Not covered: sessions the Coach changed before this version have no stamp and still count.
 
 - **2026-12-24, free time: Settings keeps what is typed (v4.13.10).** The Menu item was real, and two more like it
   (SPEC v4.13.10). With real taps in a hidden browser at phone size, a half-typed key and a routine edit were gone after
