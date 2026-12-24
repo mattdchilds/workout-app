@@ -6,6 +6,11 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
+- **Which top for the Gym tab, A, B or C?** Today four boxes stand before the first move. A: the four in one row of buttons.
+  B: four small icons in the top bar, which stays in view. C: the check-in as gauges, a tap takes full, half, empty; the rest
+  behind the dots. I would take C: the check-in is one tap, and you see how you set it. The Daily tab gets the same.
+  Five pictures: `I:/go/data/shown/tumble-top-20261224`. A, B, C, or leave it. (One minute.)
+
 - **Should a day with only the Daily tab's warm-up or cool-down ticked count as a Daily day?** Today it leaves no
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
@@ -31,14 +36,27 @@ Candidate free-time work, one line each.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- What he taps most is small: set dots 24 px, ticks 26 px, where `I:/go/DESIGN.md` wants 44. A larger area to hit around the same dot
-  would not change the look (measured 2026-12-24; mind that two areas do not overlap).
-- Four boxes stand before the first move on the Gym tab, which `I:/go/DESIGN.md` names as the fault, and nine lines of help before
-  the first one on the Moves tab. A proposal with two or three pictures for him to pick from.
+- Nine lines of help stand before the first move on the Moves tab. A proposal with pictures, once he has picked a top for the Gym tab.
+- Small to tap on the Moves tab: the two checkboxes of a row are 22 px (their labels not measured), ♥ and Delete 36 px high. Measure with a touch
+  as wide as a finger first (log, 2026-12-24, the first move higher up).
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: the first move higher up the Gym tab, three pictures (nothing shipped).** `I:/go/DESIGN.md` names the four
+  boxes as the fault. Three ways built as real code in copies of v4.13.17 and pictured at 412 x 840 with the knee at Light.
+  The first card starts at 414 px of 840 today, at 235 with A, 143 with B, 206 with C; words on the tab 425, 417, 407, 412.
+  Proof: the new buttons pressed in all three at 360 px (check-in, class, adjust, at home, next session and back): each does what it did in
+  its old place, no error, nothing wider than the screen. Coach was not pressed.
+  Beside the pictures lie `change-A.patch`, `-B`, `-C` (app.js and styles.css; `git apply --ignore-whitespace` takes them on v4.13.17).
+  For the go that lays one in: `smoke.js` was not run on them. It presses `toggle-readiness`, which C no longer has. The styles
+  `adjust-toggle`, `adjust-caret` and `readiness-chip` are then dead, with C the old check-in panel and its Reset too.
+  **Dead end on the way: a larger area to tap round the set dots and ticks.** The Menu had them at 24 and 26 px, by their boxes. But the
+  browser itself helps a finger that lands beside: with a touch of 10 px radius in Chromium a tick takes taps on 42 x 42 px, a dot on 36 px of height
+  and most of the gap to the next one. With the larger area on top a tick took 60 x 62, and a tick hit by mistake clears the
+  sets. Taken out again. Not tried on a real phone.
+  Trap: on a full PC closing a hidden browser hangs for a minute: print, then `os._exit(0)`.
 
 - **2026-12-24, free time: nothing runs off the phone (v4.13.17).** No go had measured the layout. Every tab, panels and cards open, in
   a hidden browser at 412 and 360 px, with the seed's names and with long ones. Two faults, both mended in `styles.css` alone (SPEC v4.13.17):
