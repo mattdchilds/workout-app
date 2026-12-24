@@ -2458,23 +2458,19 @@ function cardTags(moves) {
   return tags.sort((a, b) => b.pull - a.pull);
 }
 
-// Index of the most recent log entry in which `name` was COMPLETED (done),
+// The names a move may have in the log, which keeps the name it had when it was done: its own, and
+// `was`, those it had before the Coach renamed it (v4.13.8).
+function loggedNames(ex) { return [ex.name].concat(ex.was || []); }
+
+// Index of the most recent log entry in which this move was COMPLETED (done),
 // or -1 if it was never completed.
-function lastCompletedIndex(name, log) {
+function lastCompletedIndex(ex, log) {
+  const names = loggedNames(ex);
   for (let i = log.length - 1; i >= 0; i--) {
-    const hit = (log[i].exercises || []).some((e) => e.name === name && e.done);
+    const hit = (log[i].exercises || []).some((e) => e.done && names.includes(e.name));
     if (hit) return i;
   }
   return -1;
-}
-
-// Order `elig` least-recently-completed first; never-completed (-1) lead the
-// list; ties preserve pool order. Pure — same (elig, log) => same order.
-function leastRecentlyCompleted(elig, log) {
-  return elig
-    .map((ex, i) => ({ ex, i, rec: lastCompletedIndex(ex.name, log) }))
-    .sort((a, b) => (a.rec - b.rec) || (a.i - b.i))
-    .map((o) => o.ex);
 }
 
 // Per-section diminishing returns: each move already chosen in a section discounts
@@ -2567,7 +2563,7 @@ function selectMoves(st, forced) {
   pool.forEach((move, i) => {
     const base = scoreMove(move, goals);
     if (base <= 0 && !isAlwaysMove(move) && !isForced(move)) return;
-    const last = lastCompletedIndex(move.name, log);
+    const last = lastCompletedIndex(move, log);
     const sessionsSince = last < 0 ? 6 : Math.min(log.length - last, 6);
     scored.push({ move, i, section: move.section || 'floor',
       helpKeys: lightKeys.filter((k) => moveHelps(move, k)),
@@ -3976,8 +3972,12 @@ function supersetPlan(build, setsDone) {
 }
 
 // A superset card's name, its key in state.checks and state.setsDone, and back to its members' names.
-function supersetKey(names) { return names.length ? 'superset:' + names.join('|') : ''; }
-function supersetNames(key) { return key.indexOf('superset:') === 0 ? key.slice('superset:'.length).split('|') : []; }
+// A | within a name stands in the key as a character no name has.
+function supersetKey(names) { return names.length ? 'superset:' + names.map((n) => n.replace(/\|/g, '\u0001')).join('|') : ''; }
+function supersetNames(key) {
+  return key.indexOf('superset:') === 0
+    ? key.slice('superset:'.length).split('|').map((n) => n.replace(/\u0001/g, '|')) : [];
+}
 
 // The key of the superset a move has rounds done in, if any.
 function startedSuperset(name, setsDone) {
@@ -4173,7 +4173,7 @@ function renderProgression(ex, idx, memberIdx) {
   const level = clamp(currentLevel(ex), 0, ladder.length - 1);
   const atTop = level >= ladder.length - 1;
   const atBottom = level <= 0;
-  const ready = progressionReady(ex.name, effectiveDose(ex), state.log || []);
+  const ready = progressionReady(ex, effectiveDose(ex), state.log || []);
   const upReady = ready && !atTop;
   // On a superset card the buttons carry the member index so the shared prog/reset
   // handlers resolve the member off the card (members aren't in renderedExercises).
@@ -4455,7 +4455,7 @@ function toggleMoveDisabled(i) {
   if (m.disabled) delete m.disabled;
   else m.disabled = true;
   saveState();
-  render();
+  renderAroundForm();
 }
 
 // v4.8.1: toggle a move's noSuperset flag (kept out of every superset — see supersetPairOk).
@@ -4467,7 +4467,7 @@ function toggleMoveNoSuperset(i) {
   if (m.noSuperset) delete m.noSuperset;
   else m.noSuperset = true;
   saveState();
-  render();
+  renderAroundForm();
 }
 
 // v4.9: cycle a move's enjoyment 1 → 2 → … → 5 → Always → 1 (Moves tab ♥ button). Stored as
@@ -4481,7 +4481,7 @@ function cycleMoveEnjoyment(i) {
   if (next === ENJOYMENT_DEFAULT) delete m.enjoyment;
   else m.enjoyment = next;
   saveState();
-  render();
+  renderAroundForm();
 }
 
 // Delete (with confirm) + tombstone so no future seed migration brings it back.
@@ -4497,7 +4497,7 @@ function deleteMove(i) {
   if (m.name && state.deletedMoves.indexOf(m.name) === -1) state.deletedMoves.push(m.name);
   forgetMove(m.name);
   saveState();
-  render();
+  renderAroundForm();
 }
 
 // Build a move from the add form, validate the whole routine with it, then persist.
@@ -4509,6 +4509,8 @@ function addMove() {
 
   const name = ((g('mv-name') && g('mv-name').value) || '').trim();
   if (!name) { showErr(['Give the move a name.']); return; }
+  // Ticks and ladder steps go by name, so no two moves share one, in whatever block.
+  if (moveNames(state.routine).includes(name)) { showErr(['That name is taken.']); return; }
 
   const move = {
     name: name,
@@ -4568,8 +4570,7 @@ function uniqueTagId(base, tags) {
 }
 
 // v3.7: create a routine tag from the "new tag" field, give it a settings slider at 3,
-// and re-render so it appears as a move chip. (Re-render clears the add-move form — an
-// accepted trade-off for adding a tag mid-edit.)
+// and re-render so it appears as a move chip.
 function addTag() {
   if (typeof document === 'undefined') return;
   const el = document.getElementById('mv-new-tag');
@@ -4581,8 +4582,9 @@ function addTag() {
   state.routine.tags.push({ id: id, name: name });
   state.settings.tagPriority = state.settings.tagPriority || {};
   state.settings.tagPriority[id] = 3;
+  el.value = '';
   saveState();
-  render();
+  renderAroundForm();
 }
 
 /* --- Shared session-tuning controls (rendered in Settings AND the Gym tab) --
@@ -5209,7 +5211,11 @@ function applyCoachTool(name, args, trial) {
     return ['warmupModules', 'dailyModules', 'cooldownModules'].some((k) =>
       (b[k] || []).some((mod) => (mod && mod.moves || []).some((x) => x && x.name === n && x !== ignore)));
   };
-  const noteRename = (from, to) => { if (to && to !== from) trial.renames.push([from, to]); };
+  const noteRename = (mv, to) => {
+    if (!to || to === mv.name) return;
+    trial.renames.push([mv.name, to]);
+    mv.was = loggedNames(mv);
+  };
   const moduleKey = (block) => ({
     warmup: 'warmupModules', cooldown: 'cooldownModules', daily: 'dailyModules'
   })[block] || null;
@@ -5248,7 +5254,7 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, mv)) {
         return err('update_move: a move named "' + args.patch.name + '" already exists in the routine');
       }
-      noteRename(args.name, args.patch.name);
+      noteRename(mv, args.patch.name);
       Object.assign(mv, deepClone(args.patch));   // dose/goalScores/progression/tags/care/loads replace wholesale
       // v4.8.1: noSuperset is an absent-means-false flag — a patch of false clears it rather than storing false.
       if (mv.noSuperset === false) delete mv.noSuperset;
@@ -5401,7 +5407,7 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
         return err('update_module_move: a move named "' + args.patch.name + '" already exists in the routine');
       }
-      noteRename(args.name, args.patch.name);
+      noteRename(hit.mv, args.patch.name);
       Object.assign(hit.mv, deepClone(args.patch));
       return ok('Update ' + args.block + ' move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
@@ -5439,7 +5445,7 @@ function applyCoachTool(name, args, trial) {
         return err('update_daily_move: a move named "' + args.patch.name +
           '" already exists in the routine (names must be unique across the whole routine)');
       }
-      noteRename(args.name, args.patch.name);
+      noteRename(hit.mv, args.patch.name);
       Object.assign(hit.mv, deepClone(args.patch));   // dose/goals/loads/progression replace wholesale
       return ok('Update daily move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
@@ -6484,7 +6490,7 @@ function forgetMove(name) {
 
 // v4.13.4: a move got another name. Its ladder step goes along (and stays under the old name too, for a
 // roll back), and so does what is done or changed of it today: else today's plan asks for it once more.
-// The log keeps the name a move had when it was done.
+// The log keeps the name a move had when it was done, and is read with `loggedNames`.
 function renameMove(from, to) {
   if (state.intensity[from]) state.intensity[to] = deepClone(state.intensity[from]);
   const name = (n) => (n === from ? to : n);
@@ -6606,11 +6612,19 @@ function onStorage(e) {
 }
 
 // Redraw, but keep the add-a-move form as it is, with what is typed in it (the Coach's box has its draft).
+// Its tags are drawn anew, as one may have come or gone, and those ticked stay ticked.
 function renderAroundForm() {
-  const find = () => document.querySelector('#view .add-move');
-  const form = find();
+  const form = document.querySelector('#view .add-move');
+  const y = window.scrollY;
   render();
-  if (form && find()) find().replaceWith(form);
+  const drawn = document.querySelector('#view .add-move');
+  if (!form || !drawn) return;
+  const boxes = (el) => Array.from(el.querySelectorAll('[data-mv-tag]'));
+  const ticked = boxes(form).filter((box) => box.checked).map((box) => box.dataset.mvTag);
+  boxes(drawn).forEach((box) => { box.checked = ticked.includes(box.dataset.mvTag); });
+  form.querySelector('.mv-tags').replaceWith(drawn.querySelector('.mv-tags'));
+  drawn.replaceWith(form);
+  window.scrollTo(0, y);                 // the form may be the taller one, with an error in it
 }
 
 // Finish: log the session (Phase 2), advance index, clear checks. v4.8.9: called only
@@ -6924,11 +6938,12 @@ function volumeNudge(st) {
  * intensity (sets+amount+unit+weight). Bumping reps OR weight changes `cur`, so
  * the count naturally resets at the new level.
  */
-function progressionReady(name, cur, log) {
+function progressionReady(ex, cur, log) {
   const entries = log || [];
+  const names = loggedNames(ex);
   let n = 0;
   entries.forEach((entry) => (entry.exercises || []).forEach((e) => {
-    if (e.name === name && e.done && e.dose &&
+    if (names.includes(e.name) && e.done && e.dose &&
         e.dose.sets === cur.sets && e.dose.amount === cur.amount && e.dose.unit === cur.unit &&
         (e.dose.weight || null) === (cur.weight || null)) {
       n++;
@@ -7109,7 +7124,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // v2.5 Auto Superset (pure grouping + plan); v3.5 adds the bias predicate; v4.0 shares supersetPairOk (above)
     groupSupersets, supersetPlan, supersetRestTarget, wouldSuperset, sessionMoveCost,
     // Phase 4 heuristics (pure — take log/state as args)
-    leastRecentlyCompleted, lastCompletedIndex, sessionCompletion, buildKnobMap,
+    lastCompletedIndex, sessionCompletion, buildKnobMap,
     volumeNudge, pickRaiseKnob, pickLowerKnob,
     progressionReady, isDismissed, computeSuggestions,
     findExerciseByName, collectPools,

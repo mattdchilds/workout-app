@@ -2282,3 +2282,21 @@ The cache is `tumble-trainer-v4.13.7`; no data-schema change.
   done today that the dials had left out, and the other way round. Now today is played through with its own dials, and
   the sessions after it with none, as before.
 - `smoke.js` sets an intent, looks ahead, does all of today's session and compares what comes the next day.
+
+## v4.13.8 — Adding and renaming moves
+
+Four small faults around the names of moves. The cache is `tumble-trainer-v4.13.8`; no data-schema change.
+
+- **A tap on the Moves tab emptied a half-filled add-a-move form:** a heart, On / Off, No SS, Delete and Add tag. All
+  of them now redraw around the form (`renderAroundForm`). Its tags are drawn anew, so a new tag is there at once and
+  the ticked ones stay ticked.
+- **The form took a name that a warm-up, cool-down or Daily move has.** Ticks and ladder steps go by name, so a tick on
+  one was a tick on both. It says "That name is taken." now, for a move of the pool too.
+- **A move the Coach renamed counted as never done:** it came a session too early, and lost its "completed 4+ times"
+  mark. The log still keeps the name a move had when it was done; the move itself now carries its earlier names (`was`),
+  and the log is read with those (`loggedNames`). One renamed before this version has none.
+- **A `|` in a name split its superset when ticked,** as the names in a superset's key are joined by one. In the key it
+  is now another character (`supersetKey`).
+- `leastRecentlyCompleted`, which nothing called, is gone.
+- `smoke.js` renames a move of a completed superset, taps everything on the Moves tab with the form half filled in, and
+  tries names that are taken.

@@ -21,13 +21,9 @@ Candidate free-time work, one line each.
 
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
-- A move with `|` in its name splits its superset when ticked: the names in a superset's key are joined by `|`
-  (`supersetKey` / `supersetNames`). Seen with "Plank | side"; the ticks themselves stay. Rare.
-- A move the Coach renamed counts as never done in the next pick, as the log has its old name: it comes a session too early once.
-- On the Moves tab a heart, Off or Add tag empties a half-filled add-a-move form (`render` where `renderAroundForm` would
-  do; for Add tag a comment calls it accepted).
-- The add-a-move form takes the name of a warm-up, cool-down or Daily move: a tick on one is then a tick on both. The
-  Coach is refused such a name (`nameTakenInRoutine`).
+- A half-filled add-a-move form is gone after a look at another tab (`setView`; the Coach's box keeps its draft). By reading.
+- After a roll back of a Coach's rename, what was done under the new name counts as never done for the old one (only
+  the new one has `was`). By reading. Rare.
 - With the seed's own settings, 12 of the 41 pool moves never come in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
@@ -36,6 +32,17 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: adding and renaming moves (v4.13.8).** Four Menu items, all real, all mended (SPEC v4.13.8):
+  every other tap on the Moves tab emptied a half-filled add-a-move form; the form took the name of a warm-up, cool-down
+  or Daily move; a move the Coach renamed counted as never done; a `|` in a new name split a completed superset.
+  Proof: new checks in `smoke.js` failed v4.13.7 on every point and pass now (3 days, seeds 1 and 2). The rename in the
+  log is checked by a Node script on the real functions, not by `smoke.js`: over 250 random renames the next session was
+  another one in 69 before and in 0 now, the "completed 4+ times" mark was lost in 59 of 59 and now in none. The form
+  looked at in a hidden browser at phone size: the page does not move under the tap.
+  Decided here: the log keeps the old name, as v4.13.4 settled; the move carries its earlier names (`was`) instead.
+  Not covered: a move renamed before this version, or in the raw editor, has no `was`.
+  Trap: `app.js` may lie on disk with CRLF, so a script that replaces several lines at once must allow for it.
 
 - **2026-12-24, Check, bugs: the generator (v4.13.7).** One fault, mended: with a readiness dial or an intent set, ▶ on the
   Gym tab showed a next session that did not come. It played today's session through as if no dial were set.

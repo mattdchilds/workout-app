@@ -29,7 +29,10 @@
  *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
- *   - a move the Coach renames keeps its ladder step and what is done of it today (once);
+ *   - a move the Coach renames keeps its ladder step and what is done of it today, and a superset stays
+ *     one with a "|" in the new name (once);
+ *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab, and takes no
+ *     name another move has (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
  *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
@@ -523,6 +526,58 @@ function inPage() {
       if (window.TumbleTrainer.buildSession().blocks.some((b) => b.exercises.some((x) => x.name === old))) errs.push('today\'s plan still has "' + old + '", renamed');
       return errs;
     },
+    // A superset done today, one of its moves then renamed to a name with the character that joins the names in its key.
+    renameInSuperset() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const NEW = 'smoke | side';
+      // The random clicks may have left settings that make no superset.
+      state().autoSuperset = state().settings.atGym = true;
+      state().settings.moves = 12;
+      tap('[data-action="tab"][data-view="today"]');
+      const card = () => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelector('.ss-move'));
+      if (!card()) return ['no superset today, so a rename in one was not tried'];
+      if (!card().classList.contains('is-done')) card().querySelector('[data-action="check"]').click();
+      const names = () => Array.from(card().querySelectorAll('.ss-move-name')).map((el) => el.firstChild.textContent.trim());
+      const was = names();
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      ui.coach.pending = { calls: [{ name: 'update_move', args: { name: was[0], patch: { name: NEW } }, summary: 'Rename' }], day: state().dayStamp };
+      tap('[data-action="tab"][data-view="coach"]');
+      tap('[data-action="coach-apply"]');
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      tap('[data-action="tab"][data-view="today"]');
+      return card() && card().classList.contains('is-done') && same(names(), [NEW].concat(was.slice(1))) ? []
+        : ['a completed superset fell apart when "' + was[0] + '" was renamed "' + NEW + '"'];
+    },
+    // Every other control of the Moves tab, with the add-a-move form half filled in; then a name that is taken.
+    addForm() {
+      const errs = [];
+      const at = (sel) => document.querySelector(sel);
+      const ticked = () => Array.from(document.querySelectorAll('[data-mv-tag]')).filter((el) => el.checked).map((el) => el.dataset.mvTag);
+      at('[data-action="tab"][data-view="moves"]').click();
+      at('#mv-name').value = 'half a na';
+      at('[data-mv-tag]').checked = true;
+      const tags = ticked();
+      ['mv-enjoy', 'mv-toggle', 'mv-toggle-superset', 'mv-delete', 'mv-add-tag'].forEach((action) => {
+        if (action === 'mv-add-tag') at('#mv-new-tag').value = 'smoke form';
+        at('[data-action="' + action + '"]').click();
+        if (at('#mv-name').value !== 'half a na' || !same(ticked(), tags)) errs.push(action + ' emptied the add-a-move form');
+        at('#mv-name').value = 'half a na';
+        at('[data-mv-tag]').checked = true;
+      });
+      const chips = Array.from(document.querySelectorAll('.mv-tag-chip')).map((el) => el.textContent.trim());
+      if (chips.filter((t) => t === 'smoke form').length !== 1 || at('#mv-new-tag').value) errs.push('a new tag is not on the form, or still in its box');
+      const b = state().routine.blocks;
+      const count = b.moves.length;
+      ['warmupModules', 'cooldownModules', 'dailyModules'].forEach((k) => {
+        at('#mv-name').value = b[k][0].moves[0].name;
+        at('[data-action="mv-add"]').click();
+        if (b.moves.length !== count || !at('#mv-errors.show')) errs.push('the form took a name that one of the ' + k + ' has');
+      });
+      at('#mv-name').value = 'smoke added';
+      at('[data-action="mv-add"]').click();
+      if (!this.hasMove('smoke added') || at('#mv-name').value) errs.push('a move with a name of its own was not added, or its form not emptied');
+      return errs;
+    },
     // What another open copy of the app would store: one more tick. This page gets no event of its own
     // write, as an app the phone had frozen gets none.
     otherCopyTicks(name) {
@@ -816,6 +871,9 @@ async function main() {
     check(await ev('__smoke.rename()'));
     trail.push('(the Coach renamed a move)');
     await whole('after the Coach renamed a move');
+    check((await ev('__smoke.renameInSuperset()')).concat(await ev('__smoke.addForm()')));
+    trail.push('(a move of a superset renamed, a move added)');
+    await whole('after a move was added');
     trail.push('(another open copy of the app)');
     const theirs = JSON.stringify('smoke tick');
     await ev('__smoke.typeName()');

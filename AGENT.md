@@ -90,6 +90,7 @@ of per-region session dials — shins/knee/foot/back/wrist, each `good`/`light`/
 `normalizeReadiness` on load. Dials are NOT injuries or chronic conditions; the coach
 prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move state
 (progression level, disabled) is keyed by move NAME — renaming a move needs migration care.
+The log keeps old names: read it by move with `loggedNames` (its name and `was`, the names before the Coach renamed it).
 
 ## Gotchas
 
@@ -171,3 +172,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.13.6: opens without a network also when another app deleted its cache (`sw.js`, HTTP cache); an app left open asks
   for a new release (`onResume`) and starts it on the next new day (`startNewRelease`).
 - v4.13.7: the look ahead plays today's session through with today's dials (`buildFutureSession`).
+- v4.13.8: the add-a-move form survives every other tap on the Moves tab (`renderAroundForm`) and refuses a name in use;
+  a move the Coach renames keeps its history (`was`).
