@@ -32,6 +32,8 @@
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
  *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
+ *   - a new release reaches an app that is left open, on the next new day, and leaves the caches of other apps
+ *     alone; with this app's cache deleted by another, it still opens without a network (once);
  *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
  *     the history does not hold the same version twice in a row (once).
  * A failure prints the seed and the last clicks, which replay it exactly.
@@ -58,16 +60,21 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
+const net = { down: false, next: '' };    // no network; what the release name in sw.js gets behind it
+
 function serve() {
   const server = http.createServer((req, res) => {
+    if (net.down) { req.socket.destroy(); return; }
     const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
     const file = path.join(ROOT, rel);
     if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
     if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404); res.end(); return;
     }
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream' });
-    fs.createReadStream(file).pipe(res);
+    // max-age=0: old at once, as GitHub's files are after 10 minutes.
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream', 'Cache-Control': 'max-age=0' });
+    if (rel === 'sw.js') res.end(fs.readFileSync(file, 'utf8').replace(/(const CACHE = '[^']+)/, '$1' + net.next));
+    else fs.createReadStream(file).pipe(res);
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
 }
@@ -807,6 +814,31 @@ async function main() {
     await ev('__smoke.rollBack()');
     trail.push('(rolled back to an old routine)');
     await whole('after a roll back to an old routine');
+    trail.push('(a new release, with the app left open)');
+    const until = async (expr, err) => {
+      for (let i = 0; i < 200; i++) {
+        if (await ev(expr).catch(() => false)) return;
+        await new Promise((ok) => setTimeout(ok, 50));
+      }
+      throw new Error(err);
+    };
+    await ev('__smoke.tapTab(), window.__old = true, caches.open("another-app").then(() => 1)');
+    net.next = '.next';
+    await show(other, true);
+    await show(app, false);
+    await until('caches.keys().then((k) => k.includes("' + cache + '.next") && !k.includes("' + cache + '"))', 'an app left open did not take the new release');
+    check(await ev('caches.has("another-app")') ? [] : ['the new release deleted the cache of another app']);
+    await show(other, true);
+    await ev('__smoke.midnight()');
+    await show(app, false);
+    await until('!window.__old', 'the app did not start the new release on a new day');
+    await ready();
+    trail.push('(no network, and the cache deleted)');
+    await ev('caches.keys().then((k) => Promise.all(k.map((name) => caches.delete(name)))).then(() => 1)');
+    net.down = true;
+    await cdp.send('Page.reload');
+    await ready();
+    check((await ev('__smoke.snap()')).failed ? ['with its cache deleted, the app does not open without a network'] : []);
     console.log('smoke: ok. v' + version + ', ' + DAYS + ' days, ' + clicks + ' clicks, up to ' + kept +
       ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked (seed ' + SEED + ').');
   } catch (e) {

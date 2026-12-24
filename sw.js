@@ -2,7 +2,7 @@
    Cache-first, offline-first. Bump CACHE on every asset change so the
    activate handler evicts the stale cache. */
 
-const CACHE = 'tumble-trainer-v4.13.5';
+const CACHE = 'tumble-trainer-v4.13.6';
 
 const ASSETS = [
   './',
@@ -28,9 +28,10 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  // Own caches only: every app on mattdchilds.github.io sees the same ones.
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('tumble-trainer-') && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -50,7 +51,9 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => hit);
+        // No network, and another app there has deleted this cache (v4.13.6): the browser's own HTTP
+        // cache still has what the install fetched, however old.
+        .catch(() => fetch(req.url, { cache: 'only-if-cached', mode: 'same-origin' }));
     })
   );
 });

@@ -6586,8 +6586,17 @@ function onResume() {
   if (document.hidden) return;
   const other = adoptStored();             // first: the other copy may have ended the day already
   const newDay = rolloverNewDay();
+  if (swReg) swReg.update().catch(() => { /* offline */ });
   if (other) renderAroundForm();
-  else if (newDay && (state.view === 'today' || state.view === 'daily')) render();
+  else if (newDay && (state.view === 'today' || state.view === 'daily')) { render(); startNewRelease(); }
+}
+
+// v4.13.6: the browser looks for a new release when the app starts, and an app the phone keeps in memory
+// may not start for days. So onResume asks too, and the app starts anew on the first look of a new day,
+// when there is nothing to lose: no talk with the Coach, nothing unsaved, and the files are there.
+function startNewRelease() {
+  if (!newRelease || saveError || ui.coach.draft || ui.coach.messages.length) return;
+  caches.match('index.html').then((hit) => { if (hit) location.reload(); });
 }
 
 // The other open copy of the app saved something.
@@ -6964,9 +6973,15 @@ function dismissSuggestion(i) {
 
 /* --- 9. Service worker + init -------------------------------------------- */
 
+let swReg = null;
+let newRelease = false;                    // a newer release has taken over since this page started
+
 function registerSW() {
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* offline-first still fine */ });
+    const sw = navigator.serviceWorker;
+    let had = !!sw.controller;             // the very first worker is no newer release
+    sw.addEventListener('controllerchange', () => { newRelease = had; had = true; });
+    sw.register('sw.js').then((reg) => { swReg = reg; }).catch(() => { /* offline-first still fine */ });
   }
 }
 

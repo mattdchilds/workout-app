@@ -107,6 +107,8 @@ prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move
   which tells the other copy; `adoptStored` replaces `state` whole, so hold no reference into it across a wait.
 - `render()` makes every box anew and empties it. Code that runs without a tap of his (an answer, an event) redraws only
   the tab it concerns, or goes through `renderAroundForm`.
+- All apps on mattdchilds.github.io share one localStorage and one set of caches. Touch only what is named
+  `tumbleTrainer.` or `tumble-trainer-`, and expect another app to delete the cache.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
 - Tag `gym-only` + `settings.tagPriority` (1 = hard-exclude … 5 = ×2.5) is how at-home
@@ -166,3 +168,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   a failed save is said in the header; a move the Coach renames keeps its step and today's ticks (`renameMove`).
 - v4.13.5: a question to the Coach that fails goes back into its box (`ui.coach.draft`) with the reason; its answer
   redraws the Coach's tab only.
+- v4.13.6: opens without a network also when another app deleted its cache (`sw.js`, HTTP cache); an app left open asks
+  for a new release (`onResume`) and starts it on the next new day (`startNewRelease`).

@@ -10,6 +10,11 @@ What waits on your eyes or a decision. Delete an entry once answered.
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
 
+- **An update of the food tracker still deletes Tumble Trainer's offline copy.** Tumble Trainer now has a way round it, but
+  the browser may clear that one when space is short. The cure is one line in the food tracker, which a go here does not
+  touch. To have it done, type in Food Tracker's queue: "In docs/sw.js, activate must delete only caches whose name starts
+  with meal-planner-: the caches are shared with Tumble Trainer." (Half a minute.)
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -23,11 +28,24 @@ Candidate free-time work, one line each.
   do; for Add tag a comment calls it accepted).
 - The add-a-move form takes the name of a warm-up, cool-down or Daily move: a tick on one is then a tick on both. The
   Coach is refused such a name (`nameTakenInRoutine`).
-- To try: an app the phone keeps in memory for days may never ask for a new version (`registerSW` runs at the start only).
+- The generator (`selectMoves` and what it calls): the one part no bug check has looked at yet.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: no signal, no app; and an app left open never got a new release (v4.13.6).** The last Menu
+  item, "to try", was real: 3 mornings in memory, 0 times asked. Reading `sw.js` for it showed the worse one: the food
+  tracker is on the same address, and each release of either app deleted the other's offline copy. Both seen in
+  headless Edge with the two apps on one local address (SPEC v4.13.6).
+  Proof: the same script before and after. Without a network after the other app's update: Tumble Trainer did not
+  open, nor did the food tracker; now both do. Left open: now it asks each morning and runs the new release the
+  morning after. New checks for both in `smoke.js`, which passes (3 days, seed 1).
+  Decided here: it starts anew only on the first look of a new day, so a release may come a day late, but never while he trains.
+  Not covered: a real phone, and how long its browser keeps the files the way round needs. The food tracker's half is
+  above, For Matthew.
+  Trap: with GitHub's `max-age=600` a test sees no fault in the first 10 minutes, as the browser's cache answers; serve
+  with `max-age=0`.
 
 - **2026-12-23, Check, bugs: the Coach's talk with OpenAI (v4.13.5).** Twelve suspects from reading, each made to happen
   in headless Edge with a local server in OpenAI's place (drops the line, stops half way, never answers, answers empty);

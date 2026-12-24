@@ -2255,3 +2255,20 @@ Faults in the talk with OpenAI, each made to happen with a local server in OpenA
 - The prompt says that a proposal is gone once another message is sent, so that "yes, do it" is staged again and not
   answered with "tap Apply"; and no longer that a renamed Daily move loses its step. Not tried on the real model.
 - `smoke.js` loses a connection, gets an empty answer, and fills in the add-a-move form while an answer comes.
+
+## v4.13.6 — Opens without a signal, and gets its updates
+
+Two faults in the service worker's part, both seen in headless Edge with this app and the food tracker on one
+address, as on github.io. The cache is `tumble-trainer-v4.13.6`; no data-schema change.
+
+- **No signal, no app.** All apps on mattdchilds.github.io share one set of caches, and each new release of the food
+  tracker deletes every cache but its own. Until Tumble Trainer was next started with a network, it did not open
+  without one. Now `sw.js` falls back on the browser's own HTTP cache, which still has the files of the install. That
+  one may be cleared when space is short, so the cure is in the food tracker: delete only caches with its own name.
+- **Its own releases did the same to the food tracker.** `activate` now deletes `tumble-trainer-` caches only.
+- **An app left open never got a new release.** The browser looks for one when the app starts, and a phone may
+  keep it in memory for days. Now `onResume` asks each time the app comes back into view, and once a newer release has
+  taken over, the app starts anew on the first look of a new day (`startNewRelease`): not with a talk or a
+  half-typed question in the Coach, a failed save, or its files gone from the cache.
+- `smoke.js` puts out a new release with the app left open, beside a cache of another app, and then opens the app
+  with no cache and no network.
