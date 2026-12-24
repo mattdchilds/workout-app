@@ -13,11 +13,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
 - **Should the Coach's proposal show the new dose?** Today it says "Update move: Wrist lifts (dose)", and you see the number
   only after Apply. It could say "Wrist lifts: 3 × 10, now 3 × 14". Yes or no. (Half a minute.)
 
-- **An update of the food tracker still deletes Tumble Trainer's offline copy.** Tumble Trainer now has a way round it, but
-  the browser may clear that one when space is short. The cure is one line in the food tracker, which a go here does not
-  touch. To have it done, type in Food Tracker's queue: "In docs/sw.js, activate must delete only caches whose name starts
-  with meal-planner-: the caches are shared with Tumble Trainer." (Half a minute.)
-
 ## Menu
 
 Candidate free-time work, one line each.
@@ -28,13 +23,26 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
-- An empty name passes `validateRoutine` (it only asks that the field is there), so the raw editor takes a move without one. By reading.
 - Tests: the Coach's tools one by one, the updates of old data and the history the Coach is told have no check in `smoke.js`.
-- Dead code: `renderSupersetBiasField` has had no caller since v4.8.5; two comments still point to it.
+- The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: a move without a name (v4.13.13).** The Menu item was real and wider than it said. On the real
+  functions in Node the Coach's tools took 14 of 24 bad names (empty, blanks, a number, null); one renamed to nothing was
+  not even noted as renamed, so its step and ticks were lost. The raw editor took those too, and a pool move with the name
+  of a warm-up move, which share one tick. Now 0 of 24, and the editor refuses both and names the move (SPEC v4.13.13).
+  Proof: that script before and after; `smoke.js` tries both in the editor and passes (3 days, seed 1).
+  Decided here: a routine or backup that has the fault already still loads and takes other edits, so the check is not in
+  `validateRoutine`.
+  Found by other gos: (1) the food tracker entry under For Matthew is out, as asked. (2) True: the test's Edge signed in and
+  fetched his add-ons; with four flags its profile is 17 MB and 317 files, and the result the same. (3) `node smoke.js 1 25 1`
+  red after a rolled-back dose: true of the test as released with v4.13.12, a fault of the test and not of the app, and
+  mended by the commit four minutes after that note (80573b3): the old copy still fails, today's passes.
+  Off the Menu: `renderSupersetBiasField` is not dead code; its comment says it is kept on purpose for when the setting returns.
+  Not covered: two names that differ only by a space or a capital count as two moves.
 
 - **2026-12-24, Check, tests: the rules a session is built by, a new day, the rest clock, backups (`smoke.js`, no release).**
   Until now no check looked at what is IN a session (a dial that does nothing, say). Now `smoke.js` holds
@@ -131,8 +139,8 @@ Newest first: date, item, what came of it.
   open, nor did the food tracker; now both do. Left open: now it asks each morning and runs the new release the
   morning after. New checks for both in `smoke.js`, which passes (3 days, seed 1).
   Decided here: it starts anew only on the first look of a new day, so a release may come a day late, but never while he trains.
-  Not covered: a real phone, and how long its browser keeps the files the way round needs. The food tracker's half is
-  above, For Matthew.
+  Not covered: a real phone, and how long its browser keeps the files the way round needs. The food tracker's half
+  went to Meal Planner's next go.
   Trap: with GitHub's `max-age=600` a test sees no fault in the first 10 minutes, as the browser's cache answers; serve
   with `max-age=0`.
 

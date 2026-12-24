@@ -2365,3 +2365,16 @@ Faults in the tools the Coach edits the routine with (`applyCoachTool`, `coachAp
   seed's goals). The refusal now names those moves and says what to do, so the Coach can do it in its second try.
 - **The Coach could not take an optional field off a move** (rest, muscle...). `null` in a patch does.
 - `smoke.js` has the Coach set a dose on a move up its ladder and rename a warm-up module that is done, and rolls it back.
+
+## v4.13.13 — A move has a name of its own
+
+Ticks, ladder steps and the log go by a move's name. The add-a-move form asked for one no other move has; the other two
+ways in did not. The cache is `tumble-trainer-v4.13.13`; no data-schema change.
+
+- **The Coach's tools took an empty name, blanks or a number,** for a move or a module. A move renamed to nothing also lost
+  its step and today's ticks. `applyCoachTool` now refuses it and tells the Coach why.
+- **The raw routine editor took a move without a name, and one with the name of a move in another block,** so that a tick on
+  the one ticked the other. It now refuses both and says which move it is (`nameErrors`).
+- **Only what the edit brings is refused.** A routine that had such a fault before still loads, from the store or a backup,
+  and still takes other edits. So the check is not in `validateRoutine`.
+- `smoke.js` tries both in the editor.

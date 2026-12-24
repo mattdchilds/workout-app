@@ -44,7 +44,8 @@
  *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab and a look at
  *     another tab, and takes no name another move has (once);
  *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
- *     routine saved has that edit and what was changed on the other tabs since; a half-typed athlete profile is
+ *     routine saved has that edit and what was changed on the other tabs since; it takes no move without a name
+ *     or with the name of one in another block; a half-typed athlete profile is
  *     saved when the app goes out of view (once);
  *   - a backup brings back everything after Clear, has no OpenAI key in it, and one cut off half way changes
  *     nothing (once);
@@ -115,7 +116,9 @@ async function launch(profile) {
   // The edge- flag: started by some parents (a Claude session of the Go app), Edge relaunches itself
   // and this process exits at once, leaving a browser nobody can reach or stop. Chrome ignores it.
   // The renderer flag: on a busy PC a page out of view gets hardly any processor, and each step on it took seconds.
+  // The last four: else Edge signs in and fetches Matthew's own add-ons into the profile, 383 MB each run.
   const child = spawn(findBrowser(), ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-renderer-backgrounding',
+    '--disable-sync', '--disable-extensions', '--disable-component-update', '--disable-background-networking',
     '--edge-skip-compat-layer-relaunch', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank']);
   const wsUrl = await new Promise((ok, fail) => {
     let err = '';
@@ -893,6 +896,14 @@ function inPage() {
       at('[data-action="toggle-at-gym"]').click();
       stays('a refusal');
       if (!at('#routine-errors.show')) errs.push('the routine editor does not say why it refused');
+      const before = JSON.stringify(state().routine);
+      ['', state().routine.blocks.warmupModules[0].moves[0].name].forEach((name) => {
+        const bad = JSON.parse(typed);
+        bad.blocks.moves.find((m) => m.name === last).name = name;
+        type('#routine-json', JSON.stringify(bad));
+        at('[data-action="save-routine"]').click();
+        if (JSON.stringify(state().routine) !== before || !at('#routine-errors.show')) errs.push('the routine editor took a move named "' + name + '"');
+      });
       const want = JSON.parse(JSON.stringify(state().routine));
       want.blocks.moves.find((m) => m.name === last).why = 'smoke typed';
       type('#routine-json', typed);

@@ -3172,6 +3172,22 @@ function moveNames(routine) {
   return [].concat.apply([], collectPools(routine)).map((m) => m && m.name);
 }
 
+// v4.13.13: ticks, ladder steps and the log go by name, so a move needs one, and one no other move has. Not in
+// validateRoutine: a stored routine or a backup that breaks this must still load.
+function isName(v) { return typeof v === 'string' && !!v.trim(); }
+
+function nameErrors(routine) {
+  const errors = [];
+  const blocks = new Map();                // name -> the lists it is in
+  collectPools(routine).forEach((pool, i) => pool.forEach((m, j) => {
+    const near = [pool[j - 1], pool[j + 1]].find((x) => x && isName(x.name));
+    if (!isName(m.name)) errors.push('The move ' + (near ? 'next to "' + near.name + '" ' : '') + 'has no name');
+    else blocks.set(m.name, (blocks.get(m.name) || new Set()).add(i));
+  }));
+  blocks.forEach((lists, name) => { if (lists.size > 1) errors.push('Two moves are named "' + name + '"'); });
+  return errors;
+}
+
 // Find an exercise object anywhere in the routine by name (base, unresolved).
 function findExerciseByName(routine, name) {
   for (const pool of collectPools(routine)) {
@@ -5278,6 +5294,11 @@ function applyCoachTool(name, args, trial) {
     return null;
   };
 
+  // v4.13.13: a name given here is text. An empty one passed, and lost the move's step and ticks.
+  if ([args.move, args.patch, args.module].some((x) => x && typeof x === 'object' && 'name' in x && !isName(x.name))) {
+    return err(name + ': "name" must be a text that is not empty');
+  }
+
   switch (name) {
     case 'add_move': {
       const m = args.move;
@@ -5398,7 +5419,7 @@ function applyCoachTool(name, args, trial) {
       if (mods.some((x) => x && x.id === mod.id)) return err('add_module: module id "' + mod.id + '" already exists in ' + args.block);
       if (mods.some((x) => x && x.name === mod.name)) return err('add_module: a ' + args.block + ' module named "' + mod.name + '" already exists');
       if (!Array.isArray(mod.moves) || !mod.moves.length) return err('add_module: module.moves must contain at least one move');
-      const duplicate = mod.moves.find((mv) => !mv || !mv.name || nameTakenInRoutine(mv.name) ||
+      const duplicate = mod.moves.find((mv) => !mv || !isName(mv.name) || nameTakenInRoutine(mv.name) ||
         mod.moves.filter((other) => other && mv && other.name === mv.name).length > 1);
       if (duplicate) return err('add_module: every move needs a whole-routine-unique name' +
         (duplicate.name ? ' (conflict: "' + duplicate.name + '")' : ''));
@@ -6933,6 +6954,8 @@ function saveRoutineFromEditor() {
   try {
     routine = mergeEdits(draft.base, JSON.parse(draft.text), state.routine);
     draft.errors = validateRoutine(routine).errors;
+    // Only what this edit brings: a fault that was there before does not hold up another edit.
+    if (!draft.errors.length) draft.errors = nameErrors(routine).filter((e) => !nameErrors(state.routine).includes(e));
   } catch (e) { draft.errors = ['JSON parse error: ' + e.message]; }
   if (!draft.errors.length) {
     ui.routineDraft = null;
@@ -7283,7 +7306,7 @@ if (typeof module !== 'undefined' && module.exports) {
     lastCompletedIndex, sessionCompletion, buildKnobMap,
     volumeNudge, pickRaiseKnob, pickLowerKnob,
     progressionReady, isDismissed, computeSuggestions,
-    findExerciseByName, collectPools,
+    findExerciseByName, collectPools, nameErrors,
     // v3.9 Coach (pure-ish — applyCoachTool mutates the trial it's given); v4.8.5 adds deleteGoal
     applyCoachTool, coachTrialBase, coachReplay, coachMarkdown, COACH_TOOLS, deleteGoal,
     // v4.8.6 Coach context builders (pure, read global state)

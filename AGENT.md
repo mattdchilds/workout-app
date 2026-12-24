@@ -184,3 +184,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   changed for the day (`tweaked` in the log) counts for neither offer (`volumeNudge`).
 - v4.13.12: a dose the Coach sets puts the move at step 1 of its ladder (`setSteps`; the history entry keeps the step for a
   roll back); a module that gets another name stays done today (`renameModules`).
+- v4.13.13: the Coach and the raw editor take no move without a name, the editor none with the name of a move in another
+  block (`nameErrors`; not in `validateRoutine`, so that an old backup with that fault still loads).
