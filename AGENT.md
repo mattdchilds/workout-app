@@ -123,13 +123,14 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
 
 ```
 node --check app.js        # syntax
-node smoke.js              # the real app in headless Edge: 3 days of seeded random clicks, 20 to 60 s
+node smoke.js              # the real app in headless Edge: 3 days of seeded random clicks, 1 to 3 min on a busy PC
 node smoke.js 10 200 7     # more: days, clicks per day, seed
 ```
 `smoke.js` serves the folder itself on a free port, with a throwaway browser profile; its header lists what
 it proves. Run it before every push. A failure prints the seed, which replays it exactly. It knows nothing
 of a new feature: for that, `require('./app.js')` in Node and assert on the engine functions, or add a check
-to it, and see the check fail on a copy of the app with the fault put in. To look with your own eyes, serve
+to it, and see the check fail on a copy of the app with the fault put in. A change to the rules of the
+session (dials, budgets, families, Always, the slider) is also made in its `broken`, which has them written out. To look with your own eyes, serve
 the folder (`python -m http.server PORT`) and open it in the browser pane.
 
 Note: collapsed panels (readiness, adjust-session) don't render their bodies until expanded.

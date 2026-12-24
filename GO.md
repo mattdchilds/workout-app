@@ -29,11 +29,27 @@ Candidate free-time work, one line each.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
 - An empty name passes `validateRoutine` (it only asks that the field is there), so the raw editor takes a move without one. By reading.
+- Tests: the Coach's tools one by one, the updates of old data and the history the Coach is told have no check in `smoke.js`.
 - Dead code: `renderSupersetBiasField` has had no caller since v4.8.5; two comments still point to it.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, Check, tests: the rules a session is built by, a new day, the rest clock, backups (`smoke.js`, no release).**
+  Until now no check looked at what is IN a session (a dial that does nothing, say). Now `smoke.js` holds
+  the plan against the rules after every click and over 150 random mixes of settings, dials and hearts (`broken`, the rules
+  written out there, not asked of the app); taps each dial, Upper, At home, a move's Off and a set (rest clock) on
+  screen; checks that a new day keeps the routine, settings, ladder steps and older log; and exports, clears and imports.
+  The app held up everywhere: no fault found in it, no app file changed.
+  Proof: 13 copies of the app with one fault each, every one caught by the new check meant for it; the app itself passes
+  (3 days, 120 clicks, seed 1; 1 day, 60 clicks, seed 2).
+  Also mended in `smoke.js`: it could fail on a sound app ("the state changed across a reload"), as it put the L-sit, whose
+  ladder has two steps, on a third; that message now names what changed; it waits 30 s for a page, not 10 (busy PC).
+  And it is quicker when the PC is full: Edge gave a page out of view hardly any processor, so steps of a few ms took 3 to 8 s.
+  Side by side at 100 % CPU, a short run took 30 s with the new flag; without it 127 s, and it failed.
+  Not covered: the Coach's today-only changes are left out of some rules; a session may be up to one move under the slider
+  without a word; the file is caught before the browser saves it, so the phone's own download is not tried.
 
 - **2026-12-24, Check, bugs: the tools the Coach edits the routine with (v4.13.12).** Never looked at one by one before. On
   the real functions in Node, a dose the Coach set on a move up its ladder was not what the card then showed, 240 of

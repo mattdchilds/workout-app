@@ -11,6 +11,11 @@
  *     for the release sw.js names;
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
+ *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
+ *     built by: nothing over a dial, off, at home without the gym for it, or twice; the load budgets, one move a
+ *     family, the number of moves, and every Always move that nothing keeps out (written out in `broken`);
+ *   - each readiness dial, Upper, At home and a move's Off do on screen what they say, on the Gym and the Daily tab;
+ *     a set starts the rest clock, which says Go, and the last set ends it (once);
  *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work"),
  *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
  *   - the sets a card shows as done never change by a click elsewhere, also when that click regroups
@@ -19,7 +24,8 @@
  *     the move's score (a superset: the average of its moves);
  *   - state survives a reload unchanged;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
- *     when ▲ was tapped after the tick;
+ *     when ▲ was tapped after the tick; the new day keeps the routine, the settings, the ladder steps and the
+ *     older log, starts with all dials at good, and Day A and B take turns;
  *   - the app left open overnight starts the new day when it comes back into view, and the first set
  *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap);
  *   - with a readiness dial set, the look ahead to the next session shows what comes once today's is done (once);
@@ -40,6 +46,8 @@
  *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
  *     routine saved has that edit and what was changed on the other tabs since; a half-typed athlete profile is
  *     saved when the app goes out of view (once);
+ *   - a backup brings back everything after Clear, has no OpenAI key in it, and one cut off half way changes
+ *     nothing (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
  *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
@@ -106,7 +114,8 @@ function findBrowser() {
 async function launch(profile) {
   // The edge- flag: started by some parents (a Claude session of the Go app), Edge relaunches itself
   // and this process exits at once, leaving a browser nobody can reach or stop. Chrome ignores it.
-  const child = spawn(findBrowser(), ['--headless=new', '--disable-gpu', '--no-first-run',
+  // The renderer flag: on a busy PC a page out of view gets hardly any processor, and each step on it took seconds.
+  const child = spawn(findBrowser(), ['--headless=new', '--disable-gpu', '--no-first-run', '--disable-renderer-backgrounding',
     '--edge-skip-compat-layer-relaunch', '--remote-debugging-port=0', '--user-data-dir=' + profile, 'about:blank']);
   const wsUrl = await new Promise((ok, fail) => {
     let err = '';
@@ -162,6 +171,98 @@ function inPage() {
   const sorted = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(sorted)
     : Object.keys(v).sort().reduce((o, k) => { o[k] = sorted(v[k]); return o; }, {}));
   const fmt = (d) => d.sets + ' × ' + d.amount + ' ' + d.unit + (d.weight != null ? ' @ ' + d.weight + ' lb' : '');
+  const title = (el) => el.firstChild.textContent.trim();
+  const load = (m, key) => (m.loads || {})[key] || 0;
+  const always = (m) => m.enjoyment === 6;
+  const REGIONS = { shins: 'shin', knee: 'knee', foot: 'foot', back: 'lumbar', wrist: 'wrist' };
+  const LEGS = ['impact', 'shin', 'knee', 'foot'];
+  // The most a move may load each region with this dial, or with the intent "Upper".
+  const dialCaps = (dial, level) => (level === 'good' ? {} : Object.assign({ [REGIONS[dial]]: level === 'skip' ? 0 : 1 }, dial === 'wrist' ? { elbow: 1 } : {}));
+  const UPPER = LEGS.reduce((caps, key) => Object.assign(caps, { [key]: 0 }), {});
+  // Which rules today's plan breaks. They are written out here, not asked of the app, so that a slip there shows.
+  // What is completed stays whatever the rules say. `size`: also hold the cards on screen against the number of
+  // moves; only with nothing started, as work under way may cost a card more.
+  const broken = (build, size) => {
+    const st = state();
+    const errs = [];
+    const r = st.readiness;
+    const intent = st.sessionIntent;
+    const caps = Object.keys(REGIONS).map((dial) => dialCaps(dial, r[dial])).concat(intent === 'upper' ? UPPER : {});
+    const over = (m) => caps.some((c) => Object.keys(c).some((key) => load(m, key) > c[key]));
+    const done = (tab, block, key) => kept(tab).some((e) => e.block === block && e.key === key);
+    const prep = (tab, block, moves) => moves.forEach((m) => {
+      if (over(m) && !done(tab, block, block === 'warmup' ? 'warmup:' + m.group : m.name)) errs.push(tab + ': the ' + block + ' has "' + m.name + '", which a dial keeps out');
+    });
+    const of = (key) => [].concat(...build.blocks.filter((bl) => bl.key === key).map((bl) => bl.exercises));
+    prep('gym', 'warmup', of('warmup'));
+    prep('gym', 'cooldown', of('cooldown'));
+    prep('daily', 'warmup', buildWarmup(st, 'daily'));
+    prep('daily', 'daily', buildDaily(st));
+    prep('daily', 'cooldown', buildCooldown(st, 'daily'));
+
+    const main = [].concat(...['floor', 'weights', 'machines'].map(of));
+    const names = main.map((m) => m.name);
+    const twice = names.filter((n, i) => names.indexOf(n) !== i);
+    if (twice.length) errs.push('the session has "' + twice + '" twice');
+    const goals = st.routine.goals.filter((g) => g.kind === 'training');
+    const why = (m) => {
+      if (m.disabled) return 'is off';
+      if (over(m)) return 'a dial keeps out';
+      if (!st.settings.atGym && (m.tags || []).includes('gym-only')) return 'needs the gym';
+      if ((m.tags || []).some((t) => st.settings.tagPriority[t] === 1 && t !== 'gym-only')) return 'has a tag to avoid';
+      if (!always(m) && !goals.some((g) => g.weight * ((m.goalScores || {})[g.id] || 0) > 0)) return 'serves no goal';
+      return '';
+    };
+    const free = (m) => done('gym', 'main', m.name) || m.tweaked;
+    main.filter((m) => !free(m) && why(m)).forEach((m) => errs.push('the session has "' + m.name + '", which ' + why(m)));
+
+    // [what, what a move adds to it, the most of it, whether a dial lowered that most today]
+    const easy = (cond, low, most) => [cond ? Math.min(low, most) : most, cond];
+    const classes = { 0: 4, 1: 3, 2: 2 }[st.settings.weeklyClasses];
+    const limits = [
+      ['impact', (m) => load(m, 'impact')].concat(intent === 'upper' || intent === 'low-impact' ? [0, true] : easy(r.classSoon || intent === 'gym-prep', 1, classes)),
+      ['tiring moves', (m) => +(m.fatigue >= 4)].concat(easy(intent === 'recovery' || r.energy === 'low', 1, 2)),
+      ['moves on the arms', (m) => +(load(m, 'wrist') >= 2 || load(m, 'elbow') >= 2)].concat(easy(r.wrist !== 'good', 1, 2)),
+      ['moves that load the back', (m) => +(load(m, 'lumbar') >= 2)].concat(easy(r.back !== 'good', 1, 2))
+    ].concat(st.routine.families.map((f) => ['moves of ' + f.name, (m) => +(m.family === f.id), f.maxPerSession || 1, false]));
+    const sum = (l) => main.reduce((n, m) => n + l[1](m), 0);
+    limits.forEach((l) => {
+      const late = main.filter((m) => l[1](m) && !free(m) && !(always(m) && !l[3]));
+      if (sum(l) > l[2] && late.length) errs.push('the session has ' + sum(l) + ' ' + l[0] + ', at most ' + l[2] + ' is allowed: ' + late.map((m) => m.name));
+    });
+    const left = st.routine.blocks.moves.filter((m) => !names.includes(m.name) && !why(m));
+    const missed = left.filter((m) => always(m) && !limits.some((l) => l[3] && l[1](m)));
+    if (missed.length && !st.sessionTweaks) errs.push('the session leaves out an Always move: ' + missed.map((m) => m.name));
+    if (!size) return errs;
+
+    const cards = Array.from(document.querySelectorAll('.card')).map((card) => card.querySelectorAll('.ss-move').length / 2 ||
+      +names.includes(title(card.querySelector('.card-name')))).reduce((a, b) => a + b, 0);
+    const want = intent === 'short' ? Math.max(3, st.settings.moves - 2) : st.settings.moves;
+    if (cards > want && !main.every(always)) errs.push('the session is ' + cards + ' moves long, the slider says ' + want);
+    const fits = left.filter((m) => limits.every((l) => !l[1](m) || sum(l) + l[1](m) <= l[2]));
+    if (cards <= want - 1 && fits.length) errs.push('the session is ' + cards + ' moves long, the slider says ' + want + ' and there was room for ' + fits.map((m) => m.name));
+    return errs;
+  };
+  // The names of the moves on screen.
+  const drawn = () => [].concat(...Array.from(document.querySelectorAll('.card')).map((card) => {
+    const lines = Array.from(card.querySelectorAll('.wu-move')).map((li) => li.textContent.split(' — ')[0]);
+    const members = Array.from(card.querySelectorAll('.ss-move-name')).map(title);
+    return lines.length ? lines : members.length ? members : [title(card.querySelector('.card-name'))];
+  }));
+  const press = (sel) => {
+    if (!document.querySelector(sel)) document.querySelector('[data-action="toggle-readiness"]').click();
+    document.querySelector(sel).click();
+  };
+  // Hand the app a file, as the Import button does. It reads the file after this returns.
+  const pick = (text) => {
+    const files = new DataTransfer();
+    files.items.add(new File([text], 'backup.json', { type: 'application/json' }));
+    const input = document.querySelector('[data-action="import"]');
+    input.files = files.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return input.value ? ['the file stays picked: picking it again would do nothing'] : [];
+  };
+  const soon = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((go) => setTimeout(go, 50)); return ok(); };
   // What is wrong with the completed cards on screen: each must show the dose it was done at.
   const misdrawn = () => {
     const errs = [];
@@ -173,19 +274,19 @@ function inPage() {
     };
     const all = kept('gym').concat(kept('daily'));
     document.querySelectorAll('.card.is-done').forEach((card) => {
-      const title = card.querySelector('.card-name').firstChild.textContent.trim();
+      const name = title(card.querySelector('.card-name'));
       const lines = card.querySelectorAll('.wu-move');
       if (lines.length) {
-        const e = kept(state().view === 'daily' ? 'daily' : 'gym').find((x) => x.key === 'warmup:' + title);
+        const e = kept(state().view === 'daily' ? 'daily' : 'gym').find((x) => x.key === 'warmup:' + name);
         lines.forEach((li, i) => look(e.moves[i].name, li.textContent.slice((e.moves[i].name + ' — ').length), e.moves[i].doneDose));
         return;
       }
       const rows = card.querySelectorAll('.ss-move');
       (rows.length ? Array.from(rows) : [card]).forEach((row) => {
-        const name = rows.length ? row.querySelector('.ss-move-name').firstChild.textContent.trim() : title;
-        look(name, row.querySelector('.ss-move-dose, .dose').textContent, (all.find((x) => x.key === name) || {}).dose);
+        const move = rows.length ? title(row.querySelector('.ss-move-name')) : name;
+        look(move, row.querySelector('.ss-move-dose, .dose').textContent, (all.find((x) => x.key === move) || {}).dose);
       });
-      if (card.querySelector('.set-dot:not(.filled)')) errs.push('completed "' + title + '" has an unfilled set');
+      if (card.querySelector('.set-dot:not(.filled)')) errs.push('completed "' + name + '" has an unfilled set');
     });
     return errs;
   };
@@ -209,7 +310,6 @@ function inPage() {
       if (pulls.some((n, i) => i && n > pulls[i - 1])) errs.push('"' + names + '" has its tags out of order: ' + got);
     };
     document.querySelectorAll('.card').forEach((card) => {
-      const title = (el) => el.firstChild.textContent.trim();
       const members = Array.from(card.querySelectorAll('.ss-move-name')).map(title);
       look(members.length ? members : [title(card.querySelector('.card-name'))], card.querySelector('.card-body .chips'));
       if (members.length) card.querySelectorAll('.ss-prog-move').forEach((el) => look([title(el.querySelector('.ss-prog-name'))], el.querySelector('.chips')));
@@ -236,12 +336,96 @@ function inPage() {
     state: () => JSON.stringify(sorted(state())),
     snap() {
       const plan = { warmup: [], main: [], cooldown: [] };
-      window.TumbleTrainer.buildSession().blocks.forEach((bl) => {
+      const build = window.TumbleTrainer.buildSession();
+      build.blocks.forEach((bl) => {
         const names = bl.exercises.map((ex) => ex.name);
         plan[plan[bl.key] ? bl.key : 'main'] = plan[plan[bl.key] ? bl.key : 'main'].concat(names);
       });
-      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, misdrawn: misdrawn().concat(mistagged()), sets: setsShown(),
+      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, wrong: misdrawn().concat(mistagged(), broken(build)), sets: setsShown(),
         supersets: Object.keys(state().checks).filter((k) => k.indexOf('superset:') === 0) };
+    },
+    // On the state of a first start: each control that keeps moves out, by its own button. Afterwards all is as it was.
+    async controls() {
+      const errs = [];
+      const was = JSON.stringify(state());
+      const tab = (view) => document.querySelector('[data-action="tab"][data-view="' + view + '"]').click();
+      const b = state().routine.blocks;
+      const all = b.moves.concat(...['warmupModules', 'cooldownModules', 'dailyModules'].map((k) => [].concat(...b[k].map((m) => m.moves))));
+      const seen = () => [].concat(...['daily', 'today'].map((view) => { tab(view); return drawn(); })).map((n) => all.find((m) => m.name === n));
+      Object.assign(state().settings, { moves: 15, weeklyClasses: 0, warmupMode: 'long', cooldownMode: 'long', dailyMode: 'long' });
+      const before = seen();
+      const tries = [['[data-intent="upper"]', UPPER]];
+      Object.keys(REGIONS).forEach((dial) => ['light', 'skip'].forEach((level) =>
+        tries.push(['[data-region="' + dial + '"][data-level="' + level + '"]', dialCaps(dial, level)])));
+      tries.forEach(([button, caps]) => {
+        press('[data-action="readiness-reset"]');
+        press(button);
+        const now = seen();
+        Object.keys(caps).forEach((key) => {
+          const over = (moves) => moves.filter((m) => load(m, key) > caps[key]).map((m) => m.name);
+          if (!over(before).length) errs.push('no move loads the ' + key + ' over ' + caps[key] + ', so ' + button + ' was not tried');
+          if (over(now).length) errs.push('after a tap on ' + button + ' there is still ' + over(now));
+        });
+      });
+      press('[data-action="readiness-reset"]');
+      if (!same(seen(), before)) errs.push('Reset does not bring the session back');
+      const gymOnly = () => seen().filter((m) => (m.tags || []).includes('gym-only')).length;
+      if (!gymOnly()) errs.push('no move needs the gym, so At home was not tried');
+      this.flipGym();
+      if (gymOnly()) errs.push('At home there is still a move that needs the gym');
+      this.flipGym();
+      const off = seen().find((m) => b.moves.includes(m));
+      tab('moves');
+      document.querySelector('[data-action="mv-toggle"][data-idx="' + renderedMoves.indexOf(off) + '"]').click();
+      if (seen().includes(off)) errs.push('"' + off.name + '" is off and still in the session');
+
+      // The rest clock, on the first card with more than one set.
+      const card = () => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelectorAll('.set-dot').length > 1);
+      const clock = () => (card().querySelector('#rest-timer') || {}).textContent || 'none';
+      const dots = card().querySelectorAll('.set-dot').length;
+      card().querySelector('.set-dot').click();
+      if (!/^Rest 0:0\d \/ [1-9]:\d\d$/.test(clock())) errs.push('after a first set the rest clock says ' + clock());
+      const el = document.querySelector('#rest-timer');
+      if (el) el.dataset.started -= el.dataset.target * 1000;
+      if (!await soon(() => /^Go /.test(clock()))) errs.push('with the rest over, the clock says ' + clock());
+      for (let i = 1; i < dots; i++) card().querySelectorAll('.set-dot')[i].click();
+      if (document.querySelector('#rest-timer') || !card().classList.contains('is-done')) errs.push('after the last set the rest clock runs on, or the card is not done');
+      this.back(was);
+      return errs;
+    },
+    back(was) {
+      Object.assign(state(), JSON.parse(was));
+      this.tapTab();
+    },
+    // Random mixes of all that shapes a session, with nothing done yet.
+    mixes(seed) {
+      const was = JSON.stringify(state());
+      let r = seed + 1;
+      const rnd = (n) => { r = r * 48271 % 2147483647; return r % n; };
+      for (let i = 0; i < 150; i++) {
+        const st = Object.assign(state(), JSON.parse(was));
+        const hearts = [0, 12, 4][rnd(3)];                  // no Always moves, a few, or more than fit
+        const dials = rnd(2) ? ['good'] : ['good', 'good', 'light', 'skip'];
+        st.session = 1 + rnd(8);
+        st.autoSuperset = rnd(4) > 0;
+        Object.assign(st.settings, { moves: 3 + rnd(13), weeklyClasses: rnd(3), atGym: rnd(3) > 0, tagPriority: { smoke: 1 + rnd(5) } });
+        st.routine.tags.push({ id: 'smoke', name: 'smoke' });
+        st.routine.goals.filter((g) => g.kind === 'training').forEach((g) => { if (!rnd(4)) g.weight = rnd(11); });
+        st.routine.blocks.moves.forEach((m) => {
+          if (!rnd(10)) m.disabled = true;
+          if (hearts && !rnd(hearts)) m.enjoyment = 6;
+          if (!rnd(5)) m.fatigue = 4;
+          if (!rnd(8)) m.tags = (m.tags || []).concat('smoke');
+        });
+        Object.keys(REGIONS).forEach((dial) => { st.readiness[dial] = dials[rnd(dials.length)]; });
+        Object.assign(st.readiness, { energy: ['normal', 'low', 'high'][rnd(3)], classSoon: !rnd(4) });
+        st.sessionIntent = ['default', 'default', 'default', 'gym-prep', 'recovery', 'low-impact', 'short', 'upper'][rnd(8)];
+        this.tapTab();
+        const errs = broken(window.TumbleTrainer.buildSession(), true);
+        if (errs.length) return errs.concat('(mix ' + i + ': ' + JSON.stringify([Object.assign({}, st.settings, { coachProfile: undefined }), st.readiness, st.sessionIntent, st.session]) + ')');
+      }
+      this.back(was);
+      return [];
     },
     // One click, chosen by three random numbers. A third of the time a completion tick, mostly of
     // a card not yet ticked, so completed work piles up as it does in use. Otherwise a random control
@@ -317,10 +501,13 @@ function inPage() {
       });
       return { steps: steps, errs: errs };
     },
+    // What a new day must leave alone; the logs up to the lengths given.
+    stays: (log, dailyLog) => sorted({ routine: state().routine, settings: state().settings, 'ladder steps': state().intensity,
+      log: state().log.slice(0, log), 'daily log': (state().dailyLog || []).slice(0, dailyLog) }),
     // Pretend the stored day is long past. What must be logged is kept for dayEnded.
     midnight() {
       this.night = { gym: kept('gym').filter((e) => e.dose), daily: kept('daily').filter((e) => e.block === 'daily'),
-        log: state().log.length, dailyLog: (state().dailyLog || []).length };
+        log: state().log.length, dailyLog: (state().dailyLog || []).length, session: state().session, stays: this.stays() };
       state().dayStamp = '2000-01-01';
     },
     tapTab: () => document.querySelector('[data-action="tab"][data-view="today"]').click(),
@@ -342,12 +529,15 @@ function inPage() {
       if (logged === 1) gym.forEach((e) => look(st.log[st.log.length - 1], e, 'gym'));
       if (daily.length && loggedDaily !== 1) errs.push('daily moves were completed but ' + loggedDaily + ' daily entries were logged');
       if (loggedDaily === 1) daily.forEach((e) => look(st.dailyLog[st.dailyLog.length - 1], e, 'daily'));
+      const now = this.stays(this.night.log, this.night.dailyLog);
+      Object.keys(now).filter((k) => !same(now[k], this.night.stays[k])).forEach((k) => errs.push('the new day changed the ' + k));
+      if (Object.keys(st.readiness).some((k) => !['good', 'normal', false].includes(st.readiness[k])) || st.sessionIntent !== 'default') errs.push('the new day kept a readiness dial');
+      if (st.session !== this.night.session + logged) errs.push(logged + ' sessions were logged and the count went from ' + this.night.session + ' to ' + st.session);
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
     },
     // With a dial set that changes today's session, look ahead one session, then do all of today's.
     lookAhead() {
-      const press = (sel) => { if (!document.querySelector(sel)) document.querySelector('[data-action="toggle-readiness"]').click(); document.querySelector(sel).click(); };
       this.tapTab();
       press('[data-action="readiness-reset"]');
       const was = this.names(window.TumbleTrainer.buildSession());
@@ -545,7 +735,7 @@ function inPage() {
       const tap = (sel) => document.querySelector(sel).click();
       const NEW = 'smoke renamed';
       tap('[data-action="tab"][data-view="today"]');
-      const main = () => kept('gym').find((x) => x.block === 'main');
+      const main = () => kept('gym').find((x) => x.block === 'main' && progressionLadder(x.moves[0]).length > 2);   // it goes up twice
       for (let i = 0; !main(); i++) document.querySelectorAll('[data-action="check"]')[i].click();
       const old = main().key;
       const dose = main().dose;
@@ -574,7 +764,6 @@ function inPage() {
     coachDose() {
       const tap = (sel) => document.querySelector(sel).click();
       const NEW = 'smoke module';
-      const title = (el) => el.firstChild.textContent.trim();
       const cards = (name) => Array.from(document.querySelectorAll('.card')).filter((el) => title(el.querySelector('.card-name')) === name);
       const doneOnce = (name) => cards(name).length === 1 && cards(name)[0].classList.contains('is-done');
       const shown = (name) => {
@@ -587,7 +776,7 @@ function inPage() {
       const module = state().routine.blocks.warmupModules.find((m) => m.name === build[0].exercises[0].group);
       if (!move || !module) return ['no move left to do or no warm-up today, so a dose from the Coach was not tried'];
       const was = module.name;
-      state().intensity[move.name] = { level: 2 };
+      state().intensity[move.name] = { level: 1 };
       tap('[data-action="tab"][data-view="today"]');
       if (!cards(was)[0].classList.contains('is-done')) cards(was)[0].querySelector('[data-action="check"]').click();
       const climbed = shown(move.name);
@@ -752,8 +941,7 @@ function inPage() {
       const f = document.createElement('iframe');
       f.src = 'index.html';
       document.body.appendChild(f);
-      const until = async (ok) => { for (let i = 0; i < 200 && !ok(); i++) await new Promise((go) => setTimeout(go, 50)); return ok(); };
-      await until(() => f.contentWindow.__smoke && f.contentWindow.TumbleTrainer && f.contentWindow.__smoke.ready());
+      await soon(() => f.contentWindow.__smoke && f.contentWindow.TumbleTrainer && f.contentWindow.__smoke.ready());
       const errs = [];
       const goal = () => state().routine.goals.find((g) => g.kind === 'training').weight;
       const slide = (doc) => {
@@ -765,9 +953,9 @@ function inPage() {
       };
       const there = () => f.contentWindow.TumbleTrainer.getState().routine.goals.find((g) => g.kind === 'training').weight;
       const one = slide(document);
-      if (!await until(() => there() === one)) errs.push('a second open copy did not take over a change');
+      if (!await soon(() => there() === one)) errs.push('a second open copy did not take over a change');
       const two = slide(f.contentDocument);
-      if (!await until(() => goal() === two)) errs.push('a change in a second open copy did not come here');
+      if (!await soon(() => goal() === two)) errs.push('a change in a second open copy did not come here');
       f.remove();
       return errs;
     },
@@ -816,8 +1004,40 @@ function inPage() {
       return gone.length === 1 ? gone[0] : null;
     },
     hasMove: (name) => state().routine.blocks.moves.some((m) => m.name === name),
+    // Export, a damaged file, Clear, and the backup put back. The file is caught on its way to the downloads.
+    async backup() {
+      const errs = [];
+      const KEY = 'tumbleTrainer.openaiKey';
+      const real = [URL.createObjectURL, HTMLAnchorElement.prototype.click, window.alert];
+      let blob, name, said = 0;
+      URL.createObjectURL = (b) => { blob = b; return 'blob:smoke'; };
+      HTMLAnchorElement.prototype.click = function () { name = this.download; };
+      window.alert = () => { said++; };
+      localStorage.setItem(KEY, 'smoke-key');
+      const tap = (sel) => document.querySelector(sel).click();
+      tap('[data-action="tab"][data-view="settings"]');
+      const was = this.state();
+      tap('[data-action="export"]');
+      const text = blob ? await blob.text() : '';
+      if (!/\.json$/.test(name) || !text) errs.push('Export gives no file');
+      if (text.includes('smoke-key')) errs.push('the OpenAI key is in the backup');
+      pick(text.slice(0, text.length / 2));
+      if (!await soon(() => said) || this.state() !== was) errs.push('a backup cut off half way is not refused, or changed something');
+      tap('[data-action="clear"]');
+      if (!await soon(() => !state().log.length && state().session === 1)) errs.push('Clear left the log');
+      tap('[data-action="tab"][data-view="settings"]');
+      pick(text);
+      if (!await soon(() => this.state() === was)) {
+        const old = JSON.parse(was);
+        errs.push('a backup put back is not what was exported: ' + Object.keys(old).filter((k) => !same(old[k], sorted(state()[k]))));
+      }
+      if (localStorage.getItem(KEY) !== 'smoke-key') errs.push('a backup put back took the OpenAI key away');
+      localStorage.removeItem(KEY);
+      [URL.createObjectURL, HTMLAnchorElement.prototype.click, window.alert] = real;
+      return errs;
+    },
     // Import this state as a backup of data version 15 (no warm-up, cool-down or daily modules yet),
-    // with that same old routine in its history. The app reads the file after this returns.
+    // with that same old routine in its history.
     importOld() {
       document.querySelector('[data-action="tab"][data-view="settings"]').click();
       const old = JSON.parse(JSON.stringify(state()));
@@ -828,12 +1048,7 @@ function inPage() {
       old.routine.version = 15;
       old.routineHistory = [{ timestamp: '2026-07-12T12:00:00.000Z', routine: old.routine }];
       old.session = 4242;
-      const files = new DataTransfer();
-      files.items.add(new File([JSON.stringify(old)], 'backup.json', { type: 'application/json' }));
-      const input = document.querySelector('[data-action="import"]');
-      input.files = files.files;
-      input.dispatchEvent(new Event('change', { bubbles: true }));
-      return input.value ? ['the file stays picked: picking it again would do nothing'] : [];
+      return pick(JSON.stringify(old));
     },
     imported: () => state().session === 4242,
     rollBack: () => document.querySelector('[data-action="rollback"]').click(),
@@ -848,9 +1063,16 @@ function inPage() {
   };
 }
 
+// Where two states differ: "path: before -> after".
+function changed(a, b, at) {
+  if (JSON.stringify(a) === JSON.stringify(b)) return [];
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return [at + ': ' + JSON.stringify(a) + ' -> ' + JSON.stringify(b)];
+  return [].concat(...Array.from(new Set(Object.keys(a).concat(Object.keys(b)))).map((k) => changed(a[k], b[k], at + '/' + k)));
+}
+
 // The standing rule: while a card stays completed, nothing about it changes and the plan keeps it.
 function compare(prev, cur) {
-  const errs = cur.misdrawn.slice();
+  const errs = cur.wrong.slice();
   if (cur.failed) errs.push('the app fell back to its error page');
   ['gym', 'daily'].forEach((tab) => (cur.done[tab] || []).forEach((e) => {
     const was = (prev.done[tab] || []).find((p) => p.block === e.block && p.key === e.key);
@@ -911,11 +1133,11 @@ async function main() {
       return r.result.value;
     };
     const ready = async () => {
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 600; i++) {
         if (await ev('!!(window.__smoke && window.TumbleTrainer && __smoke.ready())').catch(() => false)) return;
         await new Promise((ok) => setTimeout(ok, 50));
       }
-      throw new Error('the app did not draw within 10 s');
+      throw new Error('the app did not draw within 30 s');
     };
     const check = (errs) => {
       errs = errs.concat(problems.splice(0));
@@ -933,11 +1155,11 @@ async function main() {
     const other = (await cdp.send('Target.createTarget', { url: 'about:blank' })).targetId;
     const show = async (targetId, hidden) => {
       await cdp.send('Target.activateTarget', { targetId });
-      for (let i = 0; i < 200; i++) {
+      for (let i = 0; i < 600; i++) {
         if (await ev('document.hidden') === hidden) return;
         await new Promise((ok) => setTimeout(ok, 50));
       }
-      throw new Error('the browser did not ' + (hidden ? 'hide' : 'show') + ' the app within 10 s');
+      throw new Error('the browser did not ' + (hidden ? 'hide' : 'show') + ' the app within 30 s');
     };
     await show(app, false);
 
@@ -948,6 +1170,9 @@ async function main() {
       ')).then((c) => c.keys()).then((k) => k.length), new Promise((ok) => setTimeout(() => ok(-1), 15000))])');
     // More is fine: it also keeps what the page asked for since (the browser's favicon.ico).
     check(cached >= assets ? [] : ['the service worker cached ' + cached + ' of the ' + assets + ' files sw.js lists (-1: it never installed)']);
+
+    check(await ev('__smoke.controls()'));
+    check(await ev('__smoke.mixes(' + SEED + ')'));
 
     for (let day = 1; day <= DAYS; day++) {
       await ev('__smoke.startSession()');
@@ -1004,7 +1229,8 @@ async function main() {
       const stored = await ev('__smoke.state()');
       await cdp.send('Page.reload');
       await ready();
-      check((await ev('__smoke.state()')) === stored ? [] : [what + ', the state changed across a reload']);
+      const now = await ev('__smoke.state()');
+      check(now === stored ? [] : [what + ', the state changed across a reload: ' + changed(JSON.parse(stored), JSON.parse(now), '').slice(0, 5).join('; ')]);
     };
     trail.push('(questions to the Coach that fail)');
     check(await ev('__smoke.coachTyping()'));
@@ -1032,6 +1258,9 @@ async function main() {
     check(await ev('__smoke.settingsBoxes()'));
     trail.push('(a routine edit typed and saved)');
     await whole('after a routine edit was saved');
+    check(await ev('__smoke.backup()'));
+    trail.push('(a backup, Clear, and the backup put back)');
+    await whole('after a backup was put back');
     await ev('__smoke.typeProfile()');
     await show(other, true);
     check(await ev('__smoke.profileStored()'));
