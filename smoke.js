@@ -26,6 +26,8 @@
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
  *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
+ *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
+ *     answer leaves alone what he is typing on another tab (once);
  *   - a move the Coach renames keeps its ladder step and what is done of it today (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
@@ -133,6 +135,10 @@ async function launch(profile) {
 function inPage() {
   const SKIP = /^(export|clear|import|rollback|save-routine|coach-)/;   // downloads, wipes, the network
   const state = () => window.TumbleTrainer.getState();
+  const type = (sel, text) => {
+    document.querySelector(sel).value = text;
+    document.querySelector(sel).dispatchEvent(new Event('input', { bubbles: true }));
+  };
   const kept = (tab) => (state().doneToday || {})[tab] || [];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const sorted = (v) => (!v || typeof v !== 'object' ? v : Array.isArray(v) ? v.map(sorted)
@@ -321,6 +327,51 @@ function inPage() {
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
     },
+    // A question that gets no answer, twice over, and then one that comes while he fills in a form.
+    async coachTyping() {
+      const errs = [];
+      const Q = 'smoke question';
+      const tap = (sel) => document.querySelector(sel).click();
+      const tab = (view) => tap('[data-action="tab"][data-view="' + view + '"]');
+      const box = () => document.querySelector('#coach-input').value;
+      const answered = async () => { for (let i = 0; ui.coach.busy && i < 200; i++) await new Promise((ok) => setTimeout(ok, 20)); };
+      const answers = [null, { status: 'incomplete', output: [] },
+        { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'Fine.' }] }] }];
+      const asked = [];
+      const realFetch = window.fetch;
+      window.fetch = async (url, opts) => {
+        if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
+        asked.push(JSON.parse(opts.body).input.length);
+        const answer = answers.shift();
+        if (!answer) throw new TypeError('Failed to fetch');
+        return new Response(JSON.stringify(answer));
+      };
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      tab('coach');
+      type('#coach-input', Q);
+      tab('today');
+      tab('coach');
+      if (box() !== Q) errs.push('a half-typed question is gone after a look at another tab');
+      for (const what of ['without a connection', 'cut off before its first word']) {
+        type('#coach-input', Q);
+        tap('[data-action="coach-send"]');
+        await answered();
+        if (box() !== Q || !document.querySelector('.errors.show')) errs.push('a question ' + what + ' is gone, or the Coach does not say that it failed');
+      }
+      type('#coach-input', Q);
+      tap('[data-action="coach-send"]');
+      tab('moves');
+      type('#mv-name', 'half a na');
+      await answered();
+      if (document.querySelector('#mv-name').value !== 'half a na') errs.push('the Coach\'s answer emptied the add-a-move form');
+      if (asked.join() !== '1,1,1') errs.push('a question asked again went along more than once: ' + asked);
+      tab('coach');
+      if (document.querySelectorAll('.coach-msg').length !== 2) errs.push('the Coach\'s answer is not in the chat');
+      tap('[data-action="coach-new"]');
+      window.fetch = realFetch;
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      return errs;
+    },
     // Ask the Coach something. Its first answer waits until coachAnswer.
     coachAsk() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -356,7 +407,7 @@ function inPage() {
       const tag = state().routine.tags[state().routine.tags.length - 1].id;
       localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
       tap('[data-action="tab"][data-view="coach"]');
-      document.querySelector('#coach-input').value = 'Change something';
+      type('#coach-input', 'Change something');
       tap('[data-action="coach-send"]');
       // While it thinks: a deleted move, a heart, a new tag and its slider.
       const had = names();
@@ -715,6 +766,8 @@ async function main() {
       await ready();
       check((await ev('__smoke.state()')) === stored ? [] : [what + ', the state changed across a reload']);
     };
+    trail.push('(questions to the Coach that fail)');
+    check(await ev('__smoke.coachTyping()'));
     await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
     trail.push('(the Coach proposed changes, applied)');
     for (let i = 0; i < 200 && !(await ev('__smoke.coachReady()')); i++) await new Promise((ok) => setTimeout(ok, 50));

@@ -105,6 +105,8 @@ prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move
   validated after it: `validateRoutine` knows only the current data version.
 - The app may be open twice on one store. Any code that puts another object in `state` goes through `saveState`,
   which tells the other copy; `adoptStored` replaces `state` whole, so hold no reference into it across a wait.
+- `render()` makes every box anew and empties it. Code that runs without a tap of his (an answer, an event) redraws only
+  the tab it concerns, or goes through `renderAroundForm`.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
 - Tag `gym-only` + `settings.tagPriority` (1 = hard-exclude … 5 = ×2.5) is how at-home
@@ -162,3 +164,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   the history never holds the same version twice in a row (`pushHistory`).
 - v4.13.4: two open copies no longer undo each other (`adoptStored`); an unreadable store is left alone (`showUnreadable`);
   a failed save is said in the header; a move the Coach renames keeps its step and today's ticks (`renameMove`).
+- v4.13.5: a question to the Coach that fails goes back into its box (`ui.coach.draft`) with the reason; its answer
+  redraws the Coach's tab only.

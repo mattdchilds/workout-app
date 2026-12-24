@@ -19,10 +19,27 @@ Candidate free-time work, one line each.
 - A move with `|` in its name splits its superset when ticked: the names in a superset's key are joined by `|`
   (`supersetKey` / `supersetNames`). Seen with "Plank | side"; the ticks themselves stay. Rare.
 - A move the Coach renamed counts as never done in the next pick, as the log has its old name: it comes a session too early once.
+- On the Moves tab a heart, Off or Add tag empties a half-filled add-a-move form (`render` where `renderAroundForm` would
+  do; for Add tag a comment calls it accepted).
+- The add-a-move form takes the name of a warm-up, cool-down or Daily move: a tick on one is then a tick on both. The
+  Coach is refused such a name (`nameTakenInRoutine`).
+- To try: an app the phone keeps in memory for days may never ask for a new version (`registerSW` runs at the start only).
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-23, Check, bugs: the Coach's talk with OpenAI (v4.13.5).** Twelve suspects from reading, each made to happen
+  in headless Edge with a local server in OpenAI's place (drops the line, stops half way, never answers, answers empty);
+  all real, all mended (SPEC v4.13.5). The ones he could meet: an answer emptied the add-a-move form he was filling in, a
+  half-typed or failed question was gone, "(no reply)" gave no reason, a dead connection left "Sending…" for good.
+  Proof: the same twelve after the change; screenshots at phone size; a new check in `smoke.js`, which passes
+  (3 days, seed 1) and fails v4.13.4 on every point of it.
+  Decided here: a failed question goes back into the box and out of the chat, so Send is the "try again"; 5 minutes is a
+  guess at what no real answer takes. Not covered: the real OpenAI, so whether the model heeds the new line in its
+  prompt ("yes, do it" = stage it again) is not known.
+  Trap: Edge itself sends a POST again when a kept connection drops, so a stand-in server gets it twice.
+  Parts not looked at yet: the generator, the service worker's update.
 
 - **2026-12-23, Check, bugs: how the app keeps his data (saving, loading, two copies open, backup files, names) (v4.13.4).**
   Seven suspects from reading, each made to happen in headless Edge; all real, five mended (SPEC v4.13.4): with the
@@ -33,7 +50,6 @@ Newest first: date, item, what came of it.
   Proof: the same taps after the change, and new checks in `smoke.js`; it passes, and v4.13.3 fails it.
   Decided here: an unreadable store stops the app with two buttons instead of starting empty, so that a mended version
   can still read it. Not covered: two copies on a real phone; a tap within milliseconds of one in the other copy.
-  Parts not looked at yet: the generator, the Coach's talk with OpenAI, the service worker's update.
 - **2026-12-23, free time: a roll back undid only part of the Coach's changes (v4.13.3).** Two Menu items, both real:
   in headless Edge with canned answers, "Undo via Settings" left the tag priority the Coach had set, and a move it
   had deleted came back at step 1 of its ladder; the unchanged routine went into the history again each time. Now a

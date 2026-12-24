@@ -2232,3 +2232,26 @@ data-schema change.
 - **Import backup** did nothing when the same file was picked again after a "Cancel" or a refusal, and said
   nothing when the file could not be read. The name of an export carries the local date: in the evening it
   was tomorrow's.
+
+## v4.13.5 — The Coach keeps what is typed, and says what went wrong
+
+Faults in the talk with OpenAI, each made to happen with a local server in OpenAI's place. The cache is
+`tumble-trainer-v4.13.5`; no data-schema change.
+
+- **An answer emptied what he was typing elsewhere.** The end of an answer redrew whatever tab was open: a
+  half-filled add-a-move form or a line in the routine editor was gone. Now it redraws the Coach's tab only.
+- **A question got lost.** Half typed, by a look at another tab; sent, when it failed. The box now has a draft
+  (`ui.coach.draft`, in memory like the chat). A question that got no answer goes back into it, so Send asks it again,
+  and leaves the chat: before, asked again, it went to OpenAI twice. **New chat** empties the box.
+- **"(no reply)" said nothing.** An answer without text is now a failure with its reason (too long, or
+  OpenAI's own words), a refusal shows its text, and half an answer ends in "(cut off)". An answer cut off on its
+  way is a network error. A key with a character no key has ("sk-…") was called a network error, and is a bad key now.
+- **"Sending…" for ever**, with New chat off, when the connection died without a word. It ends after 5 minutes
+  (`COACH_TIMEOUT_MS`).
+- **Explain and Coach review did nothing** while the Coach was busy. They now open its tab, where that shows.
+- After a good round of edits and a bad one, it said "Nothing was changed" over a card with changes to apply.
+- The Coach could add a move under the name of a warm-up, cool-down or Daily one: a tick on one was a tick on both.
+  It is refused, as a rename to such a name is.
+- The prompt says that a proposal is gone once another message is sent, so that "yes, do it" is staged again and not
+  answered with "tap Apply"; and no longer that a renamed Daily move loses its step. Not tried on the real model.
+- `smoke.js` loses a connection, gets an empty answer, and fills in the add-a-move form while an answer comes.

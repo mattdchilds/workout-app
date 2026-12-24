@@ -32,6 +32,7 @@ const V2_KEY = 'tumbleTrainer.v2';
 const OPENAI_KEY = 'tumbleTrainer.openaiKey';
 const OPENAI_MODEL = 'gpt-5.6-sol';             // gpt-5.x: no `temperature`; tools+reasoning need /v1/responses
 const OPENAI_REASONING_EFFORT = 'medium';
+const COACH_TIMEOUT_MS = 300000;                // no answer by then: the connection is dead
 const COACH_MAX_ITERS = 6;                      // agentic loop cap (tool round-trips per send)
 
 // Seeded athlete profile — editable in Settings (state.settings.coachProfile).
@@ -94,7 +95,7 @@ const ui = {
   // v3.9 Coach: ALL transient / in-memory. messages = [{ role:'user'|'assistant', text }]
   // (ephemeral chat — never persisted, resets on reload). pending = a staged changeset
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
-  coach: { messages: [], busy: false, pending: null, error: null }
+  coach: { messages: [], busy: false, pending: null, error: null, draft: '' }   // draft: what is typed in its box
 };
 
 // v3.7: default tag-priority map for a routine — every non-auto tag starts at 3
@@ -5234,7 +5235,7 @@ function applyCoachTool(name, args, trial) {
       if (!m.name) return err('add_move: move.name is required');
       trial.routine.blocks = trial.routine.blocks || {};
       trial.routine.blocks.moves = trial.routine.blocks.moves || [];
-      if (findMove(m.name)) return err('add_move: a move named "' + m.name + '" already exists');
+      if (nameTakenInRoutine(m.name)) return err('add_move: a move named "' + m.name + '" already exists in the routine');
       trial.routine.blocks.moves.push(deepClone(m));
       return ok('Add move: ' + m.name);
     }
@@ -5698,6 +5699,9 @@ function coachSystemPrompt() {
     '  athlete, who must tap "Apply" before anything changes. Nothing you do is applied until they approve.',
     '- If a batch of tool calls fails validation you will get the errors back — fix them and resend the',
     '  whole batch. After staging, briefly explain in chat what you proposed and why.',
+    '- Another message from the athlete takes a proposal off the screen, and so does "Discard". Without an',
+    '  "Applied" line after it in the chat, it was not applied. If the athlete still wants it ("yes, do',
+    '  it"), stage all of it again.',
     '- When the athlete is only asking a question, just answer. Do not force an edit.',
     '',
     'SCOPE OF TOOLS:',
@@ -5733,7 +5737,7 @@ function coachSystemPrompt() {
     '  daily tab these gate on the readiness check-in only), progression, dose.weight. A daily move whose only',
     '  training goals are all at weight 0 and which has no care goal is HIDDEN from the tab.',
     '- add_daily_move takes { moduleId, move }; update_daily_move / delete_daily_move match by EXACT name',
-    '  across the daily modules. Renaming a daily move RESETS its check/progression state (name-keyed).',
+    '  across the daily modules. A renamed move keeps its ticks and its ladder step.',
     '',
     'TODAY-ONLY SESSION TWEAKS:',
     '- tweak_today_remove { name }, tweak_today_add { name }, tweak_today_dose { name, dose } and',
@@ -5803,11 +5807,14 @@ function coachSystemPrompt() {
 // Responses API, not chat completions: gpt-5.6-sol rejects function tools +
 // reasoning_effort on /v1/chat/completions ("use /v1/responses").
 async function coachFetch(key, instructions, input, tools) {
-  let res;
+  let res, headers;
+  try { headers = new Headers({ 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' }); }
+  catch (e) { throw { coachKind: 'auth' }; }     // a character no key has, as the "…" of a shortened one
   try {
     res = await fetch('https://api.openai.com/v1/responses', {
       method: 'POST',
-      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      headers: headers,
+      signal: AbortSignal.timeout(COACH_TIMEOUT_MS),
       body: JSON.stringify({
         model: OPENAI_MODEL,
         instructions: instructions,
@@ -5825,13 +5832,14 @@ async function coachFetch(key, instructions, input, tools) {
     try { const j = await res.json(); detail = (j && j.error && j.error.message) || ''; } catch (e2) { /* non-JSON */ }
     throw { coachKind: 'http', status: res.status, detail: detail };
   }
-  return res.json();
+  try { return await res.json(); } catch (e) { throw { coachKind: 'network' }; }   // cut off on its way
 }
 
 function coachErrorText(e) {
-  if (e && e.coachKind === 'auth') return 'OpenAI rejected the API key (401). Check or replace it in Settings.';
+  if (e && e.coachKind === 'auth') return 'The OpenAI API key does not work. Check or replace it in Settings.';
   if (e && e.coachKind === 'network') return 'Network error — the Coach needs a connection. Check you are online and try again.';
   if (e && e.coachKind === 'http') return 'OpenAI error ' + e.status + (e.detail ? ': ' + e.detail : '') + '.';
+  if (e && e.coachKind === 'empty') return 'The Coach sent no answer' + (e.detail ? ' (' + e.detail + ')' : '') + '. Try again.';
   return 'Something went wrong: ' + (e && e.message ? e.message : String(e));
 }
 
@@ -5857,10 +5865,14 @@ async function coachRun() {
       const calls = output.filter((it) => it && it.type === 'function_call');
       if (!calls.length) {
         const text = output.filter((it) => it && it.type === 'message')
-          .map((m) => ((m.content || []).filter((c) => c && c.type === 'output_text')
-            .map((c) => c.text).join('')))
+          .map((m) => (m.content || []).map((c) => (c && (c.text || c.refusal)) || '').join(''))
           .join('\n\n').trim();
-        ui.coach.messages.push({ role: 'assistant', text: text || '(no reply)' });
+        if (!text && ui.coach.pending) break;                 // the closing line below says what is staged
+        const cut = data && data.status === 'incomplete';
+        if (!text) {
+          throw { coachKind: 'empty', detail: (data && data.error && data.error.message) || (cut ? 'it got too long' : '') };
+        }
+        ui.coach.messages.push({ role: 'assistant', text: text + (cut ? '\n\n(cut off)' : '') });
         closed = true;
         break;
       }
@@ -5889,7 +5901,8 @@ async function coachRun() {
         invalidRetries++;
         if (invalidRetries > 1) {
           ui.coach.messages.push({ role: 'assistant',
-            text: 'I could not build a valid change:\n' + errLines.join('\n') + '\n\nNothing was changed.' });
+            text: 'I could not build a valid change:\n' + errLines.join('\n') +
+              (ui.coach.pending ? '' : '\n\nNothing was changed.') });
           closed = true;
           break;
         }
@@ -5907,23 +5920,24 @@ async function coachRun() {
     }
   } catch (e) {
     ui.coach.error = coachErrorText(e);
+    // The question got no answer: back into the box, so that Send asks it again, and out of the chat, which
+    // would send it along twice. With edits staged it did get one.
+    if (!ui.coach.pending) {
+      const asked = ui.coach.messages.pop();
+      ui.coach.draft = ui.coach.draft || asked.text;
+    }
   }
   if (!closed && !ui.coach.error) {
     ui.coach.messages.push({ role: 'assistant',
-      text: ui.coach.pending ? 'I\'ve staged the changes above — review and tap Apply when ready.'
+      text: ui.coach.pending ? 'I\'ve staged the changes below — review and tap Apply when ready.'
         : 'I ran out of steps before finishing. Try rephrasing.' });
   }
   ui.coach.busy = false;
-  render();
+  if (state.view === 'coach') render();    // no other tab shows any of this, and he may be typing there
 }
 
-function coachSend() {
-  if (typeof document === 'undefined') return;
-  if (ui.coach.busy) return;
-  const ta = document.getElementById('coach-input');
-  const text = ((ta && ta.value) || '').trim();
-  if (!text) return;
-  if (!getOpenAIKey()) { ui.coach.error = 'Add an OpenAI API key in Settings first.'; render(); return; }
+// Put a question to the Coach, typed or from one of the buttons below.
+function coachAsk(text) {
   ui.coach.pending = null;                 // a new message discards any stale staged edit
   ui.coach.error = null;
   ui.coach.messages.push({ role: 'user', text: text });
@@ -5932,36 +5946,29 @@ function coachSend() {
   coachRun();
 }
 
-// v4.8.6: the "Explain" button on move cards — switch to the Coach tab and ask it to
-// explain the move. Mirrors coachSend's semantics (discard stale pending, clear error,
-// push a user turn, run). No key → just switch (renderCoach shows the setup panel).
-function coachExplainMove(name) {
+function coachSend() {
   if (ui.coach.busy) return;
-  setView('coach');                        // saves + renders; renderCoach shows setup when keyless
-  if (!getOpenAIKey()) return;
-  ui.coach.pending = null;                 // a new message discards any stale staged edit
-  ui.coach.error = null;
-  ui.coach.messages.push({ role: 'user',
-    text: 'Explain "' + name + '": what it is and how to perform it with good form (key cues). Keep it brief.' });
-  ui.coach.busy = true;
-  render();
-  coachRun();
+  const text = ui.coach.draft.trim();
+  if (!text) return;
+  if (!getOpenAIKey()) { ui.coach.error = 'Add an OpenAI API key in Settings first.'; render(); return; }
+  ui.coach.draft = '';
+  coachAsk(text);
+}
+
+// v4.8.6: the "Explain" button on move cards — switch to the Coach tab and ask it to
+// explain the move. No key, or still busy with another question → just switch: the tab shows which.
+function coachExplainMove(name) {
+  setView('coach');
+  if (ui.coach.busy || !getOpenAIKey()) return;
+  coachAsk('Explain "' + name + '": what it is and how to perform it with good form (key cues). Keep it brief.');
 }
 
 // v4.8.8: the "Coach review" button on the Gym tab — jump to the Coach and ask it to critique
 // today's generated session and, if warranted, stage today-only tweaks (or permanent edits).
-// Mirrors coachExplainMove exactly (busy guard, setView, keyless bail-out, fresh user turn, run).
 function coachReviewSession() {
-  if (ui.coach.busy) return;
-  setView('coach');                        // saves + renders; renderCoach shows setup when keyless
-  if (!getOpenAIKey()) return;
-  ui.coach.pending = null;                 // a new message discards any stale staged edit
-  ui.coach.error = null;
-  ui.coach.messages.push({ role: 'user',
-    text: 'Review today\'s generated session (TODAY\'S GENERATED SESSION in your context). Critique it against my goals and their weights, today\'s readiness dials and intent, my recent log, and your guardrails: what is well placed, what is questionable? If changes would help, stage them: use the tweak_today_* tools for one-off adjustments to just today\'s session, and the permanent tools (update_move, set_goal_weight, ...) only for recurring issues. Small, targeted changes; brief reasoning. If the session already looks right, say so and change nothing.' });
-  ui.coach.busy = true;
-  render();
-  coachRun();
+  setView('coach');
+  if (ui.coach.busy || !getOpenAIKey()) return;
+  coachAsk('Review today\'s generated session (TODAY\'S GENERATED SESSION in your context). Critique it against my goals and their weights, today\'s readiness dials and intent, my recent log, and your guardrails: what is well placed, what is questionable? If changes would help, stage them: use the tweak_today_* tools for one-off adjustments to just today\'s session, and the permanent tools (update_move, set_goal_weight, ...) only for recurring issues. Small, targeted changes; brief reasoning. If the session already looks right, say so and change nothing.');
 }
 
 function coachApplyPending() {
@@ -6006,6 +6013,7 @@ function coachNewChat() {
   ui.coach.pending = null;
   ui.coach.error = null;
   ui.coach.busy = false;
+  ui.coach.draft = '';
   render();
 }
 
@@ -6070,7 +6078,7 @@ function renderCoach() {
     '</div>' +
     pending + err +
     '<div class="coach-compose">' +
-      '<textarea id="coach-input" placeholder="Ask the coach…"' + (busy ? ' disabled' : '') + '></textarea>' +
+      '<textarea id="coach-input" placeholder="Ask the coach…"' + (busy ? ' disabled' : '') + '>' + escapeHtml(c.draft) + '</textarea>' +
       '<button class="btn primary" data-action="coach-send"' + (busy ? ' disabled' : '') + '>' +
         (busy ? 'Sending…' : 'Send') + '</button>' +
     '</div></div>';
@@ -6587,9 +6595,9 @@ function onStorage(e) {
   if ((e.key === V2_KEY || e.key === null) && adoptStored()) renderAroundForm();
 }
 
-// Redraw, but keep the add-a-move form and the Coach's box as they are, with what is typed in them.
+// Redraw, but keep the add-a-move form as it is, with what is typed in it (the Coach's box has its draft).
 function renderAroundForm() {
-  const find = () => document.querySelector('#view .add-move, #view .coach-compose');
+  const find = () => document.querySelector('#view .add-move');
   const form = find();
   render();
   if (form && find()) find().replaceWith(form);
@@ -6995,6 +7003,7 @@ async function init() {
   const app = document.getElementById('app');
   app.addEventListener('click', onClick);
   app.addEventListener('change', onChange);
+  app.addEventListener('input', (e) => { if (e.target.id === 'coach-input') ui.coach.draft = e.target.value; });
   document.addEventListener('visibilitychange', onResume);
   window.addEventListener('storage', onStorage);
   render();
