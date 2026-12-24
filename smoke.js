@@ -61,7 +61,9 @@
  *   - a new release reaches an app that is left open, on the next new day, and leaves the caches of other apps
  *     alone; with this app's cache deleted by another, it still opens without a network (once);
  *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
- *     the history does not hold the same version twice in a row (once).
+ *     the history does not hold the same version twice in a row (once);
+ *   - on a small phone (360 px) with a bar of its own at the bottom, no tab, card or row is wider than its place, also
+ *     with a long word in a move's name, and the tabs keep their height (once).
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
@@ -430,6 +432,24 @@ function inPage() {
       told(') [done]', 'what is done today');
       told(') [1 of ', 'of a move under way');
       told('(2 days)', 'that today is no rest day');
+      this.back(was);
+      return errs;
+    },
+    // On the screen as it is set now, with a long word in a move's name: is anything wider than what it stands in?
+    fits() {
+      const errs = [];
+      const was = JSON.stringify(state());
+      state().routine.blocks.moves[0].name = 'Hyperextensions (back bench)';
+      ui.readinessOpen = ui.adjustOpen = true;
+      ['today', 'daily', 'moves', 'coach', 'settings'].forEach((tab) => {
+        document.querySelector('[data-action="tab"][data-view="' + tab + '"]').click();
+        const out = [document.scrollingElement].concat(...document.querySelectorAll('.card, .panel, .adjust-panel, .mv-row'))
+          .filter((el) => el.scrollWidth > el.clientWidth + 1).pop();
+        if (out) errs.push('the ' + tab + ' tab is too wide for a small phone: ' + out.innerText.slice(0, 40).replace(/\s+/g, ' ') + ' (' + out.scrollWidth + ' in ' + out.clientWidth + ')');
+      });
+      const high = document.querySelector('.tab').clientHeight;
+      if (high < 44) errs.push('a phone with a bar of its own at the bottom leaves the tabs ' + high + ' px');
+      ui.readinessOpen = ui.adjustOpen = false;
       this.back(was);
       return errs;
     },
@@ -1284,6 +1304,11 @@ async function main() {
     check(await ev('__smoke.controls()'));
     check(await ev('__smoke.mixes(' + SEED + ')'));
     check(await ev('__smoke.coachTold()'));
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
+    check(await ev('__smoke.fits()'));
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
 
     for (let day = 1; day <= DAYS; day++) {
       await ev('__smoke.startSession()');

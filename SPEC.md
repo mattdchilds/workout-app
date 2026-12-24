@@ -2424,3 +2424,16 @@ Each field of the routine was given each of 13 odd values, and whatever the app 
 - **Stored data the app can read but not draw** gets the screen of v4.13.4 (save it to a file, or start empty), not "Try reloading".
 - Three styles nothing used are out.
 - `smoke.js` has the Coach switch off a warm-up move, types those faults in the editor, and stores data that cannot be drawn.
+
+## v4.13.17 — Nothing runs off the phone
+
+Every tab, with its panels and cards open, was measured in a hidden browser at 412 and 360 px, with the seed's names and with
+long ones. Only `styles.css` changes. The cache is `tumble-trainer-v4.13.17`; no data-schema change.
+
+- **On the Moves tab a long word in a name pushed Delete out of its row** ("Hyperextensions", by 27 px at 412), and on a
+  360 px phone most rows ran off the screen. Now the controls drop below a name whose longest word does not fit beside them,
+  as they did already for ♥ Always. Rows that fitted look as before.
+- **A phone that draws its own bar over the page squeezed the tab bar:** 59 px high became 35 with the bar for gestures and 11 with
+  the one with three buttons. The room for it now comes on top (`--tabbar-h`), also under the last card. The same at the top,
+  where an iPhone's clock stood over the title.
+- `smoke.js` measures all tabs once at 360 px, with a long name and such a bar.

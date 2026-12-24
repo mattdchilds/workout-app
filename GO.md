@@ -31,10 +31,25 @@ Candidate free-time work, one line each.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
+- What he taps most is small: set dots 24 px, ticks 26 px, where `I:/go/DESIGN.md` wants 44. A larger area to hit around the same dot
+  would not change the look (measured 2026-12-24; mind that two areas do not overlap).
+- Four boxes stand before the first move on the Gym tab, which `I:/go/DESIGN.md` names as the fault, and nine lines of help before
+  the first one on the Moves tab. A proposal with two or three pictures for him to pick from.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: nothing runs off the phone (v4.13.17).** No go had measured the layout. Every tab, panels and cards open, in
+  a hidden browser at 412 and 360 px, with the seed's names and with long ones. Two faults, both mended in `styles.css` alone (SPEC v4.13.17):
+  on the Moves tab a long word in a name ("Hyperextensions") pushed Delete out of its row at his 412 px, and at 360 px most
+  rows ran off the screen; and with a phone's own bar over the page the tabs were 35 px high (gestures) or 11 (three buttons), not 59.
+  Proof: the same measuring after gives none, and the tabs keep 59 px. Old stylesheet against new at 412 px with the seed's
+  moves: every box where it was, but for one row that stuck out by a hair (Copenhagen plank, when off). `smoke.js` has the
+  check (`fits`): it passes (2 days, seed 1; 1 day, seed 2) and fails on the old stylesheet.
+  Not covered: a real phone. Chrome's guide says Android puts such a page under its gesture bar, not in so many words for an installed app.
+  Looked at and fine at both sizes: Gym, Daily, Coach, Settings, supersets and "next time" lines with long names.
+  Trap: a call with several `python` starts in a row hung for 2 minutes at 100 % CPU, and its edit was made all the same: look before you do it again.
 
 - **2026-12-24, free time: edits that did nothing, or stopped the app (v4.13.16).** Nobody had asked what the app takes that
   it cannot use. On the real functions in Node, 13 likely slips of the Coach: 13 of 13 accepted. "Switch off" a warm-up or

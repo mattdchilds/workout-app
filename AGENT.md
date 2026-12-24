@@ -193,3 +193,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   other than by ▲ / ▼).
 - v4.13.16: the Coach is refused a field the app does not read, and part of a dose (`COACH_FIELDS`: add a new field of a move or
   module there too); `validateRoutine` refuses what no tab can be drawn with; stored data that cannot be drawn gets `showUnreadable`.
+- v4.13.17: no row wider than a 360 px phone (`.mv-row-head`), and room for the phone's own bars comes on top of the tab bar's
+  and the header's height (`env(safe-area-inset-...)`: do the same for anything new that sticks to an edge).
