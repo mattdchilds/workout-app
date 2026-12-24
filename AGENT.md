@@ -2,6 +2,8 @@
 
 Read this first. It replaces most exploratory reading of app.js.
 
+Before you draw or change anything Matthew sees, one line of text too: read `I:/go/DESIGN.md` (on this PC), his guide for all his apps. What this file and SPEC.md settle goes first.
+
 ## What this is
 
 Single-user vanilla-JS PWA workout coach (gymnastics / tumbling / joint care) for Matthew.
