@@ -2314,3 +2314,19 @@ The cache is `tumble-trainer-v4.13.9`; no data-schema change.
   earlier name back takes all that along (`undoRenames`), also when the raw editor gives it back, or the roll back is
   itself rolled back.
 - `smoke.js` rolls a rename back, and leaves the Moves tab with the form half filled in.
+
+## v4.13.10 — Settings keeps what is typed
+
+The cache is `tumble-trainer-v4.13.10`; no data-schema change.
+
+- **Any other tap emptied the key box and the routine editor,** and so did a look at another tab. An edit that was
+  refused went the same way, with the reason. Both are now kept in memory (`ui.keyDraft`, `ui.routineDraft`) and drawn
+  again, the editor at the place he was typing at.
+- **What is changed elsewhere while an edit is under way stays.** A goal's slider, a heart, a delete or the Coach's Apply
+  changes the same routine the edit was begun on. Save makes the edit on the routine as it is by then (`mergeEdits`),
+  instead of writing the older one over it. What both changed is as typed.
+- **Discard,** beside Validate & save, is there only while something is typed. It asks once. An import and Clear all
+  data drop the edit too. An app left open does not start a new release while a key or an edit is half typed.
+- **The athlete profile was saved only once the box was left,** so not when the phone ended the app before that. It is
+  saved when the app goes out of view too.
+- `smoke.js` types a key and an edit, moves a slider, deletes a move and saves; and hides the app on a typed profile.

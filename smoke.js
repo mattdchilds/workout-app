@@ -33,6 +33,9 @@
  *     rolled back, and a superset stays one with a "|" in the new name (once);
  *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab and a look at
  *     another tab, and takes no name another move has (once);
+ *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
+ *     routine saved has that edit and what was changed on the other tabs since; a half-typed athlete profile is
+ *     saved when the app goes out of view (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
  *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
@@ -594,6 +597,65 @@ function inPage() {
       if (!this.hasMove('smoke added') || at('#mv-name').value || ticked().length || at('#mv-errors.show')) errs.push('a move with a name of its own was not added, or its form not emptied');
       return errs;
     },
+    // A key and a routine edit half typed in Settings, while a slider, a heart and a delete change the routine.
+    settingsBoxes() {
+      const errs = [];
+      const at = (sel) => document.querySelector(sel);
+      const tab = (view) => at('[data-action="tab"][data-view="' + view + '"]').click();
+      const text = () => at('#routine-json').value;
+      const moves = () => state().routine.blocks.moves;
+      const goal = () => state().routine.goals.find((g) => g.kind === 'training');
+      const last = moves()[moves().length - 1].name;
+      tab('settings');
+      type('#coach-key', 'half a k');
+      const edited = JSON.parse(text());
+      edited.blocks.moves.find((m) => m.name === last).why = 'smoke typed';
+      const typed = JSON.stringify(edited, null, 2);
+      type('#routine-json', typed.slice(0, -1));           // its last bracket is still to come
+      const stays = (after) => {
+        if (at('#coach-key').value !== 'half a k') errs.push(after + ' emptied the box of the key');
+        if (text() !== typed.slice(0, -1)) errs.push(after + ' undid what was typed in the routine editor');
+      };
+      const slider = at('[data-action="goal-weight"]');
+      slider.value = goal().weight > 3 ? 2 : 4;
+      const weight = +slider.value;
+      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      stays('a slider');
+      tab('moves');
+      const gone = moves().map((m) => m.name);
+      at('[data-action="mv-delete"]').click();
+      gone.splice(0, gone.length, ...gone.filter((n) => !moves().some((m) => m.name === n)));
+      at('[data-action="mv-enjoy"]').click();
+      tab('settings');
+      stays('a look at another tab');
+      at('[data-action="save-routine"]').click();
+      at('[data-action="toggle-at-gym"]').click();
+      stays('a refusal');
+      if (!at('#routine-errors.show')) errs.push('the routine editor does not say why it refused');
+      const want = JSON.parse(JSON.stringify(state().routine));
+      want.blocks.moves.find((m) => m.name === last).why = 'smoke typed';
+      type('#routine-json', typed);
+      at('[data-action="save-routine"]').click();
+      if (!same(sorted(state().routine), sorted(want)) || goal().weight !== weight || gone.length !== 1 || this.hasMove(gone[0])) {
+        errs.push('the routine saved from the editor is not the edit on top of what was changed since');
+      }
+      const now = JSON.stringify(state().routine, null, 2);
+      if (text() !== now || at('#routine-errors.show')) errs.push('after a save the routine editor does not show the routine');
+      type('#routine-json', 'x');
+      at('[data-action="routine-discard"]').click();
+      if (text() !== now || !at('#routine-discard').hidden) errs.push('Discard does not bring the routine back');
+      at('[data-action="coach-save-key"]').click();
+      if (localStorage.getItem('tumbleTrainer.openaiKey') !== 'half a k' || at('#coach-key').value) errs.push('the key was not saved, or is still in its box');
+      at('[data-action="coach-clear-key"]').click();
+      return errs;
+    },
+    // Typed in the athlete profile, and the box not left yet.
+    typeProfile() {
+      document.querySelector('[data-action="tab"][data-view="settings"]').click();
+      type('#coach-profile', 'smoke profile');
+    },
+    profileStored: () => (JSON.parse(localStorage.getItem('tumbleTrainer.v2')).settings.coachProfile === 'smoke profile' ? []
+      : ['the athlete profile is not saved when the app goes out of view']),
     // What another open copy of the app would store: one more tick. This page gets no event of its own
     // write, as an app the phone had frozen gets none.
     otherCopyTicks(name) {
@@ -890,6 +952,13 @@ async function main() {
     check((await ev('__smoke.renameInSuperset()')).concat(await ev('__smoke.addForm()')));
     trail.push('(a move of a superset renamed, a move added)');
     await whole('after a move was added');
+    check(await ev('__smoke.settingsBoxes()'));
+    trail.push('(a routine edit typed and saved)');
+    await whole('after a routine edit was saved');
+    await ev('__smoke.typeProfile()');
+    await show(other, true);
+    check(await ev('__smoke.profileStored()'));
+    await show(app, false);
     trail.push('(another open copy of the app)');
     const theirs = JSON.stringify('smoke tick');
     await ev('__smoke.typeName()');

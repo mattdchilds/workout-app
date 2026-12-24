@@ -97,7 +97,10 @@ const ui = {
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
   coach: { messages: [], busy: false, pending: null, error: null, draft: '' },   // draft: what is typed in its box
   // The add-a-move form: what is typed and ticked in it, by box (boxKey), and why it was refused.
-  newMove: { boxes: {}, errors: [] }
+  newMove: { boxes: {}, errors: [] },
+  // Typed in Settings and not saved yet: the key, and the routine as { base: the one it was typed on, text, scroll, errors }.
+  keyDraft: '',
+  routineDraft: null
 };
 
 // v3.7: default tag-priority map for a routine — every non-auto tag starts at 3
@@ -3410,6 +3413,7 @@ function render() {
   if (state.view === 'settings') {
     renderedExercises = [];
     view.innerHTML = renderSettings();
+    if (ui.routineDraft) document.getElementById('routine-json').scrollTop = ui.routineDraft.scroll;
     renderHeader(null, 'Settings');
   } else if (state.view === 'daily') {
     view.innerHTML = renderDaily();   // populates renderedExercises
@@ -4754,7 +4758,7 @@ function renderSettings() {
         (hasKey ? '<span class="val" style="color:var(--green)">set</span>' : '<span class="val" style="color:var(--muted)">not set</span>') +
       '</label>' +
       '<input type="password" id="coach-key" class="coach-key-input" autocomplete="off" spellcheck="false" placeholder="' +
-        (hasKey ? '•••••••• (stored on this device)' : 'sk-...') + '">' +
+        (hasKey ? '•••••••• (stored on this device)' : 'sk-...') + '" value="' + escapeHtml(ui.keyDraft) + '">' +
       '<div class="row wrap">' +
         '<button class="btn small primary" data-action="coach-save-key">Save key</button>' +
         (hasKey ? '<button class="btn small danger" data-action="coach-clear-key">Remove key</button>' : '') +
@@ -4800,11 +4804,14 @@ function renderSettings() {
   html += '</section>';
 
   // Raw JSON editor (Phase 3)
+  const draft = ui.routineDraft;
+  const errors = draft ? draft.errors : [];
   html += '<section class="panel"><h3>Routine editor (raw JSON)</h3>' +
     '<textarea id="routine-json" spellcheck="false">' +
-      escapeHtml(JSON.stringify(state.routine, null, 2)) + '</textarea>' +
-    '<div id="routine-errors" class="errors"></div>' +
-    '<div class="row"><button class="btn primary" data-action="save-routine">Validate &amp; save</button></div>' +
+      escapeHtml(draft ? draft.text : JSON.stringify(state.routine, null, 2)) + '</textarea>' +
+    '<div id="routine-errors" class="errors' + (errors.length ? ' show' : '') + '">' + errors.map(escapeHtml).join('<br>') + '</div>' +
+    '<div class="row"><button class="btn primary" data-action="save-routine">Validate &amp; save</button>' +
+      '<button class="btn ghost" id="routine-discard" data-action="routine-discard"' + (draft ? '' : ' hidden') + '>Discard</button></div>' +
     '</section>';
 
   html += '</div>';
@@ -6046,6 +6053,7 @@ function coachSaveKey() {
   const v = ((el && el.value) || '').trim();
   if (!v) return;
   setOpenAIKey(v);
+  ui.keyDraft = '';
   ui.coach.error = null;
   render();
 }
@@ -6151,6 +6159,7 @@ function onClick(e) {
     case 'clear': clearData(); break;
     case 'rollback': rollback(+el.dataset.hidx); break;
     case 'save-routine': saveRoutineFromEditor(); break;
+    case 'routine-discard': discardRoutineDraft(); break;
     case 'suggest-apply': applySuggestion(+el.dataset.sidx); break;
     case 'suggest-dismiss': dismissSuggestion(+el.dataset.sidx); break;
     case 'mv-delete': deleteMove(+el.dataset.idx); break;   // idx into renderedMoves
@@ -6606,7 +6615,12 @@ function rolloverNewDay() {
 // view. Left to the first tap, that tap was made on yesterday's screen and counted for yesterday. Only
 // the two tabs that draw the day are redrawn: the others may hold half-typed text.
 function onResume() {
-  if (document.hidden) return;
+  if (document.hidden) {
+    // Out of view the phone may end the app, and a box tells of a change only once he leaves it.
+    const profile = document.getElementById('coach-profile');
+    if (profile && profile.value !== (state.settings.coachProfile || '')) coachSaveProfile(profile);
+    return;
+  }
   const other = adoptStored();             // first: the other copy may have ended the day already
   const newDay = rolloverNewDay();
   if (swReg) swReg.update().catch(() => { /* offline */ });
@@ -6618,7 +6632,8 @@ function onResume() {
 // may not start for days. So onResume asks too, and the app starts anew on the first look of a new day,
 // when there is nothing to lose: no talk with the Coach, no half-filled form, nothing unsaved, and the files are there.
 function startNewRelease() {
-  if (!newRelease || saveError || ui.coach.draft || ui.coach.messages.length || Object.keys(ui.newMove.boxes).length) return;
+  if (!newRelease || saveError || ui.coach.draft || ui.coach.messages.length || Object.keys(ui.newMove.boxes).length ||
+    ui.keyDraft || ui.routineDraft) return;
   caches.match('index.html').then((hit) => { if (hit) location.reload(); });
 }
 
@@ -6729,6 +6744,7 @@ function importFile(file) {
     if (!v.valid) { alert('Backup routine failed validation:\n\n' + v.errors.join('\n')); return; }
     if (!confirm('Importing will overwrite ALL current data. Continue?')) return;
     state = next;
+    ui.routineDraft = null;
     ui.expanded.clear();
     saveState();
     render();
@@ -6743,6 +6759,7 @@ async function clearData() {
   localStorage.removeItem(V1_KEY);
   if (!SEED_ROUTINE) SEED_ROUTINE = await loadSeed();
   state = freshState(deepClone(SEED_ROUTINE));
+  ui.routineDraft = null;
   ui.expanded.clear();
   saveState();
   render();
@@ -6799,21 +6816,54 @@ function rollback(hidx) {
   render();
 }
 
+// v4.13.10: what is typed in the raw editor is kept, and drawn again, until it is saved or discarded.
+function keepRoutineText(box) {
+  // As drawn without a draft, the box holds the routine as it is, so that is what he types on.
+  const draft = ui.routineDraft = ui.routineDraft || { base: JSON.parse(box.defaultValue), errors: [] };
+  draft.text = box.value;
+  draft.scroll = box.scrollTop;
+  document.getElementById('routine-discard').hidden = false;
+}
+
+function discardRoutineDraft() {
+  if (!ui.routineDraft || !confirm('Discard what you typed in the routine editor?')) return;
+  ui.routineDraft = null;
+  render();
+}
+
+// `mine` is `base` with edits made on it, `now` is what `base` has become meanwhile. Returns `now` with those edits
+// made on it. Entries of a list are told apart by id or name. What both changed is as in `mine`.
+function mergeEdits(base, mine, now) {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  if (same(mine, base)) return now;
+  if (same(now, base)) return mine;
+  const all = [base, mine, now];
+  const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const keyOf = (v) => isMap(v) && (v.id || v.name);
+  const isList = (v) => Array.isArray(v) && v.every(keyOf) && new Set(v.map(keyOf)).size === v.length;
+  const lists = all.every(isList);
+  if (!lists && !all.every(isMap)) return mine;
+  const maps = all.map((v) => new Map(lists ? v.map((x) => [keyOf(x), x]) : Object.entries(v)));
+  const merged = Array.from(new Set([...maps[1].keys(), ...maps[2].keys()]))
+    .map((k) => [k, mergeEdits(maps[0].get(k), maps[1].get(k), maps[2].get(k))])
+    .filter((e) => e[1] !== undefined);            // deleted in the one and left alone in the other
+  return lists ? merged.map((e) => e[1]) : Object.fromEntries(merged);
+}
+
 function saveRoutineFromEditor() {
-  const ta = document.getElementById('routine-json');
-  const errBox = document.getElementById('routine-errors');
-  let parsed;
-  try { parsed = JSON.parse(ta.value); }
-  catch (e) { errBox.textContent = 'JSON parse error: ' + e.message; errBox.classList.add('show'); return; }
-  const v = validateRoutine(parsed);
-  if (!v.valid) {
-    errBox.innerHTML = v.errors.map(escapeHtml).join('<br>');
-    errBox.classList.add('show');
-    return;
+  keepRoutineText(document.getElementById('routine-json'));
+  const draft = ui.routineDraft;
+  let routine;
+  try {
+    routine = mergeEdits(draft.base, JSON.parse(draft.text), state.routine);
+    draft.errors = validateRoutine(routine).errors;
+  } catch (e) { draft.errors = ['JSON parse error: ' + e.message]; }
+  if (!draft.errors.length) {
+    ui.routineDraft = null;
+    adoptRoutine(deepClone(routine));
+    saveState();
   }
-  adoptRoutine(parsed);
-  saveState();
-  render();   // re-renders settings with the new pretty-printed JSON + cleared errors
+  render();   // the routine as saved, or the text as typed with what is wrong with it
 }
 
 /* --- 10. Heuristics (Phase 4 — deterministic, offline, no LLM) ------------ *
@@ -7054,6 +7104,8 @@ async function init() {
   app.addEventListener('change', onChange);
   app.addEventListener('input', (e) => {
     if (e.target.id === 'coach-input') ui.coach.draft = e.target.value;
+    else if (e.target.id === 'coach-key') ui.keyDraft = e.target.value;
+    else if (e.target.id === 'routine-json') keepRoutineText(e.target);
     else if (e.target.closest('.add-move')) keepAddMoveBox(e.target);
   });
   document.addEventListener('visibilitychange', onResume);
@@ -7158,6 +7210,7 @@ if (typeof module !== 'undefined' && module.exports) {
     applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks,
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
+    mergeEdits,
     syncDone, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
     _ui: ui,
     _set: (s) => { state = s; },

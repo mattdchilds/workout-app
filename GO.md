@@ -21,8 +21,6 @@ Candidate free-time work, one line each.
 
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
-- The routine editor in Settings loses what is typed in it at any tap on a slider or button there, or a look at another
-  tab. By reading. Not simply kept: the text would be older than the slider, and saving it would undo the slider.
 - With the seed's own settings, 12 of the 41 pool moves never come in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
@@ -31,6 +29,20 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: Settings keeps what is typed (v4.13.10).** The Menu item was real, and two more like it
+  (SPEC v4.13.10). With real taps in a hidden browser at phone size, a half-typed key and a routine edit were gone after
+  a button or a look at another tab, a refused edit with its reason too, and a typed athlete profile was not stored when
+  the app went out of view. Now all of them stay. An edit is saved on top of what a slider, a heart or a delete
+  changed since it was begun.
+  Proof: the same taps after the change; 400 random pairs of edits on the real merge function, none lost on either side;
+  new checks in `smoke.js`, which passes (3 days, seed 1; 1 day, seed 2).
+  Decided here: a Discard button, there only while something is typed, as nothing else drops the text any more. Where the
+  edit and a slider changed the same thing, the edit wins.
+  Not covered: a key or an edit is kept in memory only, so it is gone when the phone ends the app. A move renamed in the
+  editor while its heart is changed on the Moves tab gets the new name without the new heart.
+  Trap: `smoke.js` failed once with "Failed to load resource: ERR_FAILED manifest.webmanifest" right after a reload, in a
+  run that took 6 minutes at 100 % CPU; the same seed then passed in 54 s. Taken for a load the reload cut off, not proven.
 
 - **2026-12-24, free time: a half-filled form and an undone rename (v4.13.9).** Two Menu items, both real, both mended
   (SPEC v4.13.9). In a hidden browser at phone size the add-a-move form came back empty after a look at another tab; now

@@ -107,8 +107,8 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
 - The app may be open twice on one store. Any code that puts another object in `state` goes through `saveState`,
   which tells the other copy; `adoptStored` replaces `state` whole, so hold no reference into it across a wait.
 - `render()` makes every box anew and empties it. Code that runs without a tap of his (an answer, an event) redraws only
-  the tab it concerns. The Coach's box and the add-a-move form get back what was in them (`ui.coach.draft`, `ui.newMove`);
-  the boxes in Settings do not.
+  the tab it concerns. A box gets back what was in it only if that is kept in `ui` (`coach.draft`, `newMove`, `keyDraft`,
+  `routineDraft`), and `startNewRelease` waits for it: do the same for a new box.
 - All apps on mattdchilds.github.io share one localStorage and one set of caches. Touch only what is named
   `tumbleTrainer.` or `tumble-trainer-`, and expect another app to delete the cache.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
@@ -177,3 +177,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   a move the Coach renames keeps its history (`was`).
 - v4.13.9: the add-a-move form survives a look at another tab (`ui.newMove`); a roll back of a rename keeps the step, the
   ticks and the history of the move (`undoRenames`).
+- v4.13.10: the key box and the raw routine editor keep what is typed; an edit is saved on top of what was changed since it
+  was begun (`mergeEdits`); the athlete profile is saved when the app goes out of view.
