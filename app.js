@@ -95,7 +95,9 @@ const ui = {
   // v3.9 Coach: ALL transient / in-memory. messages = [{ role:'user'|'assistant', text }]
   // (ephemeral chat — never persisted, resets on reload). pending = a staged changeset
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
-  coach: { messages: [], busy: false, pending: null, error: null, draft: '' }   // draft: what is typed in its box
+  coach: { messages: [], busy: false, pending: null, error: null, draft: '' },   // draft: what is typed in its box
+  // The add-a-move form: what is typed and ticked in it, by box (boxKey), and why it was refused.
+  newMove: { boxes: {}, errors: [] }
 };
 
 // v3.7: default tag-priority map for a routine — every non-auto tag starts at 3
@@ -3415,6 +3417,7 @@ function render() {
   } else if (state.view === 'moves') {
     renderedExercises = [];
     view.innerHTML = renderMoves();   // populates renderedMoves
+    fillAddMoveForm();
     renderHeader(null, 'Moves');
   } else if (state.view === 'coach') {
     renderedExercises = [];
@@ -4440,9 +4443,22 @@ function renderAddMoveForm(training) {
         '<input type="number" id="mv-score-' + escapeHtml(g.id) + '" min="0" max="10" step="1" value="0">' +
       '</div>').join('') +
     '</div></div>';
-  h += '<div id="mv-errors" class="errors"></div>';
+  const errors = ui.newMove.errors;
+  h += '<div id="mv-errors" class="errors' + (errors.length ? ' show' : '') + '">' + errors.map(escapeHtml).join('<br>') + '</div>';
   h += '<div class="row"><button class="btn primary" data-action="mv-add">Add move</button></div>';
   return h + '</section>';
+}
+
+// v4.13.9: every render() draws the form empty, so what he puts in is kept (keepAddMoveBox, at each input) and put back.
+function boxKey(box) { return box.id || 'tag:' + box.dataset.mvTag; }
+function keepAddMoveBox(box) {
+  ui.newMove.boxes[boxKey(box)] = box.type === 'checkbox' ? box.checked : box.value;
+}
+function fillAddMoveForm() {
+  document.querySelectorAll('.add-move input, .add-move select').forEach((box) => {
+    const kept = ui.newMove.boxes[boxKey(box)];
+    if (kept !== undefined) box[box.type === 'checkbox' ? 'checked' : 'value'] = kept;
+  });
 }
 
 // v3.4: enable/disable a move without deleting it. A disabled move stays listed in
@@ -4455,7 +4471,7 @@ function toggleMoveDisabled(i) {
   if (m.disabled) delete m.disabled;
   else m.disabled = true;
   saveState();
-  renderAroundForm();
+  render();
 }
 
 // v4.8.1: toggle a move's noSuperset flag (kept out of every superset — see supersetPairOk).
@@ -4467,7 +4483,7 @@ function toggleMoveNoSuperset(i) {
   if (m.noSuperset) delete m.noSuperset;
   else m.noSuperset = true;
   saveState();
-  renderAroundForm();
+  render();
 }
 
 // v4.9: cycle a move's enjoyment 1 → 2 → … → 5 → Always → 1 (Moves tab ♥ button). Stored as
@@ -4481,7 +4497,7 @@ function cycleMoveEnjoyment(i) {
   if (next === ENJOYMENT_DEFAULT) delete m.enjoyment;
   else m.enjoyment = next;
   saveState();
-  renderAroundForm();
+  render();
 }
 
 // Delete (with confirm) + tombstone so no future seed migration brings it back.
@@ -4497,15 +4513,14 @@ function deleteMove(i) {
   if (m.name && state.deletedMoves.indexOf(m.name) === -1) state.deletedMoves.push(m.name);
   forgetMove(m.name);
   saveState();
-  renderAroundForm();
+  render();
 }
 
 // Build a move from the add form, validate the whole routine with it, then persist.
 function addMove() {
   if (typeof document === 'undefined') return;
   const g = (id) => document.getElementById(id);
-  const errBox = g('mv-errors');
-  const showErr = (msgs) => { if (errBox) { errBox.innerHTML = msgs.map(escapeHtml).join('<br>'); errBox.classList.add('show'); } };
+  const showErr = (msgs) => { ui.newMove.errors = msgs; render(); };
 
   const name = ((g('mv-name') && g('mv-name').value) || '').trim();
   if (!name) { showErr(['Give the move a name.']); return; }
@@ -4549,6 +4564,7 @@ function addMove() {
   state.routine.blocks.moves = state.routine.blocks.moves || [];
   state.routine.blocks.moves.push(move);
   delete state.intensity[name];            // a deleted move of that name may have left its step
+  ui.newMove = { boxes: {}, errors: [] };
   saveState();
   render();
 }
@@ -4582,9 +4598,9 @@ function addTag() {
   state.routine.tags.push({ id: id, name: name });
   state.settings.tagPriority = state.settings.tagPriority || {};
   state.settings.tagPriority[id] = 3;
-  el.value = '';
+  delete ui.newMove.boxes['mv-new-tag'];
   saveState();
-  renderAroundForm();
+  render();
 }
 
 /* --- Shared session-tuning controls (rendered in Settings AND the Gym tab) --
@@ -6594,37 +6610,21 @@ function onResume() {
   const other = adoptStored();             // first: the other copy may have ended the day already
   const newDay = rolloverNewDay();
   if (swReg) swReg.update().catch(() => { /* offline */ });
-  if (other) renderAroundForm();
+  if (other) render();
   else if (newDay && (state.view === 'today' || state.view === 'daily')) { render(); startNewRelease(); }
 }
 
 // v4.13.6: the browser looks for a new release when the app starts, and an app the phone keeps in memory
 // may not start for days. So onResume asks too, and the app starts anew on the first look of a new day,
-// when there is nothing to lose: no talk with the Coach, nothing unsaved, and the files are there.
+// when there is nothing to lose: no talk with the Coach, no half-filled form, nothing unsaved, and the files are there.
 function startNewRelease() {
-  if (!newRelease || saveError || ui.coach.draft || ui.coach.messages.length) return;
+  if (!newRelease || saveError || ui.coach.draft || ui.coach.messages.length || Object.keys(ui.newMove.boxes).length) return;
   caches.match('index.html').then((hit) => { if (hit) location.reload(); });
 }
 
 // The other open copy of the app saved something.
 function onStorage(e) {
-  if ((e.key === V2_KEY || e.key === null) && adoptStored()) renderAroundForm();
-}
-
-// Redraw, but keep the add-a-move form as it is, with what is typed in it (the Coach's box has its draft).
-// Its tags are drawn anew, as one may have come or gone, and those ticked stay ticked.
-function renderAroundForm() {
-  const form = document.querySelector('#view .add-move');
-  const y = window.scrollY;
-  render();
-  const drawn = document.querySelector('#view .add-move');
-  if (!form || !drawn) return;
-  const boxes = (el) => Array.from(el.querySelectorAll('[data-mv-tag]'));
-  const ticked = boxes(form).filter((box) => box.checked).map((box) => box.dataset.mvTag);
-  boxes(drawn).forEach((box) => { box.checked = ticked.includes(box.dataset.mvTag); });
-  form.querySelector('.mv-tags').replaceWith(drawn.querySelector('.mv-tags'));
-  drawn.replaceWith(form);
-  window.scrollTo(0, y);                 // the form may be the taller one, with an error in it
+  if ((e.key === V2_KEY || e.key === null) && adoptStored()) render();
 }
 
 // Finish: log the session (Phase 2), advance index, clear checks. v4.8.9: called only
@@ -6765,8 +6765,26 @@ function pushHistory() {
 // normalizeState, so an old one is migrated now and not at the next start.
 function adoptRoutine(routine, tagPriority) {
   pushHistory();                         // current becomes undoable
+  const before = state.routine;
   const settings = tagPriority ? Object.assign({}, state.settings, { tagPriority: tagPriority }) : state.settings;
   state = normalizeState(Object.assign({}, state, { routine: routine, settings: settings }));
+  undoRenames(before);
+}
+
+// v4.13.9: where the routine taken has a move of `before` under a name it had earlier, that is a rename back: its
+// ladder step and what is done of it today go along (renameMove), and the log is read by the dropped name too.
+function undoRenames(before) {
+  const had = moveNames(before);
+  const has = moveNames(state.routine);
+  had.filter((n) => !has.includes(n)).forEach((name) => {
+    const names = loggedNames(findExerciseByName(before, name));
+    const back = names.find((n) => has.includes(n) && !had.includes(n));
+    if (!back) return;
+    const move = findExerciseByName(state.routine, back);
+    move.was = Array.from(new Set(names.concat(move.was || []))).filter((n) => n !== back);
+    delete state.intensity[back];          // its step from before the rename
+    renameMove(name, back);
+  });
 }
 
 function rollback(hidx) {
@@ -7034,7 +7052,10 @@ async function init() {
   const app = document.getElementById('app');
   app.addEventListener('click', onClick);
   app.addEventListener('change', onChange);
-  app.addEventListener('input', (e) => { if (e.target.id === 'coach-input') ui.coach.draft = e.target.value; });
+  app.addEventListener('input', (e) => {
+    if (e.target.id === 'coach-input') ui.coach.draft = e.target.value;
+    else if (e.target.closest('.add-move')) keepAddMoveBox(e.target);
+  });
   document.addEventListener('visibilitychange', onResume);
   window.addEventListener('storage', onStorage);
   render();

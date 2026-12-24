@@ -2300,3 +2300,17 @@ Four small faults around the names of moves. The cache is `tumble-trainer-v4.13.
 - `leastRecentlyCompleted`, which nothing called, is gone.
 - `smoke.js` renames a move of a completed superset, taps everything on the Moves tab with the form half filled in, and
   tries names that are taken.
+
+## v4.13.9 — A half-filled form and an undone rename lose nothing
+
+The cache is `tumble-trainer-v4.13.9`; no data-schema change.
+
+- **A look at another tab emptied a half-filled add-a-move form.** What is typed and ticked in it is now kept in memory
+  (`ui.newMove`), as the Coach's half-typed question is, and put back at every redraw (`fillAddMoveForm`), with the
+  reason it was refused. That takes the place of `renderAroundForm`. The form is empty after its move is added. An app
+  left open does not start a new release while it is half filled.
+- **A roll back of a Coach's rename lost what was done under the new name:** the move counted as never done, fell back
+  to the ladder step it had before the rename, and its card of today kept the dropped name. Now a move that gets an
+  earlier name back takes all that along (`undoRenames`), also when the raw editor gives it back, or the roll back is
+  itself rolled back.
+- `smoke.js` rolls a rename back, and leaves the Moves tab with the form half filled in.

@@ -29,10 +29,10 @@
  *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
- *   - a move the Coach renames keeps its ladder step and what is done of it today, and a superset stays
- *     one with a "|" in the new name (once);
- *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab, and takes no
- *     name another move has (once);
+ *   - a move the Coach renames keeps its ladder step and what is done of it today, also when the rename is
+ *     rolled back, and a superset stays one with a "|" in the new name (once);
+ *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab and a look at
+ *     another tab, and takes no name another move has (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
  *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
@@ -523,7 +523,15 @@ function inPage() {
       const errs = [];
       if (!same(state().intensity[NEW], { level: 1 })) errs.push('a renamed move lost its ladder step');
       if (!state().checks[NEW] || !same((kept('gym').find((x) => x.key === NEW) || {}).dose, dose)) errs.push('a renamed move lost what was done of it today');
-      if (window.TumbleTrainer.buildSession().blocks.some((b) => b.exercises.some((x) => x.name === old))) errs.push('today\'s plan still has "' + old + '", renamed');
+      const planned = (n) => window.TumbleTrainer.buildSession().blocks.some((b) => b.exercises.some((x) => x.name === n));
+      if (planned(old)) errs.push('today\'s plan still has "' + old + '", renamed');
+      // One step further under the new name, then a roll back of the rename.
+      state().intensity[NEW] = { level: 2 };
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="rollback"]');
+      if (!same(state().intensity[old], { level: 2 })) errs.push('a rename rolled back lost the ladder step');
+      if (planned(NEW) || !state().checks[old] || !same((kept('gym').find((x) => x.key === old) || {}).dose, dose)) errs.push('a rename rolled back lost what was done of the move today');
+      if (!(state().routine.blocks.moves.find((m) => m.name === old).was || []).includes(NEW)) errs.push('a rename rolled back does not know what the log calls the move');
       return errs;
     },
     // A superset done today, one of its moves then renamed to a name with the character that joins the names in its key.
@@ -554,28 +562,36 @@ function inPage() {
       const at = (sel) => document.querySelector(sel);
       const ticked = () => Array.from(document.querySelectorAll('[data-mv-tag]')).filter((el) => el.checked).map((el) => el.dataset.mvTag);
       at('[data-action="tab"][data-view="moves"]').click();
-      at('#mv-name').value = 'half a na';
-      at('[data-mv-tag]').checked = true;
-      const tags = ticked();
-      ['mv-enjoy', 'mv-toggle', 'mv-toggle-superset', 'mv-delete', 'mv-add-tag'].forEach((action) => {
-        if (action === 'mv-add-tag') at('#mv-new-tag').value = 'smoke form';
+      const fill = () => {
+        type('#mv-name', 'half a na');
+        type('#mv-unit', 'steps');
+        type('.mv-goal-field input', '7');
+        if (!at('[data-mv-tag]').checked) at('[data-mv-tag]').click();
+      };
+      const filled = () => [at('#mv-name').value, at('#mv-unit').value, at('.mv-goal-field input').value].concat(ticked());
+      fill();
+      const want = filled();
+      ['mv-enjoy', 'mv-toggle', 'mv-toggle-superset', 'mv-delete', 'mv-add-tag', 'tab'].forEach((action) => {
+        if (action === 'mv-add-tag') type('#mv-new-tag', 'smoke form');
         at('[data-action="' + action + '"]').click();
-        if (at('#mv-name').value !== 'half a na' || !same(ticked(), tags)) errs.push(action + ' emptied the add-a-move form');
-        at('#mv-name').value = 'half a na';
-        at('[data-mv-tag]').checked = true;
+        if (action === 'tab') at('[data-action="tab"][data-view="moves"]').click();   // the first tab, and back
+        if (!same(filled(), want)) errs.push(action + ' emptied the add-a-move form');
+        fill();
       });
       const chips = Array.from(document.querySelectorAll('.mv-tag-chip')).map((el) => el.textContent.trim());
       if (chips.filter((t) => t === 'smoke form').length !== 1 || at('#mv-new-tag').value) errs.push('a new tag is not on the form, or still in its box');
       const b = state().routine.blocks;
       const count = b.moves.length;
       ['warmupModules', 'cooldownModules', 'dailyModules'].forEach((k) => {
-        at('#mv-name').value = b[k][0].moves[0].name;
+        type('#mv-name', b[k][0].moves[0].name);
         at('[data-action="mv-add"]').click();
         if (b.moves.length !== count || !at('#mv-errors.show')) errs.push('the form took a name that one of the ' + k + ' has');
       });
-      at('#mv-name').value = 'smoke added';
+      type('#mv-name', 'smoke added');
       at('[data-action="mv-add"]').click();
-      if (!this.hasMove('smoke added') || at('#mv-name').value) errs.push('a move with a name of its own was not added, or its form not emptied');
+      const added = state().routine.blocks.moves.find((m) => m.name === 'smoke added') || { dose: {}, goalScores: {} };
+      if (added.dose.unit !== 'steps' || !Object.values(added.goalScores).includes(7)) errs.push('an added move is not what the form said');
+      if (!this.hasMove('smoke added') || at('#mv-name').value || ticked().length || at('#mv-errors.show')) errs.push('a move with a name of its own was not added, or its form not emptied');
       return errs;
     },
     // What another open copy of the app would store: one more tick. This page gets no event of its own
@@ -587,7 +603,7 @@ function inPage() {
     },
     typeName: () => {
       document.querySelector('[data-action="tab"][data-view="moves"]').click();
-      document.querySelector('#mv-name').value = 'half a na';
+      type('#mv-name', 'half a na');
     },
     // Back in view: that tick is here and stays through a save, and the text is still in its box.
     otherCopySeen(name) {
@@ -869,8 +885,8 @@ async function main() {
     check(back && await ev('__smoke.hasMove(' + JSON.stringify(back) + ')') ? [] : ['the roll back did not bring the deleted move back']);
     await whole('after a deleted move was rolled back');
     check(await ev('__smoke.rename()'));
-    trail.push('(the Coach renamed a move)');
-    await whole('after the Coach renamed a move');
+    trail.push('(the Coach renamed a move, rolled back)');
+    await whole('after a rename was rolled back');
     check((await ev('__smoke.renameInSuperset()')).concat(await ev('__smoke.addForm()')));
     trail.push('(a move of a superset renamed, a move added)');
     await whole('after a move was added');

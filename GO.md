@@ -21,9 +21,8 @@ Candidate free-time work, one line each.
 
 - ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
   (`tweakDose` hides the ladder); it could say "next time" too.
-- A half-filled add-a-move form is gone after a look at another tab (`setView`; the Coach's box keeps its draft). By reading.
-- After a roll back of a Coach's rename, what was done under the new name counts as never done for the old one (only
-  the new one has `was`). By reading. Rare.
+- The routine editor in Settings loses what is typed in it at any tap on a slider or button there, or a look at another
+  tab. By reading. Not simply kept: the text would be older than the slider, and saving it would undo the slider.
 - With the seed's own settings, 12 of the 41 pool moves never come in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
@@ -32,6 +31,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: a half-filled form and an undone rename (v4.13.9).** Two Menu items, both real, both mended
+  (SPEC v4.13.9). In a hidden browser at phone size the add-a-move form came back empty after a look at another tab; now
+  with all that was in it, and the reason it was refused. On the real functions in Node, a rename by the Coach, done
+  today and then rolled back: in 40 of 40 the move counted as never done, lost its ladder step and kept the dropped name
+  on its card; now in 0 of 40. `smoke.js` checks both and passes (3 days, seed 1).
+  Decided here: the ladder step of a move whose rename is undone is the one it has now, not the one from before the
+  rename, as a roll back leaves every other move's step alone too.
+  Not covered: a rename typed into the raw editor is a new move, as before, unless it gives back an earlier name.
+  Trap: `ls` on the PC's temp folder takes over 2 minutes; make a folder of your own there and name it in full.
 
 - **2026-12-24, free time: adding and renaming moves (v4.13.8).** Four Menu items, all real, all mended (SPEC v4.13.8):
   every other tap on the Moves tab emptied a half-filled add-a-move form; the form took the name of a warm-up, cool-down
