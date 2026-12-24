@@ -42,10 +42,23 @@ Candidate free-time work, one line each.
 - Nine lines of help stand before the first move on the Moves tab. A proposal with pictures, once he has picked a top for the Gym tab.
 - Small to tap on the Moves tab: the two checkboxes of a row are 22 px (their labels not measured), ♥ and Delete 36 px high. Measure with a touch
   as wide as a finger first (log, 2026-12-24, the first move higher up).
+- A block he folded stays folded on the next day when no gym session was logged in between (only `finishSession` resets
+  `collapsed`). By reading; maybe wanted.
+- A clock set back over midnight (a flight west) counts as a new day and ends the session under way. By reading.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: a look at another tab lost his place in the session (v4.13.19).** Found by reading `setView`; no go had
+  scrolled before switching. In a hidden browser at 412 x 840, from 900 px down the Gym tab: Daily opened 900 px down, its
+  first cards out of sight; Coach and back left the Gym tab at its top; a new day opened 900 px down. Now each tab opens where
+  he left it, one not seen yet at its top, and a new day at its top (SPEC v4.13.19).
+  Proof: the same taps before and after; `smoke.js` has both checks and passes (2 days, seed 1, beside it 1 day, seed 2). The new
+  checks were not run on the old `app.js`; the taps were.
+  Decided here: a look ahead (▶) keeps no place, so back from it by another tab the Gym tab opens at its top.
+  Not covered: a real phone; the place is in memory only, so it is gone when the phone ends the app.
+  Trap: a script of your own that borrows `serve` from `smoke.js` must give it the folder with backslashes, or each file is a 404.
 
 - **2026-12-24, free time: do the updates of old data miss anything? (v4.13.18).** Only assumed until now. All 12 versions of the seed
   in git, each updated by every later release in turn, as a phone was: the same as a new install, but for the order of the lists.

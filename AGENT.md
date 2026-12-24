@@ -197,3 +197,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   and the header's height (`env(safe-area-inset-...)`: do the same for anything new that sticks to an edge).
 - v4.13.18: data of any old version loaded in one step (backup, roll back) gets all a new install has. Old migrations look moves up
   in today's seed: when you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which of them miss it.
+- v4.13.19: each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (`rolloverNewDay`).

@@ -66,7 +66,8 @@
  *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
  *     the history does not hold the same version twice in a row (once);
  *   - on a small phone (360 px) with a bar of its own at the bottom, no tab, card or row is wider than its place, also
- *     with a long word in a move's name, and the tabs keep their height (once).
+ *     with a long word in a move's name, and the tabs keep their height (once);
+ *   - each tab opens where he left it, one not seen yet at its top (once), and so does a new day.
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
@@ -454,6 +455,18 @@ function inPage() {
       if (high < 44) errs.push('a phone with a bar of its own at the bottom leaves the tabs ' + high + ' px');
       ui.readinessOpen = ui.adjustOpen = false;
       this.back(was);
+      return errs;
+    },
+    // Off to other tabs and back.
+    places() {
+      const errs = [];
+      ui.scroll = {};
+      [['today', 0, 900], ['daily', 0, 300], ['coach', 0, 0], ['today', 900, 900], ['settings', 0, 200], ['daily', 300, 0]].forEach(([tab, at, to]) => {
+        document.querySelector('[data-action="tab"][data-view="' + tab + '"]').click();
+        if (Math.abs(scrollY - at) > 1) errs.push('the ' + tab + ' tab opened ' + Math.round(scrollY) + ' px down, not ' + at);
+        scrollTo(0, to);
+      });
+      this.tapTab();
       return errs;
     },
     back(was) {
@@ -1188,6 +1201,7 @@ function inPage() {
     // The first set of the new day, tapped on the Gym tab as it was drawn when the app came back.
     firstSet() {
       if (document.querySelector('.set-dot.filled, .card.is-done')) return ['back in view, the app still showed the day before'];
+      if (scrollY) return ['back in view, the new day opened ' + Math.round(scrollY) + ' px down'];
       const logs = state().log.length;
       document.querySelector('.set-dot[data-round="0"], .set-dot[data-set="0"]').click();
       return state().log.length === logs && document.querySelectorAll('.set-dot.filled').length === 1 ? []
@@ -1361,6 +1375,7 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
     check(await ev('__smoke.fits()'));
+    check(await ev('scrollTo(0, 0), __smoke.places()'));
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     await cdp.send('Emulation.clearDeviceMetricsOverride');
 
@@ -1391,7 +1406,7 @@ async function main() {
       trail.push('(end of day ' + day + ')');
       const overnight = day % 2 === 1;
       if (overnight) {
-        await ev('__smoke.tapTab()');
+        await ev('__smoke.tapTab(), scrollTo(0, 500)');
         await show(other, true);
         await ev('__smoke.midnight()');
         await show(app, false);

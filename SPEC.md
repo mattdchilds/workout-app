@@ -2451,3 +2451,13 @@ Every data version in git was updated by today's app and compared with what a ne
   back (`migrateMove`, `migrateRoutineV4`, `V6`, `V19`).
 - `smoke.js` updates every data version in git and compares it with the seed (`oldInstalls`), so a change to the seed without its
   migration fails.
+
+## v4.13.19 — Each tab keeps its own place
+
+All tabs shared one place on the page. The cache is `tumble-trainer-v4.13.19`; no data-schema change.
+
+- **A look at another tab lost the place in the session:** from a card 900 px down the Gym tab to the Coach (Explain too) and back, the
+  Gym tab stood at its top. And a tab opened as far down as the last one stood: Daily with its first cards out of sight. Now
+  each tab opens where he left it, one not seen yet at its top (`setView`, `ui.scroll`; kept in memory only).
+- **A new day opens at its top,** not where the day before ended (`rolloverNewDay`).
+- `smoke.js` goes from tab to tab and back, and scrolls down before each night the app is left open.

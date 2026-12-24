@@ -92,6 +92,7 @@ const ui = {
   expanded: new Set(),
   adjustOpen: false,              // v3.4: Gym-tab "Adjust session" panel open/collapsed (transient)
   readinessOpen: false,           // v4.1: Gym-tab "Readiness check-in" panel open/collapsed (transient)
+  scroll: {},                     // v4.13.19: how far down each tab was when he left it (setView)
   // v3.9 Coach: ALL transient / in-memory. messages = [{ role:'user'|'assistant', text }]
   // (ephemeral chat — never persisted, resets on reload). pending = a staged changeset
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
@@ -6530,11 +6531,14 @@ function setDone(ex, blockKey, k) {
   render();
 }
 
+// v4.13.19: every tab opens where he left it, one not seen today at its top.
 function setView(v) {
+  ui.scroll[state.view] = inPreview() ? 0 : window.scrollY;     // a look ahead ends here, and its place with it
   state.view = v;
   previewOffset = 0;               // day preview is a Today-only transient — reset on tab change
   saveState();
   render();
+  window.scrollTo(0, ui.scroll[v] || 0);
 }
 
 // v3.1 day preview: clamp to [0, PREVIEW_MAX] and re-render. Transient — never
@@ -6766,6 +6770,9 @@ function rolloverNewDay() {
   }
   state.dayStamp = today;
   saveState();
+  // v4.13.19: a new day is read from its top, not from where the last one ended.
+  ui.scroll = {};
+  if (typeof document !== 'undefined' && (state.view === 'today' || state.view === 'daily')) window.scrollTo(0, 0);
   return true;
 }
 
