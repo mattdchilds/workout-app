@@ -10,6 +10,9 @@ What waits on your eyes or a decision. Delete an entry once answered.
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
 
+- **Should the Coach's proposal show the new dose?** Today it says "Update move: Wrist lifts (dose)", and you see the number
+  only after Apply. It could say "Wrist lifts: 3 × 10, now 3 × 14". Yes or no. (Half a minute.)
+
 - **An update of the food tracker still deletes Tumble Trainer's offline copy.** Tumble Trainer now has a way round it, but
   the browser may clear that one when space is short. The cure is one line in the food tracker, which a go here does not
   touch. To have it done, type in Food Tracker's queue: "In docs/sw.js, activate must delete only caches whose name starts
@@ -25,11 +28,26 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
+- An empty name passes `validateRoutine` (it only asks that the field is there), so the raw editor takes a move without one. By reading.
 - Dead code: `renderSupersetBiasField` has had no caller since v4.8.5; two comments still point to it.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, Check, bugs: the tools the Coach edits the routine with (v4.13.12).** Never looked at one by one before. On
+  the real functions in Node, a dose the Coach set on a move up its ladder was not what the card then showed, 240 of
+  240 (every move, two or three steps); a module it renamed after it was done that day was asked for again or stood there
+  twice, 18 of 18; 9 of the seed's goals could not be deleted, for a reason the Coach could not read; it could not take a
+  field off a move; two warm-up modules could share one name and one tick. All mended (SPEC v4.13.12).
+  Proof: the same script after the change gives 0, 0, a refusal that names the moves, done, refused; a roll back brings
+  step and name back, also three times to and fro. `smoke.js` checks the first two in the browser; it passes (3 days, seed 1).
+  Decided here: a dose from the Coach always means step 1, also when it is the one the ladder already begins at ("back
+  to 3 × 30"). A dose typed in the raw editor leaves the step alone, as before.
+  Looked at and fine: the store after a year (365 days, 216 sessions) is 1 MB of the 5 MB his apps share, a session is
+  built in 5 ms on this PC.
+  Not covered: the real OpenAI, so whether the model leaves the dose out when it is not about it; a module whose id
+  and name the Coach changes in one go.
 
 - **2026-12-24, free time: "ease number of moves down" when nothing was left undone (v4.13.11).** The banner on the Gym tab
   that offers one move more or fewer, which no go had looked at. Three faults, on the real functions in Node: with every

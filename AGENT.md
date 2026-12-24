@@ -181,3 +181,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   was begun (`mergeEdits`); the athlete profile is saved when the app goes out of view.
 - v4.13.11: fewer moves are offered only when the main moves were left undone, at the number set now; a session the Coach
   changed for the day (`tweaked` in the log) counts for neither offer (`volumeNudge`).
+- v4.13.12: a dose the Coach sets puts the move at step 1 of its ladder (`setSteps`; the history entry keeps the step for a
+  roll back); a module that gets another name stays done today (`renameModules`).

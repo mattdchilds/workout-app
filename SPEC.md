@@ -2345,3 +2345,23 @@ Three faults in the banner on the Gym tab that offers one move more or fewer (`v
   to 11". Such a session is stamped (`tweaked`) and left out both ways, as one with a dial or an intent is.
 - `.suggest-swap`, the style of a banner that is long gone, is out.
 - `smoke.js` plays those sessions through and taps the banner.
+
+## v4.13.12 — The Coach's changes do what they say
+
+Faults in the tools the Coach edits the routine with (`applyCoachTool`, `coachApplyPending`). The cache is
+`tumble-trainer-v4.13.12`; no data-schema change.
+
+- **A dose the Coach set was not the dose the card showed,** on every move he had taken up its ladder (▲): the step was
+  counted on from the new dose, and "back to 3 × 30" changed nothing at all. Now such a move starts at step 1 of the
+  ladder that begins at that dose, so the card shows what the Coach said. A roll back brings the step back: the history
+  entry keeps the steps that were left (`setSteps`). A dose typed in the raw editor leaves the step alone, as before.
+- **The Coach did not know of the ladder.** Its context lists the moves that are above step 1 and what they are at
+  (`coachLadderContext`), and the tools say what a dose does.
+- **"Next time" on a completed card went by the move as it was when completed.** It goes by the move as it is now.
+- **A module the Coach renamed was asked for again,** or stood there twice, when it was done that day. Its tick and what is
+  done of it now go along (`renameModules`), also in a roll back and in the raw editor, as long as its id stays.
+- **Two modules of one block can no longer get the same name:** in the warm-up they shared one tick.
+- **Deleting a goal was refused with a riddle** when a warm-up, cool-down or Daily move served no other (9 of the
+  seed's goals). The refusal now names those moves and says what to do, so the Coach can do it in its second try.
+- **The Coach could not take an optional field off a move** (rest, muscle...). `null` in a patch does.
+- `smoke.js` has the Coach set a dose on a move up its ladder and rename a warm-up module that is done, and rolls it back.

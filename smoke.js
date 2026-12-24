@@ -33,6 +33,8 @@
  *     answer leaves alone what he is typing on another tab (once);
  *   - a move the Coach renames keeps its ladder step and what is done of it today, also when the rename is
  *     rolled back, and a superset stays one with a "|" in the new name (once);
+ *   - a dose the Coach sets is what the card then shows, also on a move up its ladder, a warm-up module it renames
+ *     stays done today, and a roll back undoes both (once);
  *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab and a look at
  *     another tab, and takes no name another move has (once);
  *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
@@ -568,6 +570,45 @@ function inPage() {
       if (!(state().routine.blocks.moves.find((m) => m.name === old).was || []).includes(NEW)) errs.push('a rename rolled back does not know what the log calls the move');
       return errs;
     },
+    // The Coach gives a move that is up its ladder the dose of step 1, and another name to a warm-up module done today.
+    coachDose() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const NEW = 'smoke module';
+      const title = (el) => el.firstChild.textContent.trim();
+      const cards = (name) => Array.from(document.querySelectorAll('.card')).filter((el) => title(el.querySelector('.card-name')) === name);
+      const doneOnce = (name) => cards(name).length === 1 && cards(name)[0].classList.contains('is-done');
+      const shown = (name) => {
+        const row = Array.from(document.querySelectorAll('.ss-move')).find((el) => title(el.querySelector('.ss-move-name')) === name);
+        return (row ? row.querySelector('.ss-move-dose') : cards(name)[0].querySelector('.dose')).textContent;
+      };
+      const build = window.TumbleTrainer.buildSession().blocks;
+      const move = [].concat(...build.filter((b) => b.key !== 'warmup' && b.key !== 'cooldown').map((b) => b.exercises))
+        .find((ex) => !state().checks[ex.name] && !ex.tweakDose);
+      const module = state().routine.blocks.warmupModules.find((m) => m.name === build[0].exercises[0].group);
+      if (!move || !module) return ['no move left to do or no warm-up today, so a dose from the Coach was not tried'];
+      const was = module.name;
+      state().intensity[move.name] = { level: 2 };
+      tap('[data-action="tab"][data-view="today"]');
+      if (!cards(was)[0].classList.contains('is-done')) cards(was)[0].querySelector('[data-action="check"]').click();
+      const climbed = shown(move.name);
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      ui.coach.pending = { day: state().dayStamp, calls: [
+        { name: 'update_move', args: { name: move.name, patch: { dose: move.dose } }, summary: 'Dose' },
+        { name: 'update_module', args: { block: 'warmup', moduleId: module.id, patch: { name: NEW } }, summary: 'Rename' }] };
+      tap('[data-action="tab"][data-view="coach"]');
+      tap('[data-action="coach-apply"]');
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      tap('[data-action="tab"][data-view="today"]');
+      const errs = [];
+      if (climbed === fmt(move.dose) || shown(move.name) !== fmt(move.dose)) errs.push('the Coach set "' + move.name + '" to ' + fmt(move.dose) + ' and its card shows ' + shown(move.name));
+      if (!doneOnce(NEW) || cards(was).length) errs.push('a warm-up module done today and renamed by the Coach is asked for again');
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="rollback"]');
+      tap('[data-action="tab"][data-view="today"]');
+      if (shown(move.name) !== climbed) errs.push('a dose rolled back left "' + move.name + '" at ' + shown(move.name) + ', it was ' + climbed);
+      if (!doneOnce(was) || cards(NEW).length) errs.push('a warm-up module renamed back is asked for again');
+      return errs;
+    },
     // A superset done today, one of its moves then renamed to a name with the character that joins the names in its key.
     renameInSuperset() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -982,6 +1023,9 @@ async function main() {
     check(await ev('__smoke.rename()'));
     trail.push('(the Coach renamed a move, rolled back)');
     await whole('after a rename was rolled back');
+    check(await ev('__smoke.coachDose()'));
+    trail.push('(the Coach set a dose and renamed a module, rolled back)');
+    await whole('after a dose was rolled back');
     check((await ev('__smoke.renameInSuperset()')).concat(await ev('__smoke.addForm()')));
     trail.push('(a move of a superset renamed, a move added)');
     await whole('after a move was added');

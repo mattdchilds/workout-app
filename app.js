@@ -3361,7 +3361,8 @@ function formatDose(eff) {
 // a completed move off the dose it was done at.
 function renderDose(ex, note) {
   const dose = formatDose(cardDose(ex));
-  const next = effectiveDose(ex);
+  // A completed card holds the move as it was then: what comes next goes by the move as it is now (v4.13.12).
+  const next = effectiveDose((!ex.tweakDose && doneDose(ex) && findExerciseByName(state.routine, ex.name)) || ex);
   return escapeHtml(dose + (note || '')) + (formatDose(next) === dose ? '' :
     ' <span class="next-dose">next time ' + escapeHtml(next.sets + ' × ' + next.amount +
       (next.weight != null ? ' @ ' + next.weight + ' lb' : '')) + '</span>');
@@ -4968,6 +4969,10 @@ const COACH_MODULE_SCHEMA = {
   required: ['id', 'name', 'role', 'moves']
 };
 
+// v4.13.12: said of every tool that patches a move.
+const COACH_PATCH_NOTE = 'A dose is exactly what the athlete does from then on: the progression ladder starts again at it, so ' +
+  'leave dose out unless it is to change. null takes an optional field off.';
+
 // Responses-API tool format: flat { type, name, description, parameters }
 // (the older chat-completions format nested these under a `function` key).
 const COACH_TOOLS = [
@@ -4978,7 +4983,7 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'update_move',
-    description: 'Shallow-merge a patch onto the move matched by exact name. dose, goalScores, progression, tags, care and loads are replaced wholesale when present in the patch. Set noSuperset: true to keep a move out of supersets (noSuperset: false clears the flag).',
+    description: 'Shallow-merge a patch onto the move matched by exact name. dose, goalScores, progression, tags, care and loads are replaced wholesale when present in the patch. ' + COACH_PATCH_NOTE + ' Set noSuperset: true to keep a move out of supersets (noSuperset: false clears the flag).',
     parameters: { type: 'object', properties: {
       name: { type: 'string' },
       patch: { type: 'object', description: 'partial move fields to overwrite' }
@@ -5042,7 +5047,7 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'delete_goal',
-    description: 'Delete a goal (training or care) by its id or exact name. Removes it from routine.goals and strips its id from every move (goalScores keys, care[] and goals[] lists). Refused for the LAST remaining training goal — the generator needs at least one to select moves. To merely turn a training goal off without deleting it, set its weight to 0 instead.',
+    description: 'Delete a goal (training or care) by its id or exact name. Removes it from routine.goals and strips its id from every move (goalScores keys, care[] and goals[] lists). Refused while a warm-up, cool-down or Daily move serves no other goal: give each of those another goal, or delete it, earlier in the same batch. Refused for the LAST remaining training goal — the generator needs at least one to select moves. To merely turn a training goal off without deleting it, set its weight to 0 instead.',
     parameters: { type: 'object', properties: {
       goalId: { type: 'string', description: 'the goal id to delete (its exact name is also accepted)' }
     }, required: ['goalId'] }
@@ -5057,7 +5062,7 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'update_module',
-    description: 'Update module structure (id, name, role, contexts, pinnedIn or pick). To edit its moves, use the module-move tools. Arrays replace wholesale.',
+    description: 'Update module structure (id, name, role, contexts, pinnedIn or pick). To edit its moves, use the module-move tools. Arrays replace wholesale; null takes an optional field off.',
     parameters: { type: 'object', properties: {
       block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
       moduleId: { type: 'string' },
@@ -5083,7 +5088,7 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'update_module_move',
-    description: 'Shallow-merge a patch onto a move matched by exact name inside the selected warm-up, cool-down or Daily block. dose, goals, loads and progression replace wholesale.',
+    description: 'Shallow-merge a patch onto a move matched by exact name inside the selected warm-up, cool-down or Daily block. dose, goals, loads and progression replace wholesale. ' + COACH_PATCH_NOTE,
     parameters: { type: 'object', properties: {
       block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
       name: { type: 'string' },
@@ -5108,7 +5113,7 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'update_daily_move',
-    description: 'Shallow-merge a patch onto the daily move matched by EXACT name (searched across all daily modules). dose, goals, loads and progression are replaced wholesale when present in the patch. Renaming (patch.name) resets the move\'s check/progression state (name-keyed) and the new name must be unique across the whole routine.',
+    description: 'Shallow-merge a patch onto the daily move matched by EXACT name (searched across all daily modules). dose, goals, loads and progression are replaced wholesale when present in the patch. ' + COACH_PATCH_NOTE + ' A new name must be unique across the whole routine.',
     parameters: { type: 'object', properties: {
       name: { type: 'string' },
       patch: { type: 'object', description: 'partial daily-move fields to overwrite' }
@@ -5155,6 +5160,7 @@ function coachTrialBase() {
     settings: { tagPriority: deepClone(state.settings.tagPriority || {}) },
     deletedMoves: [],
     renames: [],                           // v4.13.4: [old name, new name] of each move given another name
+    dosed: [],                             // v4.13.12: the moves given a dose, by the name they have before these edits
     calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary }
     day: state.dayStamp,                   // the day the today-only tweaks are for
     // v4.8.8: today-only session tweaks the coach may add to (see the tweak_today_* tools). Carry the
@@ -5171,7 +5177,8 @@ function coachTrialBase() {
  * key would surface as a gray, raw-id chip on the card; the daily filter reads move.goals; care
  * chips read move.care. So we strip the id from goalScores maps AND from care[] / goals[] arrays on
  * every move (blocks.moves + the warm-up / cool-down / daily module moves).
- * Guards: unknown goal → { ok:false, error }; and we REFUSE to delete the LAST training goal, because
+ * Guards: unknown goal → { ok:false, error }; a module move that would be left without a goal, likewise;
+ * and we REFUSE to delete the LAST training goal, because
  * selectMoves scores moves only against training goals — an empty training-goal list scores every
  * move 0 and empties every gym session (care goals never gate the main pool, so care deletes are safe).
  * Returns { ok, error?, id, name, kind }.
@@ -5186,6 +5193,15 @@ function deleteGoal(routine, ident) {
       'session generator needs at least one training goal to select moves' };
   }
   const id = g.id;
+  const blocks = routine.blocks || {};
+  const moduleMoves = [].concat(...[blocks.warmupModules, blocks.cooldownModules, blocks.dailyModules]
+    .map((mods) => [].concat(...(mods || []).map((mod) => (mod && mod.moves) || []))));
+  // v4.13.12: a module move must serve a goal (validateStatic). Said here by name, so that the Coach can mend it.
+  const only = moduleMoves.filter((m) => m && Array.isArray(m.goals) && m.goals.length && m.goals.every((x) => x === id));
+  if (only.length) {
+    return { ok: false, error: 'these moves serve no goal but "' + g.name + '": ' + only.map((m) => '"' + m.name + '"').join(', ') +
+      '. Give each another goal, or delete it, earlier in the same batch' };
+  }
   routine.goals = goals.filter((x) => x !== g);
   // Scrub the id out of every move: goalScores key (training score), care[] (care ref) and goals[]
   // (the daily / warm-up / cool-down module chip lists). Each guarded, so it's a no-op where absent.
@@ -5195,11 +5211,7 @@ function deleteGoal(routine, ident) {
     if (Array.isArray(m.care)) m.care = m.care.filter((x) => x !== id);
     if (Array.isArray(m.goals)) m.goals = m.goals.filter((x) => x !== id);
   };
-  const blocks = routine.blocks || {};
-  (blocks.moves || []).forEach(scrub);
-  [blocks.warmupModules, blocks.cooldownModules, blocks.dailyModules].forEach((mods) => {
-    (mods || []).forEach((mod) => { if (mod && Array.isArray(mod.moves)) mod.moves.forEach(scrub); });
-  });
+  (blocks.moves || []).concat(moduleMoves).forEach(scrub);
   return { ok: true, id: id, name: g.name, kind: g.kind };
 }
 
@@ -5234,10 +5246,18 @@ function applyCoachTool(name, args, trial) {
     return ['warmupModules', 'dailyModules', 'cooldownModules'].some((k) =>
       (b[k] || []).some((mod) => (mod && mod.moves || []).some((x) => x && x.name === n && x !== ignore)));
   };
-  const noteRename = (mv, to) => {
-    if (!to || to === mv.name) return;
-    trial.renames.push([mv.name, to]);
-    mv.was = loggedNames(mv);
+  // Lay a patch over a move or module. dose, goalScores, tags... replace wholesale; null takes the field off.
+  const patchOn = (obj, patch) => {
+    Object.assign(obj, deepClone(patch));
+    Object.keys(patch).forEach((k) => { if (patch[k] === null) delete obj[k]; });
+  };
+  const patchMove = (mv, patch) => {
+    if (patch.dose) trial.dosed.push(trial.renames.reduceRight((n, r) => (r[1] === n ? r[0] : n), mv.name));
+    if (patch.name && patch.name !== mv.name) {
+      trial.renames.push([mv.name, patch.name]);
+      mv.was = loggedNames(mv);
+    }
+    patchOn(mv, patch);
   };
   const moduleKey = (block) => ({
     warmup: 'warmupModules', cooldown: 'cooldownModules', daily: 'dailyModules'
@@ -5277,8 +5297,7 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, mv)) {
         return err('update_move: a move named "' + args.patch.name + '" already exists in the routine');
       }
-      noteRename(mv, args.patch.name);
-      Object.assign(mv, deepClone(args.patch));   // dose/goalScores/progression/tags/care/loads replace wholesale
+      patchMove(mv, args.patch);
       // v4.8.1: noSuperset is an absent-means-false flag — a patch of false clears it rather than storing false.
       if (mv.noSuperset === false) delete mv.noSuperset;
       return ok('Update move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
@@ -5377,6 +5396,7 @@ function applyCoachTool(name, args, trial) {
       if (!mods) return err('add_module: block must be warmup, cooldown or daily');
       if (!mod || typeof mod !== 'object' || !mod.id) return err('add_module: module with an id is required');
       if (mods.some((x) => x && x.id === mod.id)) return err('add_module: module id "' + mod.id + '" already exists in ' + args.block);
+      if (mods.some((x) => x && x.name === mod.name)) return err('add_module: a ' + args.block + ' module named "' + mod.name + '" already exists');
       if (!Array.isArray(mod.moves) || !mod.moves.length) return err('add_module: module.moves must contain at least one move');
       const duplicate = mod.moves.find((mv) => !mv || !mv.name || nameTakenInRoutine(mv.name) ||
         mod.moves.filter((other) => other && mv && other.name === mv.name).length > 1);
@@ -5395,7 +5415,10 @@ function applyCoachTool(name, args, trial) {
       if (args.patch.id && args.patch.id !== mod.id && mods.some((x) => x && x.id === args.patch.id)) {
         return err('update_module: module id "' + args.patch.id + '" already exists');
       }
-      Object.assign(mod, deepClone(args.patch));
+      if (mods.some((x) => x && x !== mod && x.name === args.patch.name)) {
+        return err('update_module: a ' + args.block + ' module named "' + args.patch.name + '" already exists');
+      }
+      patchOn(mod, args.patch);
       return ok('Update ' + args.block + ' module: ' + args.moduleId + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
     case 'delete_module': {
@@ -5430,8 +5453,7 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
         return err('update_module_move: a move named "' + args.patch.name + '" already exists in the routine');
       }
-      noteRename(hit.mv, args.patch.name);
-      Object.assign(hit.mv, deepClone(args.patch));
+      patchMove(hit.mv, args.patch);
       return ok('Update ' + args.block + ' move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
     case 'delete_module_move': {
@@ -5468,8 +5490,7 @@ function applyCoachTool(name, args, trial) {
         return err('update_daily_move: a move named "' + args.patch.name +
           '" already exists in the routine (names must be unique across the whole routine)');
       }
-      noteRename(hit.mv, args.patch.name);
-      Object.assign(hit.mv, deepClone(args.patch));   // dose/goals/loads/progression replace wholesale
+      patchMove(hit.mv, args.patch);
       return ok('Update daily move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
     case 'delete_daily_move': {
@@ -5624,6 +5645,12 @@ function coachSettingsContext() {
     'Session intent: ' + (intent === 'default' ? 'default' : INTENT_LABELS[intent]);
 }
 
+// The moves above step 1 of their ladder, with the dose they are at now.
+function coachLadderContext() {
+  return [].concat(...collectPools(state.routine)).filter((ex) => ex && currentLevel(ex) > 0)
+    .map((ex) => ex.name + ': step ' + (currentLevel(ex) + 1) + ', ' + formatDose(effectiveDose(ex))).join('; ') || '(none)';
+}
+
 // v4.8.6: compact prose of what the session planner ACTUALLY generated today — the warm-up,
 // the floor/weights/machines blocks, the cool-down (buildSession) plus the Daily practice
 // block (buildDaily) — so the Coach sees the athlete's real session, not only the pool. Each
@@ -5751,6 +5778,9 @@ function coachSystemPrompt() {
     '- goalScores keys must be existing TRAINING goal ids; care[] must be existing CARE goal ids; tags[]',
     '  must be existing tag ids; family must be an existing family id. Create a goal, tag or family first',
     '  (add_goal / add_tag / add_family) if you need a new one.',
+    '- A move\'s dose is step 1 of its progression ladder. The athlete climbs from there with a button, so what they do now',
+    '  can be more than the dose in the JSON: MOVES UP THEIR LADDER, below, lists those. A dose you set is what they do from',
+    '  then on, at step 1 again.',
     '- Move names are unique. update_move/delete_move/set_move_disabled/set_enjoyment match by EXACT name.',
     '',
     'WARM-UP / COOL-DOWN / DAILY MODULES (editable):',
@@ -5814,6 +5844,9 @@ function coachSystemPrompt() {
     '',
     'CURRENT GENERATION SETTINGS:',
     coachSettingsContext(),
+    '',
+    'MOVES UP THEIR LADDER (all others are at the dose in the JSON):',
+    coachLadderContext(),
     '',
     'TODAY\'S GENERATED SESSION (planner output the athlete sees on the Gym tab). You CAN adjust',
     'THIS one instance with the tweak_today_* tools (one-off drops / adds / dose overrides that are',
@@ -6015,9 +6048,13 @@ function coachApplyPending() {
     return;
   }
   pushHistory();
-  const held = moveNames(state.routine).filter((n) => trial.deletedMoves.indexOf(n) === -1);
-  moveNames(trial.routine).forEach((n) => { if (held.indexOf(n) === -1) delete state.intensity[n]; });   // new: step 1
+  const before = state.routine;
+  const held = moveNames(before).filter((n) => trial.deletedMoves.indexOf(n) === -1);
+  // Step 1 for a new move, and for one given a dose: that dose is what its card must show.
+  const first = moveNames(trial.routine).filter((n) => held.indexOf(n) === -1).concat(trial.dosed);
+  setSteps(Object.fromEntries(first.map((n) => [n, 0])));
   state.routine = trial.routine;
+  renameModules(before);
   state.settings.tagPriority = trial.settings.tagPriority;
   trial.deletedMoves.forEach((name) => {
     state.deletedMoves = state.deletedMoves || [];
@@ -6772,11 +6809,25 @@ async function clearData() {
 function pushHistory() {
   const now = deepClone({ routine: state.routine, tagPriority: state.settings.tagPriority });
   const last = state.routineHistory[0];
-  if (last && JSON.stringify([last.routine, last.tagPriority]) === JSON.stringify([now.routine, now.tagPriority])) {
+  if (last && !last.steps && JSON.stringify([last.routine, last.tagPriority]) === JSON.stringify([now.routine, now.tagPriority])) {
     state.routineHistory.shift();
   }
   state.routineHistory.unshift(Object.assign({ timestamp: new Date().toISOString() }, now));
   state.routineHistory = state.routineHistory.slice(0, 10);
+}
+
+// v4.13.12: put moves on these steps of their ladders ({ name: level }, 0 = the first). The newest history entry
+// keeps the steps they leave, so that a roll back to it brings those back.
+function setSteps(steps) {
+  const left = {};
+  Object.keys(steps).forEach((name) => {
+    const level = currentLevel({ name: name });
+    if (level === steps[name]) return;
+    left[name] = level;
+    if (steps[name]) state.intensity[name] = { level: steps[name] };
+    else delete state.intensity[name];
+  });
+  if (Object.keys(left).length) state.routineHistory[0].steps = left;
 }
 
 // Take a whole routine from the history or the raw editor. Like a stored one it goes through
@@ -6787,6 +6838,27 @@ function adoptRoutine(routine, tagPriority) {
   const settings = tagPriority ? Object.assign({}, state.settings, { tagPriority: tagPriority }) : state.settings;
   state = normalizeState(Object.assign({}, state, { routine: routine, settings: settings }));
   undoRenames(before);
+  renameModules(before);
+}
+
+// v4.13.12: a module that has another name than in `before` is still the same one today. Its warm-up check and what is
+// done of it go by that name: else today's plan has it twice, once done and once not.
+function renameModules(before) {
+  ['warmup', 'cooldown', 'daily'].forEach((block) => {
+    const now = state.routine.blocks[block + 'Modules'];
+    const names = new Map();
+    before.blocks[block + 'Modules'].forEach((m) => {
+      const same = now.find((x) => x.id === m.id);
+      if (same && same.name !== m.name) names.set(m.name, same.name);
+    });
+    if (!names.size) return;
+    const key = (k) => (block === 'warmup' && names.has(k.replace(/^warmup:/, '')) ? 'warmup:' + names.get(k.replace(/^warmup:/, '')) : k);
+    state.checks = Object.fromEntries(Object.entries(state.checks).map(([k, v]) => [key(k), v]));
+    ['gym', 'daily'].forEach((tab) => state.doneToday[tab].filter((e) => e.block === block).forEach((e) => {
+      e.key = key(e.key);
+      e.moves.forEach((m) => { m.group = names.get(m.group) || m.group; });
+    }));
+  });
 }
 
 // v4.13.9: where the routine taken has a move of `before` under a name it had earlier, that is a rename back: its
@@ -6809,8 +6881,11 @@ function rollback(hidx) {
   const entry = state.routineHistory[hidx];
   if (!entry) return;
   if (!confirm('Roll back to this routine version?')) return;
+  // The steps left since that version: of a move that left several, the one it left first.
+  const steps = Object.assign({}, ...state.routineHistory.slice(0, hidx + 1).map((h) => h.steps));
   // An entry from before v4.13.3 has no tag priorities: they stay as they are.
   adoptRoutine(deepClone(entry.routine), entry.tagPriority && deepClone(entry.tagPriority));
+  setSteps(steps);
   state.dismissed = {};                  // a routine change may invalidate dismissed keys
   state.sessionTweaks = null;            // v4.8.8: tweaks were staged against the replaced routine
   saveState();
