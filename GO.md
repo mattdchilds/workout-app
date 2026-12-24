@@ -27,6 +27,7 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
+- `styles.css` has three classes nothing uses: `group-head`, `prog-hint`, `mv-flag-warn`. Dead, to take out with the next release.
 - Tests: the Coach's tools one by one and the updates of old data have no check in `smoke.js`.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
@@ -35,6 +36,20 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: a move cut to the sets done was not done (v4.13.15).** Found by reading the drawing of the cards,
+  which no go had gone through whole. Two of three sets in, and the Coach makes it two for today: the card had every dot filled, no
+  tick and no dot left to tap, and the log had it as not done. On the real functions in Node: 120 of 120, now 0 of 120.
+  The same for a superset, and for a dose that comes down by Clear, Reset, a roll back or the raw editor (SPEC v4.13.15).
+  Proof: that script before and after; 60 random days, 18 of them with a superset: each full card ticked and logged, no other
+  one ticked. `smoke.js` cuts a superset
+  and a single card by the Coach and clears the cut; it passes (3 days, seed 1).
+  Decided here: ▼ does not tick. Four sets of 30 with three done goes down to three of 60 first, so the first tap would
+  end the move at a dose he did not do. There the full, unticked card stays: the checkbox does it.
+  Not covered: the real OpenAI, so whether it heeds the new line that a dose's sets include those done.
+  Looked at and fine: the seed's session is never empty, also with every dial at Skip, at the gym and at home; no action without
+  a handler, no function without a caller but the superset bias (kept on purpose).
+  Trap: at 100 % CPU and 3 GB free, a script that has printed its result may take another minute to end: no endless loop.
 
 - **2026-12-24, Check, bugs: is what the Coach is told true? (v4.13.14).** Never looked at before. Over 400 random days on
   the real functions in Node: today was called a rest day in 138 of 296 days with work done; a session longer than

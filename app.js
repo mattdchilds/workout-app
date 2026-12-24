@@ -3400,6 +3400,7 @@ function stepLevel(ex, dir) {
 
 function resetOverride(ex) {
   delete state.intensity[ex.name];
+  completeFull();
   saveState();
   render();
 }
@@ -5889,7 +5890,8 @@ function coachSystemPrompt() {
     'THIS one instance with the tweak_today_* tools (one-off drops / adds / dose overrides that are',
     'auto-cleared when the session is finished or a new day starts). Editing the pool/goals instead',
     'changes FUTURE generated output. Both routes still stage for the athlete\'s Apply. [done] marks',
-    'work already completed today: it stays as it is, so adjust only what is left. [n of m sets done] marks a move under way:',
+    'work already completed today: it stays as it is, so adjust only what is left. [n of m sets done] marks a move under way.',
+    'The sets of a dose you give it include those n: with no more sets than n, it is done:',
     coachSessionContext(),
     '',
     'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first). REST lines are',
@@ -6101,6 +6103,7 @@ function coachApplyPending() {
   state.dismissed = {};                    // a routine change can invalidate per-session keys (mirrors rollback)
   state.sessionTweaks = trial.sessionTweaks;   // v4.8.8: today-only tweaks (as they were when no tweak tool ran)
   trial.renames.forEach((r) => renameMove(r[0], r[1]));
+  completeFull();
   say('Applied — your routine is updated. (Undo via Settings → Routine history.)' +
     (misfits.length ? '\n\nLeft out, as it no longer fits your routine as it is now:\n' + misfits.join('\n') : ''));
   saveState();
@@ -6243,7 +6246,7 @@ function onClick(e) {
     case 'coach-send': coachSend(); break;                  // v3.9 Coach
     case 'coach-explain': coachExplainMove(el.dataset.name); break;  // v4.8.6 explain a move
     case 'coach-review': coachReviewSession(); break;                // v4.8.8 review today's session
-    case 'tweak-clear': state.sessionTweaks = null; saveState(); render(); break;  // v4.8.8 clear today-only tweaks
+    case 'tweak-clear': state.sessionTweaks = null; completeFull(); saveState(); render(); break;  // v4.8.8 clear today-only tweaks
     case 'coach-new': coachNewChat(); break;
     case 'coach-apply': coachApplyPending(); break;
     case 'coach-discard': coachDiscardPending(); break;
@@ -6390,15 +6393,38 @@ function roundDone(card, k) {
   if (state.setsDone[card.name] >= rounds) {
     // Final round done — behave exactly as a manual check-off, but no post-round
     // rest clock (matching setDone stopping the clock on the final set).
-    state.checks[card.name] = true;
-    card.moves.forEach((ex) => { state.checks[ex.name] = true; state.setsDone[ex.name] = effectiveDose(ex).sets; });
-    if (state.rest && state.rest.name === card.name) state.rest = { name: null, startedAt: null };
+    completeCard(card, card.moves);
   } else if (state.checks[card.name]) {
     delete state.checks[card.name];                        // dropped below complete — unmark
     card.moves.forEach((ex) => { delete state.checks[ex.name]; });
   }
   saveState();
   render();
+}
+
+// Every set of a card is done: tick it and each of its moves, and end its rest clock.
+function completeCard(card, moves) {
+  state.checks[card.name] = true;
+  moves.forEach((ex) => { state.checks[ex.name] = true; state.setsDone[ex.name] = effectiveDose(ex).sets; });
+  if (state.rest && state.rest.name === card.name) state.rest = { name: null, startedAt: null };
+}
+
+/*
+ * v4.13.15: a dose can come down to the sets already done (the Coach, a roll back, Reset...). Such a card has all its
+ * dots filled and none left to tap, so it is done. Not after ▼: that may take several taps, and the first would end it.
+ */
+function completeFull() {
+  const build = buildSession(state);
+  const plan = state.autoSuperset ? supersetPlan(build, state.setsDone) : new Map();
+  const today = build.blocks.filter((b) => b.key !== 'warmup').map((b) => b.exercises)
+    .concat(buildDaily(state), buildCooldown(state, 'daily'));
+  new Set([].concat(...today)).forEach((ex) => {
+    const card = plan.get(ex);
+    const moves = card ? card.moves : [ex];
+    if (state.checks[ex.name] || !moves.every((m) => (state.setsDone[m.name] || 0) >= effectiveDose(m).sets)) return;
+    if (card) setRounds(card, supersetRounds(card));
+    completeCard(card || ex, moves);
+  });
 }
 
 function toggleExpand(ex) {
@@ -6925,6 +6951,7 @@ function rollback(hidx) {
   setSteps(steps);
   state.dismissed = {};                  // a routine change may invalidate dismissed keys
   state.sessionTweaks = null;            // v4.8.8: tweaks were staged against the replaced routine
+  completeFull();
   saveState();
   render();
 }
@@ -6976,6 +7003,7 @@ function saveRoutineFromEditor() {
   if (!draft.errors.length) {
     ui.routineDraft = null;
     adoptRoutine(deepClone(routine));
+    completeFull();
     saveState();
   }
   render();   // the routine as saved, or the text as typed with what is wrong with it
@@ -7333,7 +7361,7 @@ if (typeof module !== 'undefined' && module.exports) {
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
     mergeEdits,
-    syncDone, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
+    syncDone, completeFull, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
     _ui: ui,
     _set: (s) => { state = s; },
     _setSeed: (s) => { SEED_ROUTINE = s; }

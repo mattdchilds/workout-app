@@ -2395,3 +2395,15 @@ data-schema change.
 - **An equipment move the Coach had added for today stayed in the session after a switch to At home.** Now it goes, and is
   back with At gym (`applySessionTweaks`).
 - `smoke.js` checks each of these.
+
+## v4.13.15 — Cut to the sets done, a move is done
+
+Tapping the last open set dot of a card ticks it. But a dose can also come down to the sets that are done already: two of
+three sets in, and the Coach makes it two for today. The cache is `tumble-trainer-v4.13.15`; no data-schema change.
+
+- **Such a card had every dot filled, no tick, and no dot left to tap,** and the day's log had the move as not done. Now it
+  is done, and logged at the dose it was cut to (`completeFull`). So is a superset, once each of its moves is.
+- **Every way a dose comes down counts,** but one: the Coach's Apply, Clear of his today-only changes, a roll back, the raw
+  editor and Reset. **Not ▼:** it may take several taps to get where he wants, and the first would end the move.
+- The Coach is told that the sets of a dose include those done already.
+- `smoke.js` cuts a superset and a single card to the sets done, and clears the cut again: both stay done.

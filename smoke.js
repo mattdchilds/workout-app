@@ -44,6 +44,7 @@
  *     rolled back, and a superset stays one with a "|" in the new name (once);
  *   - a dose the Coach sets is what the card then shows, also on a move up its ladder, a warm-up module it renames
  *     stays done today, and a roll back undoes both (once);
+ *   - a card the Coach cuts to the sets already done is done, a superset too, and stays so (once);
  *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab and a look at
  *     another tab, and takes no name another move has (once);
  *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
@@ -835,6 +836,45 @@ function inPage() {
       if (!doneOnce(was) || cards(NEW).length) errs.push('a warm-up module renamed back is asked for again');
       return errs;
     },
+    // A superset and a card of its own, all sets done but the last; the Coach then cuts them to the sets done.
+    cutToDone() {
+      const tap = (sel) => document.querySelector(sel).click();
+      // The random clicks may have left settings that make no superset.
+      state().autoSuperset = state().settings.atGym = true;
+      state().settings.moves = 12;
+      state().sessionIntent = 'default';
+      Object.assign(state().readiness, { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good', energy: 'normal', classSoon: false });
+      tap('[data-action="tab"][data-view="today"]');
+      const names = (el) => (el.querySelector('.ss-move') ? Array.from(el.querySelectorAll('.ss-move-name')) : [el.querySelector('.card-name')]).map(title);
+      const find = (dots) => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelectorAll(dots).length > 1);
+      const calls = [];
+      const cut = ['[data-action="round-done"]', '[data-action="set-done"]:not([data-block="cooldown"])'].map((dots) => {
+        if (!find(dots)) return null;
+        const which = names(find(dots));
+        const card = () => Array.from(document.querySelectorAll('.card')).find((el) => same(names(el), which));
+        if (card().classList.contains('is-done')) card().querySelector('[data-action="check"]').click();
+        const all = Array.from(card().querySelectorAll(dots));
+        for (let k = all.filter((el) => el.classList.contains('filled')).length; k < all.length - 1; k++) card().querySelectorAll(dots)[k].click();
+        const plan = [].concat(...window.TumbleTrainer.buildSession().blocks.map((b) => b.exercises));
+        which.forEach((name) => {
+          const d = plan.find((ex) => ex.name === name).dose;
+          calls.push({ name: 'tweak_today_dose', summary: 'Cut', args: { name, dose: { sets: all.length - 1, amount: d.amount, unit: d.unit } } });
+        });
+        return { card, which, early: card().classList.contains('is-done') };
+      });
+      if (cut.includes(null)) return ['no superset or no card of its own today, so a move cut short was not tried'];
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      ui.coach.pending = { calls, day: state().dayStamp };
+      tap('[data-action="tab"][data-view="coach"]');
+      tap('[data-action="coach-apply"]');
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      tap('[data-action="tab"][data-view="today"]');
+      const open = () => cut.filter((c) => c.early || !c.card() || !c.card().classList.contains('is-done') ||
+        !c.which.every((name) => state().checks[name] && kept('gym').some((e) => e.key === name))).map((c) => c.which.join(' + '));
+      const errs = open().map((n) => 'cut by the Coach to the sets done already, "' + n + '" is not done');
+      tap('[data-action="tweak-clear"]');
+      return errs.concat(errs.length ? [] : open().map((n) => 'done after the Coach cut it, "' + n + '" is open again once that is cleared'));
+    },
     // A superset done today, one of its moves then renamed to a name with the character that joins the names in its key.
     renameInSuperset() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -1298,6 +1338,9 @@ async function main() {
     check(await ev('__smoke.coachDose()'));
     trail.push('(the Coach set a dose and renamed a module, rolled back)');
     await whole('after a dose was rolled back');
+    check(await ev('__smoke.cutToDone()'));
+    trail.push('(the Coach cut two cards to the sets done, cleared)');
+    await whole('after the Coach cut a card to the sets done');
     check((await ev('__smoke.renameInSuperset()')).concat(await ev('__smoke.addForm()')));
     trail.push('(a move of a superset renamed, a move added)');
     await whole('after a move was added');

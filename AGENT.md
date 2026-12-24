@@ -189,3 +189,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.13.14: the Coach is told what is so of today, renamed moves, ladders and the Daily modules (`coachSystemPrompt` and the
   `coach...Context` functions: what you change in the planner or the log, change there too); At home also drops an equipment
   move the Coach added for the day.
+- v4.13.15: a card whose dose comes down to the sets already done is done (`completeFull`: call it wherever a dose changes
+  other than by ▲ / ▼).
