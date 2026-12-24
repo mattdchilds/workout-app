@@ -3151,15 +3151,16 @@ function buildFutureSession(st, offset) {
   offset = Math.max(0, offset | 0);
   if (!offset) return buildSession(st);
   const sim = deepClone(st);
-  // v4.1 (Phase 3): a future day must NOT inherit today's readiness/intent — those are
-  // a "how do I feel right now" input. Previews generate the neutral, all-good session.
-  sim.readiness = defaultReadiness();
-  sim.sessionIntent = 'default';
   sim.log = sim.log ? sim.log.slice() : [];
   for (let step = 0; step < offset; step++) {
     const build = buildSession(sim);
     sim.log.push(simulatedLogEntry(sim, build));
-    sim.doneToday = emptyDone();                 // v4.11: today's completed work stays today's
+    // What belongs to today ends with it, as in finishSession: the completed work (v4.11) and the
+    // readiness dials / intent (v4.1). Not before the first step: that one is today's session, and
+    // what it holds decides what comes next (v4.13.7).
+    sim.doneToday = emptyDone();
+    sim.readiness = defaultReadiness();
+    sim.sessionIntent = 'default';
     sim.session += 1;
   }
   return buildSession(sim);

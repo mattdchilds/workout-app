@@ -22,6 +22,7 @@
  *     when ▲ was tapped after the tick;
  *   - the app left open overnight starts the new day when it comes back into view, and the first set
  *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap);
+ *   - with a readiness dial set, the look ahead to the next session shows what comes once today's is done (once);
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
@@ -333,6 +334,26 @@ function inPage() {
       if (loggedDaily === 1) daily.forEach((e) => look(st.dailyLog[st.dailyLog.length - 1], e, 'daily'));
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
+    },
+    // With a dial set that changes today's session, look ahead one session, then do all of today's.
+    lookAhead() {
+      const press = (sel) => { if (!document.querySelector(sel)) document.querySelector('[data-action="toggle-readiness"]').click(); document.querySelector(sel).click(); };
+      this.tapTab();
+      press('[data-action="readiness-reset"]');
+      const was = this.names(window.TumbleTrainer.buildSession());
+      press('[data-action="readiness-intent"][data-intent="upper"]');
+      if (this.names(window.TumbleTrainer.buildSession()) === was) return ['the intent "Upper" changed nothing, so the look ahead was not tried'];
+      this.ahead = this.names(window.TumbleTrainer.buildFutureSession(1));
+      window.TumbleTrainer.buildSession().blocks.forEach((bl) => bl.exercises.forEach((ex) => {
+        state().checks[bl.key === 'warmup' ? 'warmup:' + ex.group : ex.name] = true;
+      }));
+      this.tapTab();
+      return [];
+    },
+    names: (session) => session.blocks.map((bl) => bl.key + ': ' + bl.exercises.map((ex) => ex.name).join(', ')).join('\n'),
+    lookedRight() {
+      const came = this.names(window.TumbleTrainer.buildSession());
+      return came === this.ahead ? [] : ['the look ahead showed\n' + this.ahead + '\nand what came is\n' + came];
     },
     // A question that gets no answer, twice over, and then one that comes while he fills in a form.
     async coachTyping() {
@@ -762,6 +783,11 @@ async function main() {
       check(end.errs);
       if (overnight) check(await ev('__smoke.firstSet()'));
     }
+
+    check(await ev('__smoke.lookAhead()'));
+    trail.push('(a session with the intent "Upper", all done)');
+    await ev('__smoke.midnight(), __smoke.tapTab()');
+    check((await ev('__smoke.dayEnded()')).errs.concat(await ev('__smoke.lookedRight()')));
 
     // The Coach, then getting things back. Each time the state must be what the next start makes of it.
     yes = true;

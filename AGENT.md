@@ -170,3 +170,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   redraws the Coach's tab only.
 - v4.13.6: opens without a network also when another app deleted its cache (`sw.js`, HTTP cache); an app left open asks
   for a new release (`onResume`) and starts it on the next new day (`startNewRelease`).
+- v4.13.7: the look ahead plays today's session through with today's dials (`buildFutureSession`).

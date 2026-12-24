@@ -28,11 +28,27 @@ Candidate free-time work, one line each.
   do; for Add tag a comment calls it accepted).
 - The add-a-move form takes the name of a warm-up, cool-down or Daily move: a tick on one is then a tick on both. The
   Coach is refused such a name (`nameTakenInRoutine`).
-- The generator (`selectMoves` and what it calls): the one part no bug check has looked at yet.
+- With the seed's own settings, 12 of the 41 pool moves never come in 60 sessions at the gym, 5 at home (Copenhagen plank,
+  Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
+- The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
+  a row show the same one. By reading. A change he would notice: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, Check, bugs: the generator (v4.13.7).** One fault, mended: with a readiness dial or an intent set, ▶ on the
+  Gym tab showed a next session that did not come. It played today's session through as if no dial were set.
+  Proof, on the real functions in Node over random states: before, wrong on 239 of 409 days with a dial and on 0 of 449
+  without; after, on 0 of 32 with one, and in a second script 603 looks 1 to 3 sessions ahead all came true. New check
+  in `smoke.js`, which passes (3 days, seed 1); with v4.13.6's `app.js` it fails.
+  Held up, over 1,045 random days with Always moves, ticks, dials and the Coach's today-only changes: no completed move lost
+  or doubled, no tick changes the plan, no Always move left out without a reason. Over 858 without those: never over the
+  slider, a family's limit or a load budget, no move that is off, over a dial or needs the gym at home; the cards drawn
+  are the ones the picker counted.
+  Not covered: his own routine and log; a look ahead still takes it that all of today's session gets done.
+  Looks like a fault and is none: the cool-down's Posture module never comes on a gym day with a jump in it (SPEC v4.4).
+  Trap: at 100 % CPU a tool call that starts `sed` took over 2 minutes; read files with the Read tool then.
 
 - **2026-12-24, free time: no signal, no app; and an app left open never got a new release (v4.13.6).** The last Menu
   item, "to try", was real: 3 mornings in memory, 0 times asked. Reading `sw.js` for it showed the worse one: the food

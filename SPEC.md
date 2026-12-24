@@ -2272,3 +2272,13 @@ address, as on github.io. The cache is `tumble-trainer-v4.13.6`; no data-schema 
   half-typed question in the Coach, a failed save, or its files gone from the cache.
 - `smoke.js` puts out a new release with the app left open, beside a cache of another app, and then opens the app
   with no cache and no network.
+
+## v4.13.7 — The look ahead knows today's dials
+
+The cache is `tumble-trainer-v4.13.7`; no data-schema change.
+
+- **▶ on the Gym tab showed a next session that did not come** when today had a readiness dial or an intent set.
+  `buildFutureSession` put the dials back to neutral before it played today's session through, so it took moves for
+  done today that the dials had left out, and the other way round. Now today is played through with its own dials, and
+  the sessions after it with none, as before.
+- `smoke.js` sets an intent, looks ahead, does all of today's session and compares what comes the next day.
