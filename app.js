@@ -3045,8 +3045,8 @@ const MOVE_SECTIONS = [
  * current session index, so a stamp for any other session is ignored (future previews build on a
  * bumped index and naturally skip them). Main blocks only — warm-up/cool-down/daily never see this.
  *   drops : remove selected moves by name.
- *   adds  : append an EXISTING pool move by name (defensive re-checks: skip if missing, disabled, or
- *           now failing readiness — readiness can change after a tweak was staged). Stamped `tweaked`.
+ *   adds  : append an EXISTING pool move by name (defensive re-checks: skip if missing, disabled, now
+ *           failing readiness, or gym-only and At home — each can change after Apply). Stamped `tweaked`.
  *   doses : stamp a literal today-only dose on a move (`tweakDose`); effectiveDose returns it verbatim.
  */
 function applySessionTweaks(st, selected) {
@@ -3067,6 +3067,7 @@ function applySessionTweaks(st, selected) {
       const mv = pool.find((x) => x && x.name === name);
       if (!mv || mv.disabled) return;
       if (!passesReadiness(mv, caps)) return;   // readiness can change after staging — re-check defensively
+      if (st.settings.atGym === false && (mv.tags || []).indexOf('gym-only') !== -1) return;   // v4.13.14
       out.push(Object.assign({}, mv, { tweaked: true }));
       present.add(name);
     });
@@ -5121,9 +5122,9 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'add_daily_move',
-    description: 'Add a move to a DAILY practice module. moduleId must be one of: "jumps" (stim, pinned), "handstand" (skill), "shin-armor" (armor, pinned). The daily block is done EVERY day and logged in Daily history, so doses must stay light / sub-maximal (maintenance stim/skill/armor, not training volume). Move name must be unique across the whole routine.',
+    description: 'Add a move to a DAILY practice module. moduleId is the id of one of the Daily modules (blocks.dailyModules). The daily block is done EVERY day and logged in Daily history, so doses must stay light / sub-maximal (maintenance stim/skill/armor, not training volume). Move name must be unique across the whole routine.',
     parameters: { type: 'object', properties: {
-      moduleId: { type: 'string', description: 'one of jumps / handstand / shin-armor' },
+      moduleId: { type: 'string' },
       move: COACH_DAILY_MOVE_SCHEMA
     }, required: ['moduleId', 'move'] }
   },
@@ -5661,15 +5662,20 @@ function coachSettingsContext() {
         .map((m) => m.name + '=' + enjoymentLabel(moveEnjoyment(m))).join(', ') || '(all neutral)') + '\n' +
     // v4.8.5: Superset bias hidden (pinned to 0) — no longer surfaced to the coach.
     'moves/session: ' + state.settings.moves +
+    // v4.13.14: else a session that lists more moves than this looks like a fault of the planner.
+    (state.autoSuperset ? ' (Auto superset is on: a Floor move in a superset counts as half, so a session can list more)' : '') +
     ' · gymnastics classes this week: ' + weeklyClasses(state.settings) + '\n' +
     'Readiness (today, athlete-set): ' + (rParts.length ? rParts.join(', ') : 'all good') + '\n' +
     'Session intent: ' + (intent === 'default' ? 'default' : INTENT_LABELS[intent]);
 }
 
-// The moves above step 1 of their ladder, with the dose they are at now.
+// The moves above step 1 of their ladder, with the dose they are at now. The step as the card says it: a
+// ladder made shorter leaves a higher one stored.
 function coachLadderContext() {
-  return [].concat(...collectPools(state.routine)).filter((ex) => ex && currentLevel(ex) > 0)
-    .map((ex) => ex.name + ': step ' + (currentLevel(ex) + 1) + ', ' + formatDose(effectiveDose(ex))).join('; ') || '(none)';
+  return [].concat(...collectPools(state.routine)).filter((ex) => ex && currentLevel(ex) > 0).map((ex) => {
+    const steps = progressionLadder(ex).length;
+    return ex.name + ': step ' + Math.min(currentLevel(ex) + 1, steps) + ' of ' + steps + ', ' + formatDose(effectiveDose(ex));
+  }).join('; ') || '(none)';
 }
 
 // v4.8.6: compact prose of what the session planner ACTUALLY generated today — the warm-up,
@@ -5679,14 +5685,19 @@ function coachLadderContext() {
 // try/catch so a generator failure degrades to a one-line note instead of breaking the prompt.
 function coachSessionContext() {
   const lines = [];
+  // v4.11: completed work is marked, so the Coach plans around it; v4.13.14: and work under way.
+  const mark = (ex, key) => {
+    const sets = state.setsDone[ex.name] || 0;
+    return state.checks[key] ? ' [done]' : sets ? ' [' + sets + ' of ' + cardDose(ex).sets + ' sets done]' : '';
+  };
   try {
     const built = buildSession(state);
     lines.push('Session #' + built.session + ' · Day ' + built.day);
-    // v4.11: completed work is marked, so the Coach plans around it. Warm-up checks are per module.
+    // Warm-up checks are per module.
     built.blocks.forEach((b) => {
       const moves = (b.exercises || []).map((ex) =>
         ex.name + ' (' + formatDose(loggedDose(ex)) + ')' +
-        (state.checks[b.key === 'warmup' && ex.group ? 'warmup:' + ex.group : ex.name] ? ' [done]' : '')).join('; ');
+        mark(ex, b.key === 'warmup' && ex.group ? 'warmup:' + ex.group : ex.name)).join('; ');
       lines.push(b.title + ': ' + (moves || '(none)'));
     });
   } catch (e) {
@@ -5694,7 +5705,7 @@ function coachSessionContext() {
   }
   try {
     const daily = buildDaily(state).map((ex) =>
-      ex.name + ' (' + formatDose(loggedDose(ex)) + ')' + (state.checks[ex.name] ? ' [done]' : '')).join('; ');
+      ex.name + ' (' + formatDose(loggedDose(ex)) + ')' + mark(ex, ex.name)).join('; ');
     lines.push('Daily practice: ' + (daily || '(none)'));
   } catch (e) {
     lines.push('Daily practice: (unavailable)');
@@ -5723,13 +5734,18 @@ function coachWorkoutHistoryContext(todayKey) {
     String(b.entry.date || '').localeCompare(String(a.entry.date || ''))).slice(0, 16);
   if (!recent.length) return '(no completed workout history yet)';
   const today = todayKey || localDayKey();
-  const out = ['Today is ' + today + '.'];
+  // v4.13.14: today is logged only once it is over, so it is no rest day when something is ticked already.
+  const began = Object.keys(state.checks).length > 0 || Object.keys(state.setsDone).some((k) => state.setsDone[k] > 0);
+  const out = ['Today is ' + today + '.' + (began ? ' It is under way and not logged yet: see what is marked done in today\'s session.' : '')];
+  // The log keeps the name a move had when it was done (`was`); the Coach knows only the one it has now.
+  const pool = [].concat(...collectPools(state.routine)).filter(Boolean);
+  const nameNow = (n) => (pool.find((m) => m.name === n) || pool.find((m) => loggedNames(m).includes(n)) || { name: n }).name;
   // v4.9.1: spell out the days with NOTHING logged, so the coach stops reading the list as
   // back-to-back training days. `cursor` walks from today back through each entry's date.
   let cursor = today;
   const gapLine = (newer, older, newerIsToday) => {
     const first = shiftDayKey(older, 1);
-    const last = newerIsToday ? newer : shiftDayKey(newer, -1);   // today itself may still be un-logged
+    const last = newerIsToday ? newer : shiftDayKey(newer, -1);
     const n = dayKeyDiff(first, last) + 1;
     if (n < 1 || (newerIsToday && n === 1)) return;               // today alone isn't a rest day yet
     out.push((n === 1 ? first : first + ' to ' + last) + ' - REST: no workout logged (' + n +
@@ -5742,13 +5758,13 @@ function coachWorkoutHistoryContext(todayKey) {
     const date = entry.calendarDay || (item.kind === 'Daily' && entry.day
       ? entry.day : String(entry.date || '').slice(0, 10));
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && date < cursor) {
-      gapLine(cursor, date, cursor === today && out.length === 1);
+      gapLine(cursor, date, cursor === today && out.length === 1 && !began);
       cursor = date;
     }
     const label = item.kind === 'Gym'
       ? 'Gym session #' + entry.session + ' (Day ' + entry.day + ')'
       : 'Daily practice (' + (entry.mode || 'standard') + ')';
-    const names = done.map((ex) => ex.name).join(', ') || 'nothing completed';
+    const names = done.map((ex) => nameNow(ex.name)).join(', ') || 'nothing completed';
     out.push(date + ' - ' + label + ': ' + done.length + '/' + exercises.length + ' done - ' + names +
       (entry.note ? ' - note: ' + entry.note : ''));
   });
@@ -5807,9 +5823,9 @@ function coachSystemPrompt() {
     'WARM-UP / COOL-DOWN / DAILY MODULES (editable):',
     '- Warm-up, cool-down and Daily are assembled from their blocks.*Modules arrays. Their module',
     '  structure (ids, names, roles, contexts, pinning, pick counts) and contained moves are editable.',
-    '- The default Daily modules are:',
-    '  "jumps" (stim, pinned), "handstand" (skill), "shin-armor" (armor, pinned). Pinned modules appear',
-    '  EVERY day; the non-pinned handstand module only shows in standard/long daily mode.',
+    '- The Daily modules now: ' + dailyModules(state.routine).map((m) => '"' + m.id + '" (' + m.role +
+      (warmupModulePinned(m, 'daily') ? ', pinned' : '') + ')').join(', ') + '. Pinned modules appear',
+    '  EVERY day; the others only show in standard/long daily mode.',
     '- The daily block is done EVERY day and is logged at the calendar-day rollover. Doses must stay light and sub-maximal:',
     '  this is stim / skill / armor maintenance, not training volume. Do not prescribe heavy or high-rep work.',
     '- A daily move needs: name (unique across the WHOLE routine — pool plus every warm-up/daily/cool-down',
@@ -5873,7 +5889,7 @@ function coachSystemPrompt() {
     'THIS one instance with the tweak_today_* tools (one-off drops / adds / dose overrides that are',
     'auto-cleared when the session is finished or a new day starts). Editing the pool/goals instead',
     'changes FUTURE generated output. Both routes still stage for the athlete\'s Apply. [done] marks',
-    'work already completed today: it stays as it is, so adjust only what is left:',
+    'work already completed today: it stays as it is, so adjust only what is left. [n of m sets done] marks a move under way:',
     coachSessionContext(),
     '',
     'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first). REST lines are',

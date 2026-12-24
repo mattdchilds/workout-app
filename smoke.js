@@ -14,7 +14,8 @@
  *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
  *     built by: nothing over a dial, off, at home without the gym for it, or twice; the load budgets, one move a
  *     family, the number of moves, and every Always move that nothing keeps out (written out in `broken`);
- *   - each readiness dial, Upper, At home and a move's Off do on screen what they say, on the Gym and the Daily tab;
+ *   - each readiness dial, Upper, At home (also for a move the Coach added today) and a move's Off do on screen what
+ *     they say, on the Gym and the Daily tab;
  *     a set starts the rest clock, which says Go, and the last set ends it (once);
  *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work"),
  *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
@@ -35,6 +36,8 @@
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
  *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
+ *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
+ *     steps and Daily modules as they are now, and why a session lists more moves than the slider says (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
  *   - a move the Coach renames keeps its ladder step and what is done of it today, also when the rename is
@@ -217,7 +220,8 @@ function inPage() {
       return '';
     };
     const free = (m) => done('gym', 'main', m.name) || m.tweaked;
-    main.filter((m) => !free(m) && why(m)).forEach((m) => errs.push('the session has "' + m.name + '", which ' + why(m)));
+    const chosen = (m) => m.tweaked && /^(has a tag|serves)/.test(why(m));   // the Coach may add these for today
+    main.filter((m) => !done('gym', 'main', m.name) && !chosen(m) && why(m)).forEach((m) => errs.push('the session has "' + m.name + '", which ' + why(m)));
 
     // [what, what a move adds to it, the most of it, whether a dial lowered that most today]
     const easy = (cond, low, most) => [cond ? Math.min(low, most) : most, cond];
@@ -374,6 +378,10 @@ function inPage() {
       if (!same(seen(), before)) errs.push('Reset does not bring the session back');
       const gymOnly = () => seen().filter((m) => (m.tags || []).includes('gym-only')).length;
       if (!gymOnly()) errs.push('no move needs the gym, so At home was not tried');
+      const there = seen();
+      const extra = b.moves.find((m) => (m.tags || []).includes('gym-only') && !there.includes(m));
+      state().sessionTweaks = { session: state().session, drops: [], adds: [extra.name], doses: {} };
+      if (!seen().includes(extra)) errs.push('the move the Coach added for today is not in the session');
       this.flipGym();
       if (gymOnly()) errs.push('At home there is still a move that needs the gym');
       this.flipGym();
@@ -393,6 +401,32 @@ function inPage() {
       if (!await soon(() => /^Go /.test(clock()))) errs.push('with the rest over, the clock says ' + clock());
       for (let i = 1; i < dots; i++) card().querySelectorAll('.set-dot')[i].click();
       if (document.querySelector('#rest-timer') || !card().classList.contains('is-done')) errs.push('after the last set the rest clock runs on, or the card is not done');
+      this.back(was);
+      return errs;
+    },
+    // What the Coach is told of today and of the days before: with nothing done yet, then with one card done and one begun.
+    coachTold() {
+      const errs = [];
+      const st = state();
+      const was = JSON.stringify(st);
+      const told = (text, what) => { if (!coachSystemPrompt().includes(text)) errs.push('the Coach is not told ' + what + ': "' + text + '"'); };
+      const move = st.routine.blocks.moves[0];
+      move.was = ['smoke before'];
+      st.intensity[move.name] = { level: 999 };
+      st.routine.blocks.dailyModules[0].id = 'smoke-id';
+      st.log = [{ session: 1, day: 'A', date: new Date().toISOString(), calendarDay: shiftDayKey(st.dayStamp, -3), exercises: [{ name: 'smoke before', done: true }] }];
+      document.querySelector('[data-action="tab"][data-view="today"]').click();
+      const steps = progressionLadder(move).length;
+      told(move.name + ': step ' + steps + ' of ' + steps, 'the step of a move whose ladder got shorter');
+      told('1/1 done - ' + move.name, 'a move done before by the name it has now');
+      told('"smoke-id" (', 'the Daily modules as they are');
+      told('counts as half', 'why a session can list more moves than the slider says');
+      told('(3 days, incl. today so far)', 'that nothing is done today either');
+      document.querySelector('[data-action="check"]').click();
+      Array.from(document.querySelectorAll('.card:not(.is-done)')).find((el) => el.querySelectorAll('.set-dot').length > 1).querySelector('.set-dot').click();
+      told(') [done]', 'what is done today');
+      told(') [1 of ', 'of a move under way');
+      told('(2 days)', 'that today is no rest day');
       this.back(was);
       return errs;
     },
@@ -1184,6 +1218,7 @@ async function main() {
 
     check(await ev('__smoke.controls()'));
     check(await ev('__smoke.mixes(' + SEED + ')'));
+    check(await ev('__smoke.coachTold()'));
 
     for (let day = 1; day <= DAYS; day++) {
       await ev('__smoke.startSession()');

@@ -13,6 +13,10 @@ What waits on your eyes or a decision. Delete an entry once answered.
 - **Should the Coach's proposal show the new dose?** Today it says "Update move: Wrist lifts (dose)", and you see the number
   only after Apply. It could say "Wrist lifts: 3 × 10, now 3 × 14". Yes or no. (Half a minute.)
 
+- **Should the Coach see the doses you did?** Of past days it is told which moves you completed, not at what dose. With "Hollow
+  body hold 3 × 30 sec" in place of the name alone it could say when to move up. Each question gets about 6 % longer, so
+  that much dearer. Yes or no. (Half a minute.)
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -23,12 +27,26 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
-- Tests: the Coach's tools one by one, the updates of old data and the history the Coach is told have no check in `smoke.js`.
+- Tests: the Coach's tools one by one and the updates of old data have no check in `smoke.js`.
+- The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
+  so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, Check, bugs: is what the Coach is told true? (v4.13.14).** Never looked at before. Over 400 random days on
+  the real functions in Node: today was called a rest day in 138 of 296 days with work done; a session longer than
+  "moves/session" had no reason with it, 261 of 261; a move with some sets done looked not begun, 200 of 200; a renamed
+  move stood in the history under a name the routine no longer has, 58 of 58; the Daily modules were a fixed list; the
+  step on a shortened ladder did not exist, 36 of 41. Found on the way: an equipment move the Coach had added for today
+  stayed after a switch to At home, 191 of 191. All mended (SPEC v4.13.14). Past days and rest days were told right.
+  Proof: the same script gives 0 on each after the change (120 days, two seeds). The new checks in `smoke.js` fail the old
+  `app.js` on every point; the app passes (2 days, seed 1, and beside it 1 day, seed 2).
+  Decided here: only what was untrue or misleading is mended; that the Coach hears more is a proposal (above).
+  Not covered: the real OpenAI, so whether its answers get better; a renamed warm-up module keeps its old name in the history.
+  Trap: two short `smoke.js` runs side by side (2 days and 1 day) took 2 min at 100 % CPU and cover both ways a day turns.
 
 - **2026-12-24, free time: a move without a name (v4.13.13).** The Menu item was real and wider than it said. On the real
   functions in Node the Coach's tools took 14 of 24 bad names (empty, blanks, a number, null); one renamed to nothing was

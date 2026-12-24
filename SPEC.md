@@ -2378,3 +2378,20 @@ ways in did not. The cache is `tumble-trainer-v4.13.13`; no data-schema change.
 - **Only what the edit brings is refused.** A routine that had such a fault before still loads, from the store or a backup,
   and still takes other edits. So the check is not in `validateRoutine`.
 - `smoke.js` tries both in the editor.
+
+## v4.13.14 — What the Coach is told is so
+
+Each question to the Coach goes with a text on the settings, today's session and the last days (`coachSystemPrompt`). Read
+against what the app does, over random days, it was wrong or silent in these. The cache is `tumble-trainer-v4.13.14`; no
+data-schema change.
+
+- **Today was called a rest day though work was done,** whenever the day before had been free: "REST: 4 days, incl. today
+  so far", with today's moves marked done a few lines up. Now the rest ends yesterday, and it says today is under way.
+- **"moves/session: 10" stood over a session of 13,** without a word that a Floor move in a superset counts as half.
+- **A move with some sets done looked not begun.** It is marked "[1 of 3 sets done]".
+- **A move the Coach had renamed stood in the history under its old name,** which the routine no longer has.
+- **The Daily modules were a fixed list,** also after the Coach had added or deleted one. They come from the routine now.
+- **A ladder step** is told as the card says it, "step 4 of 9". On a ladder made shorter it was one that does not exist.
+- **An equipment move the Coach had added for today stayed in the session after a switch to At home.** Now it goes, and is
+  back with At gym (`applySessionTweaks`).
+- `smoke.js` checks each of these.

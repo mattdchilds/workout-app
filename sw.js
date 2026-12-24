@@ -2,7 +2,7 @@
    Cache-first, offline-first. Bump CACHE on every asset change so the
    activate handler evicts the stale cache. */
 
-const CACHE = 'tumble-trainer-v4.13.13';
+const CACHE = 'tumble-trainer-v4.13.14';
 
 const ASSETS = [
   './',

@@ -186,3 +186,6 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   roll back); a module that gets another name stays done today (`renameModules`).
 - v4.13.13: the Coach and the raw editor take no move without a name, the editor none with the name of a move in another
   block (`nameErrors`; not in `validateRoutine`, so that an old backup with that fault still loads).
+- v4.13.14: the Coach is told what is so of today, renamed moves, ladders and the Daily modules (`coachSystemPrompt` and the
+  `coach...Context` functions: what you change in the planner or the log, change there too); At home also drops an equipment
+  move the Coach added for the day.
