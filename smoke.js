@@ -35,7 +35,8 @@
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
- *     Apply makes those and nothing else, so what was changed while it was thinking or since stays (once);
+ *     Apply makes those and nothing else, so what was changed while it was thinking or since stays; an edit that
+ *     would do nothing is not among them (once);
  *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
  *     steps and Daily modules as they are now, and why a session lists more moves than the slider says (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
@@ -49,13 +50,14 @@
  *     another tab, and takes no name another move has (once);
  *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
  *     routine saved has that edit and what was changed on the other tabs since; it takes no move without a name
- *     or with the name of one in another block; a half-typed athlete profile is
+ *     or with the name of one in another block, no dose without a unit, and nothing that no tab can be drawn
+ *     with; a half-typed athlete profile is
  *     saved when the app goes out of view (once);
  *   - a backup brings back everything after Clear, has no OpenAI key in it, and one cut off half way changes
  *     nothing (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
- *   - a save that fails is said on screen, and a stored state that cannot be read is left alone (once);
+ *   - a save that fails is said on screen, and a stored state that cannot be read or drawn is left alone (once);
  *   - a new release reaches an app that is left open, on the next new day, and leaves the caches of other apps
  *     alone; with this app's cache deleted by another, it still opens without a network (once);
  *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
@@ -719,7 +721,9 @@ function inPage() {
       c.cut = stepped().find((n) => n !== c.move);
       c.tag = tag;
       const call = (id, name, args) => ({ type: 'function_call', call_id: id, name: name, arguments: JSON.stringify(args) });
-      answers.push([call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight }), call('d', 'set_tag_priority', { tagId: c.tag, priority: 5 }),
+      const off = c.off = state().routine.blocks.warmupModules[0].moves[0].name;
+      answers.push([call('x', 'update_module_move', { block: 'warmup', name: off, patch: { disabled: true } })],
+        [call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight }), call('d', 'set_tag_priority', { tagId: c.tag, priority: 5 }),
         call('e', 'delete_move', { name: c.cut })],
         [call('b', 'update_move', { name: c.move, patch: { why: 'smoke' } }), call('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
         [{ type: 'message', content: [{ type: 'output_text', text: 'Done.' }] }]);
@@ -729,6 +733,7 @@ function inPage() {
         const errs = [];
         const card = (document.querySelector('.coach-pending') || {}).textContent || '';
         [c.goal, c.move, c.gone, c.tag, c.cut].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
+        if (card.indexOf(c.off) !== -1) errs.push('the Coach may switch off "' + c.off + '", which does nothing in the warm-up: ' + card);
         tap('[data-action="tab"][data-view="settings"]');
         slide('goal-weight');                               // the first goal: the Coach changes the last
         sessionStorage.setItem('smoke.before', JSON.stringify(this.undoable()));   // for coachUndo, a reload later
@@ -847,18 +852,20 @@ function inPage() {
       tap('[data-action="tab"][data-view="today"]');
       const names = (el) => (el.querySelector('.ss-move') ? Array.from(el.querySelectorAll('.ss-move-name')) : [el.querySelector('.card-name')]).map(title);
       const find = (dots) => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelectorAll(dots).length > 1);
+      // Nothing done to begin with. First of all, as a superset un-ticked may be regrouped.
+      const isDone = () => Array.from(document.querySelectorAll('.card.is-done')).find((el) => el.querySelectorAll('.set-dot, [data-action="round-done"]').length > 1);
+      while (isDone()) isDone().querySelector('[data-action="check"]').click();
       const calls = [];
       const cut = ['[data-action="round-done"]', '[data-action="set-done"]:not([data-block="cooldown"])'].map((dots) => {
         if (!find(dots)) return null;
         const which = names(find(dots));
         const card = () => Array.from(document.querySelectorAll('.card')).find((el) => same(names(el), which));
-        if (card().classList.contains('is-done')) card().querySelector('[data-action="check"]').click();
         const all = Array.from(card().querySelectorAll(dots));
         for (let k = all.filter((el) => el.classList.contains('filled')).length; k < all.length - 1; k++) card().querySelectorAll(dots)[k].click();
         const plan = [].concat(...window.TumbleTrainer.buildSession().blocks.map((b) => b.exercises));
         which.forEach((name) => {
           const d = plan.find((ex) => ex.name === name).dose;
-          calls.push({ name: 'tweak_today_dose', summary: 'Cut', args: { name, dose: { sets: all.length - 1, amount: d.amount, unit: d.unit } } });
+          calls.push({ name: 'tweak_today_dose', summary: 'Cut', args: { name, dose: Object.assign({}, d, { sets: all.length - 1 }) } });
         });
         return { card, which, early: card().classList.contains('is-done') };
       });
@@ -978,6 +985,19 @@ function inPage() {
         at('[data-action="save-routine"]').click();
         if (JSON.stringify(state().routine) !== before || !at('#routine-errors.show')) errs.push('the routine editor took a move named "' + name + '"');
       });
+      const faults = {
+        'a dose without a unit': (r) => { delete r.blocks.moves[0].dose.unit; },
+        'goals that are no list': (r) => { r.blocks.moves[0].goals = 5; },
+        'care goals that are no list': (r) => { r.blocks.warmupModules[0].moves[0].care = 'posture'; },
+        'a slider without a range': (r) => { r.structure.sliders.moves = 15; }
+      };
+      Object.keys(faults).forEach((what) => {
+        const bad = JSON.parse(typed);
+        faults[what](bad);
+        type('#routine-json', JSON.stringify(bad));
+        at('[data-action="save-routine"]').click();
+        if (JSON.stringify(state().routine) !== before || !at('#routine-errors.show')) errs.push('the routine editor took ' + what);
+      });
       const want = JSON.parse(JSON.stringify(state().routine));
       want.blocks.moves.find((m) => m.name === last).why = 'smoke typed';
       type('#routine-json', typed);
@@ -1062,16 +1082,21 @@ function inPage() {
       return errs;
     },
     // Cut the stored state off half way. After a reload it must still be there, and said to be unreadable.
-    cutStored() {
-      this.whole = localStorage.getItem('tumbleTrainer.v2');
-      sessionStorage.setItem('smoke.whole', this.whole);
-      localStorage.setItem('tumbleTrainer.v2', this.whole.slice(0, this.whole.length / 2));
+    // Cut off half way, or whole but with a fault its tab cannot be drawn with.
+    spoilStored(cut) {
+      const whole = localStorage.getItem('tumbleTrainer.v2');
+      const odd = JSON.parse(whole);
+      odd.view = 'moves';
+      odd.routine.blocks.moves.forEach((m) => { m.care = 5; });
+      const bad = cut ? whole.slice(0, whole.length / 2) : JSON.stringify(odd);
+      sessionStorage.setItem('smoke.whole', whole);
+      sessionStorage.setItem('smoke.bad', bad);
+      localStorage.setItem('tumbleTrainer.v2', bad);
     },
-    cutKept() {
-      const whole = sessionStorage.getItem('smoke.whole');
-      const errs = localStorage.getItem('tumbleTrainer.v2') === whole.slice(0, whole.length / 2) && document.querySelector('.init-error')
-        ? [] : ['a stored state that cannot be read was written over'];
-      localStorage.setItem('tumbleTrainer.v2', whole);
+    spoiltKept() {
+      const errs = localStorage.getItem('tumbleTrainer.v2') === sessionStorage.getItem('smoke.bad') && document.querySelector('#unreadable-save')
+        ? [] : ['a stored state that cannot be read or drawn was written over, or there is no way to save it'];
+      localStorage.setItem('tumbleTrainer.v2', sessionStorage.getItem('smoke.whole'));
       return errs;
     },
     // Delete a move, then roll back to the routine that had it. Returns its name.
@@ -1364,12 +1389,14 @@ async function main() {
     check(await ev('__smoke.twoCopies()'));
     trail.push('(the store is full, then unreadable)');
     check(await ev('__smoke.storageFull()'));
-    await ev('__smoke.cutStored()');
-    await cdp.send('Page.reload');
-    await ready();
-    check(await ev('__smoke.cutKept()'));
-    await cdp.send('Page.reload');
-    await ready();
+    for (const cut of [true, false]) {
+      await ev('__smoke.spoilStored(' + cut + ')');
+      await cdp.send('Page.reload');
+      await ready();
+      check(await ev('__smoke.spoiltKept()'));
+      await cdp.send('Page.reload');
+      await ready();
+    }
     check(await ev('__smoke.importOld()'));
     trail.push('(imported an old backup)');
     for (let i = 0; i < 200 && !(await ev('__smoke.imported()')); i++) await new Promise((ok) => setTimeout(ok, 50));

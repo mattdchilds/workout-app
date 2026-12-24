@@ -367,15 +367,6 @@ html, body {
   cursor: pointer;
 }
 
-/* --- Warm-up group sub-headers (Feature C) --- */
-.group-head {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: var(--muted);
-  margin: 10px 0 6px 2px;
-}
 .skill-empty { margin: 0 0 12px; }
 
 /* --- Buttons --- */
@@ -490,18 +481,6 @@ textarea {
   margin-right: auto;
 }
 
-/* --- Progression hint (Phase 4) — subtle inline marker by the steppers --- */
-.prog-hint {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--teal) 40%, transparent);
-  border-radius: 99px;
-  padding: 3px 9px;
-  white-space: nowrap;
-}
-
 /* --- Tab bar (generic) --- */
 #tabs {
   position: fixed;
@@ -607,7 +586,6 @@ textarea {
   margin-left: 6px;
   vertical-align: middle;
 }
-.mv-flag-warn { color: var(--amber); }
 
 /* --- v3.7 tags: inline meta pill + add-move tag chips --- */
 .mv-tag {

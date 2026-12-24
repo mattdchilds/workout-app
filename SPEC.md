@@ -2407,3 +2407,20 @@ three sets in, and the Coach makes it two for today. The cache is `tumble-traine
   editor and Reset. **Not ▼:** it may take several taps to get where he wants, and the first would end the move.
 - The Coach is told that the sets of a dose include those done already.
 - `smoke.js` cuts a superset and a single card to the sets done, and clears the cut again: both stay done.
+
+## v4.13.16 — "Applied" means something changed
+
+Each field of the routine was given each of 13 odd values, and whatever the app took was then drawn. The cache is
+`tumble-trainer-v4.13.16`; no data-schema change.
+
+- **The Coach could change a field the app does not read:** `sets` beside the dose, a ladder by other names, a warm-up or
+  Daily move "disabled". The card said "Applied" and nothing was different. `applyCoachTool` refuses it and names the fields
+  there are (`COACH_FIELDS`), so the Coach can do it right in its second try. An edit that changes nothing is refused too.
+- **Part of a dose took the rest away.** Without its unit the card said "3 × 35 undefined"; without its weight 135 lb were
+  gone, for today or for good. The Coach must now give all that the dose has; `null` takes a weight or a tempo note off.
+- **Three faults were taken that no tab can be drawn with,** so that the app did not open again: `care` or `goals` that is no
+  list, and a slider without a range. `validateRoutine` refuses them, from the Coach, the raw editor and a backup.
+- **The raw editor** also refuses a dose without a unit (`moveErrors`, until now `nameErrors`).
+- **Stored data the app can read but not draw** gets the screen of v4.13.4 (save it to a file, or start empty), not "Try reloading".
+- Three styles nothing used are out.
+- `smoke.js` has the Coach switch off a warm-up move, types those faults in the editor, and stores data that cannot be drawn.

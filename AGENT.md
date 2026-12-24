@@ -185,9 +185,11 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.13.12: a dose the Coach sets puts the move at step 1 of its ladder (`setSteps`; the history entry keeps the step for a
   roll back); a module that gets another name stays done today (`renameModules`).
 - v4.13.13: the Coach and the raw editor take no move without a name, the editor none with the name of a move in another
-  block (`nameErrors`; not in `validateRoutine`, so that an old backup with that fault still loads).
+  block (`moveErrors`; not in `validateRoutine`, so that an old backup with that fault still loads).
 - v4.13.14: the Coach is told what is so of today, renamed moves, ladders and the Daily modules (`coachSystemPrompt` and the
   `coach...Context` functions: what you change in the planner or the log, change there too); At home also drops an equipment
   move the Coach added for the day.
 - v4.13.15: a card whose dose comes down to the sets already done is done (`completeFull`: call it wherever a dose changes
   other than by ▲ / ▼).
+- v4.13.16: the Coach is refused a field the app does not read, and part of a dose (`COACH_FIELDS`: add a new field of a move or
+  module there too); `validateRoutine` refuses what no tab can be drawn with; stored data that cannot be drawn gets `showUnreadable`.

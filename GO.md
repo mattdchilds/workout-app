@@ -27,8 +27,7 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
-- `styles.css` has three classes nothing uses: `group-head`, `prog-hint`, `mv-flag-warn`. Dead, to take out with the next release.
-- Tests: the Coach's tools one by one and the updates of old data have no check in `smoke.js`.
+- Tests: the updates of old data have no check in `smoke.js` but one import and one roll back.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
@@ -36,6 +35,22 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: edits that did nothing, or stopped the app (v4.13.16).** Nobody had asked what the app takes that
+  it cannot use. On the real functions in Node, 13 likely slips of the Coach: 13 of 13 accepted. "Switch off" a warm-up or
+  Daily move, or `sets` beside the dose, came back as "Applied" with nothing different; a dose without its unit
+  showed as "3 × 35 undefined", one without its weight lost the weight. Now 13 of 13 are refused with the reason, which the Coach
+  gets for its second try, and 6 sound edits pass. Then every field with 13 odd values (2,093 cases): `care` or `goals` that is
+  no list, and a slider without a range, passed the check and stopped a tab, so the app would not have opened again. Now
+  refused everywhere (985 accepted ones drawn, none stops; 70 with the app's own `doneDose` or `tweakDose` typed into a move show "undefined"). Stored data that cannot be drawn gets the "Save it to a file" screen.
+  Three dead styles are out (SPEC v4.13.16).
+  Proof: those two scripts before and after; `smoke.js` passes (2 days, seed 1; 1 day, seed 2). With the last release's `app.js` it
+  fails on the Coach's check; the editor's and the store's new checks were not seen to fail in the browser, only in Node.
+  Decided here: the Coach is refused an unknown field, the raw editor is not, as he may keep a note of his own there.
+  Also mended in `smoke.js`: it broke off in `cutToDone` ("reading 'querySelectorAll'") when the superset it picked was done
+  already, as one un-ticked may be regrouped. The released version did so too (`node smoke.js 1 120 2`).
+  Not covered: the real OpenAI, so how often the Coach slips like this, and whether its second try is right; it has only one.
+  Left: a `why` that is an object is drawn as "[object Object]"; nothing but the raw editor could bring one.
 
 - **2026-12-24, free time: a move cut to the sets done was not done (v4.13.15).** Found by reading the drawing of the cards,
   which no go had gone through whole. Two of three sets in, and the Coach makes it two for today: the card had every dot filled, no

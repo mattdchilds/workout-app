@@ -1731,6 +1731,11 @@ function validateRoutine(routine) {
     }
   }
 
+  const range = routine.structure && routine.structure.sliders && routine.structure.sliders.moves;
+  if (range != null && !(Array.isArray(range) && range.length === 2 && range.every(Number.isFinite) && range[0] < range[1])) {
+    errors.push('structure.sliders.moves must be [lowest, highest]');
+  }
+
   const blocks = routine.blocks;
   if (!blocks || typeof blocks !== 'object' || Array.isArray(blocks)) {
     errors.push('blocks must be an object');
@@ -1874,6 +1879,8 @@ function validateRoutine(routine) {
     if ('qualitySensitive' in ex && typeof ex.qualitySensitive !== 'boolean') {
       errors.push(path + ' (' + label + '): qualitySensitive must be a boolean');
     }
+    // v4.13.16: not a field of these moves, but the log reads it as a list, and with anything else no new day begins.
+    if ('goals' in ex && !Array.isArray(ex.goals)) errors.push(path + ' (' + label + '): goals must be an array of goal ids');
     if ('dose' in ex) validateDose(ex, path, label);
     validateCommon(ex, path, label);
   }
@@ -1896,6 +1903,8 @@ function validateRoutine(routine) {
         });
       }
     }
+    // v4.13.16: likewise the cards, which stop the whole tab.
+    if ('care' in ex && !Array.isArray(ex.care)) errors.push(path + ' (' + label + '): care must be an array of care-goal ids');
     if ('dose' in ex) validateDose(ex, path, label);
     validateCommon(ex, path, label);
   }
@@ -3173,11 +3182,11 @@ function moveNames(routine) {
   return [].concat.apply([], collectPools(routine)).map((m) => m && m.name);
 }
 
-// v4.13.13: ticks, ladder steps and the log go by name, so a move needs one, and one no other move has. Not in
+// v4.13.13: ticks, ladder steps and the log go by name, so a move needs one, and one no other move has. And a unit. Not in
 // validateRoutine: a stored routine or a backup that breaks this must still load.
 function isName(v) { return typeof v === 'string' && !!v.trim(); }
 
-function nameErrors(routine) {
+function moveErrors(routine) {
   const errors = [];
   const blocks = new Map();                // name -> the lists it is in
   collectPools(routine).forEach((pool, i) => pool.forEach((m, j) => {
@@ -3186,6 +3195,7 @@ function nameErrors(routine) {
     else blocks.set(m.name, (blocks.get(m.name) || new Set()).add(i));
   }));
   blocks.forEach((lists, name) => { if (lists.size > 1) errors.push('Two moves are named "' + name + '"'); });
+  [].concat(...collectPools(routine)).forEach((m) => { if (m.dose && !m.dose.unit) errors.push('"' + m.name + '" has no unit'); });
   return errors;
 }
 
@@ -4875,6 +4885,17 @@ function coachScrollToBottom() {
 }
 
 /* --- Tool schemas exposed to the model --- */
+const COACH_PROGRESSION_SCHEMA = {
+  type: 'object',
+  description: 'the ladder up from the dose; what is left out is worked out from the dose',
+  properties: {
+    step: { type: 'number', description: 'amount added per step' },
+    max: { type: 'number', description: 'highest amount' },
+    maxSets: { type: 'integer', description: 'most sets' },
+    weightStep: { type: 'number', description: 'lb added per tier, for a move with a weight' }
+  },
+  additionalProperties: false
+};
 const COACH_MOVE_SCHEMA = {
   type: 'object',
   description: 'A generator move (blocks.moves entry).',
@@ -4919,7 +4940,7 @@ const COACH_MOVE_SCHEMA = {
     muscle: { type: 'string' },
     noSuperset: { type: 'boolean', description: 'true keeps this move out of every superset (never grouped)' },
     rest: { type: 'integer', description: 'rest seconds (> 0)' },
-    progression: { type: 'object' },
+    progression: COACH_PROGRESSION_SCHEMA,
     disabled: { type: 'boolean' }
   },
   required: ['name', 'section', 'why', 'dose', 'goalScores']
@@ -4964,7 +4985,7 @@ const COACH_DAILY_MOVE_SCHEMA = {
       },
       additionalProperties: false
     },
-    progression: { type: 'object' }
+    progression: COACH_PROGRESSION_SCHEMA
   },
   required: ['name', 'dose', 'goals', 'why']
 };
@@ -4989,7 +5010,32 @@ const COACH_MODULE_SCHEMA = {
 
 // v4.13.12: said of every tool that patches a move.
 const COACH_PATCH_NOTE = 'A dose is exactly what the athlete does from then on: the progression ladder starts again at it, so ' +
-  'leave dose out unless it is to change. null takes an optional field off.';
+  'leave dose out unless it is to change, and give all of it, a weight and tempoNote it has too. null takes an optional field off.';
+
+// v4.13.16: the fields the Coach may give. The app reads no others, so one more changed nothing, and "Applied" was untrue.
+const COACH_FIELDS = {
+  'move': ['name', 'section', 'why', 'dose', 'goalScores', 'care', 'tags', 'family', 'loads', 'fatigue', 'qualitySensitive',
+    'helps', 'muscle', 'noSuperset', 'rest', 'progression', 'disabled', 'enjoyment'],
+  'module move': ['name', 'why', 'dose', 'goals', 'loads', 'progression', 'rest'],
+  'module': ['id', 'name', 'role', 'contexts', 'pinnedIn', 'pick', 'moves'],
+  'dose': ['sets', 'amount', 'unit', 'weight', 'tempoNote'],
+  'progression': ['step', 'max', 'maxSets', 'weightStep']
+};
+
+// What is wrong with the fields of a move, a module or a patch of one, or ''. `now` is the move a patch is for.
+function coachFieldError(kind, given, now) {
+  const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+  const odd = Object.keys(given).filter((k) => given[k] !== null && !COACH_FIELDS[kind].includes(k));
+  if (odd.length) return 'a ' + kind + ' has no "' + odd.join('", "') + '", only: ' + COACH_FIELDS[kind].join(', ');
+  if (isMap(given.dose)) {
+    const left = Object.keys((now && now.dose) || {}).filter((k) => !(k in given.dose));
+    if (left.length) return 'a dose is replaced whole: give its ' + left.join(', ') + ' too (null takes a weight or tempoNote off)';
+    if (!UNITS.includes(given.dose.unit)) return 'dose.unit must be one of ' + UNITS.join(', ');
+  }
+  const parts = ['dose', 'progression'].filter((k) => isMap(given[k])).map((k) => coachFieldError(k, given[k]))
+    .concat((kind === 'module' && Array.isArray(given.moves) ? given.moves : []).filter(isMap).map((m) => coachFieldError('module move', m)));
+  return parts.find(Boolean) || '';
+}
 
 // Responses-API tool format: flat { type, name, description, parameters }
 // (the older chat-completions format nested these under a `function` key).
@@ -5267,7 +5313,9 @@ function applyCoachTool(name, args, trial) {
   // Lay a patch over a move or module. dose, goalScores, tags... replace wholesale; null takes the field off.
   const patchOn = (obj, patch) => {
     Object.assign(obj, deepClone(patch));
-    Object.keys(patch).forEach((k) => { if (patch[k] === null) delete obj[k]; });
+    [[obj, patch], [obj.dose, patch.dose]].forEach(([to, from]) => {
+      Object.keys(from || {}).forEach((k) => { if (from[k] === null) delete to[k]; });
+    });
   };
   const patchMove = (mv, patch) => {
     if (patch.dose) trial.dosed.push(trial.renames.reduceRight((n, r) => (r[1] === n ? r[0] : n), mv.name));
@@ -5299,6 +5347,13 @@ function applyCoachTool(name, args, trial) {
   // v4.13.13: a name given here is text. An empty one passed, and lost the move's step and ticks.
   if ([args.move, args.patch, args.module].some((x) => x && typeof x === 'object' && 'name' in x && !isName(x.name))) {
     return err(name + ': "name" must be a text that is not empty');
+  }
+  const given = [args.move, args.patch, args.module].find((x) => x && typeof x === 'object');
+  if (given) {
+    if (!Object.keys(given).length) return err(name + ': nothing is given to change');
+    const kind = { add_move: 'move', update_move: 'move', add_module: 'module', update_module: 'module' }[name] || 'module move';
+    const wrong = coachFieldError(kind, given, given === args.patch ? findExerciseByName(trial.routine, args.name) : null);
+    if (wrong) return err(name + ': ' + wrong);
   }
 
   switch (name) {
@@ -5605,6 +5660,10 @@ function applyCoachTool(name, args, trial) {
           return err('tweak_today_dose: "' + args.name + '" is not in today\'s generated main-block session');
         }
         if (isDoneToday(args.name)) return err('tweak_today_dose: "' + args.name + '" is already completed today');
+        const load = findMove(args.name).dose.weight;
+        if (load != null && !('weight' in d)) {
+          return err('tweak_today_dose: "' + args.name + '" is done with ' + load + ' lb: give dose.weight too (null for none)');
+        }
         const dose = { sets: d.sets, amount: d.amount, unit: d.unit };
         if (d.weight != null) dose.weight = d.weight;
         tweaks().doses[args.name] = dose;
@@ -5834,6 +5893,7 @@ function coachSystemPrompt() {
     '  non-empty goals[] of EXISTING goal ids (training or care). Optional: loads (per-region 0-3 — on the',
     '  daily tab these gate on the readiness check-in only), progression, dose.weight. A daily move whose only',
     '  training goals are all at weight 0 and which has no care goal is HIDDEN from the tab.',
+    '- A module, or a move in one, cannot be switched off (no "disabled", no enjoyment): to leave it out, delete it.',
     '- add_daily_move takes { moduleId, move }; update_daily_move / delete_daily_move match by EXACT name',
     '  across the daily modules. A renamed move keeps its ticks and its ladder step.',
     '',
@@ -6998,7 +7058,7 @@ function saveRoutineFromEditor() {
     routine = mergeEdits(draft.base, JSON.parse(draft.text), state.routine);
     draft.errors = validateRoutine(routine).errors;
     // Only what this edit brings: a fault that was there before does not hold up another edit.
-    if (!draft.errors.length) draft.errors = nameErrors(routine).filter((e) => !nameErrors(state.routine).includes(e));
+    if (!draft.errors.length) draft.errors = moveErrors(routine).filter((e) => !moveErrors(state.routine).includes(e));
   } catch (e) { draft.errors = ['JSON parse error: ' + e.message]; }
   if (!draft.errors.length) {
     ui.routineDraft = null;
@@ -7260,11 +7320,12 @@ async function init() {
   });
   document.addEventListener('visibilitychange', onResume);
   window.addEventListener('storage', onStorage);
-  render();
+  try { render(); }
+  catch (e) { if (!raw) throw e; showUnreadable(raw); return; }   // v4.13.16
   registerSW();
 }
 
-// v4.13.4: the stored data cannot be read. To start over would write over it at the first save, so that
+// v4.13.4: the stored data cannot be read, or not be drawn. To start over would write over it at the first save, so that
 // is his to choose; left where it is, a mended version of the app can still read it.
 function showUnreadable(raw) {
   document.getElementById('app').innerHTML =
@@ -7350,7 +7411,7 @@ if (typeof module !== 'undefined' && module.exports) {
     lastCompletedIndex, sessionCompletion, buildKnobMap,
     volumeNudge, pickRaiseKnob, pickLowerKnob,
     progressionReady, isDismissed, computeSuggestions,
-    findExerciseByName, collectPools, nameErrors,
+    findExerciseByName, collectPools, moveErrors,
     // v3.9 Coach (pure-ish — applyCoachTool mutates the trial it's given); v4.8.5 adds deleteGoal
     applyCoachTool, coachTrialBase, coachReplay, coachMarkdown, COACH_TOOLS, deleteGoal,
     // v4.8.6 Coach context builders (pure, read global state)
