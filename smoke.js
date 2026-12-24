@@ -9,6 +9,9 @@
  * What it proves:
  *   - the service worker installs, so every file sw.js precaches exists, and SPEC.md has a section
  *     for the release sw.js names;
+ *   - an install of any data version in git (`git log routine-seed.json`), updated by today's app, has the routine a
+ *     new install gets, and keeps his own move, dose and ladder step and what he deleted: a change to routine-seed.json
+ *     without its migration fails here (`oldInstalls`);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
  *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
@@ -71,7 +74,7 @@ const fs = require('fs');
 const http = require('http');
 const os = require('os');
 const path = require('path');
-const { spawn, spawnSync } = require('child_process');
+const { spawn, spawnSync, execFileSync } = require('child_process');
 
 const ROOT = __dirname;
 const [DAYS, CLICKS, SEED] = [3, 120, 1].map((d, i) => +(process.argv[2 + i] || d));
@@ -1232,6 +1235,55 @@ function compareSets(seen, cur, click) {
   return errs;
 }
 
+// Where routine `a` is not as `b`, as readable lines. The order in a list of moves, goals or modules does not count.
+function differences(a, b, at) {
+  const isObj = (x) => x && typeof x === 'object';
+  if (!isObj(a) || !isObj(b)) return a === b ? [] : [at + ' is ' + JSON.stringify(a) + ', new installs have ' + JSON.stringify(b)];
+  const keyed = (x) => (Array.isArray(x) ? Object.fromEntries(x.map((v, i) => [isObj(v) ? v.id || v.name || i : v, v])) : x);
+  a = keyed(a);
+  b = keyed(b);
+  return [].concat(...[...new Set(Object.keys(a).concat(Object.keys(b)))].map((k) => differences(a[k], b[k], at + ' > ' + k)));
+}
+
+// The seed never reaches an install that is there already; only a migration does. Runs in Node, without the browser.
+function oldInstalls() {
+  const git = (args, input) => execFileSync('git', ['-C', ROOT, ...args], { input: input, windowsHide: true, maxBuffer: 1e8 });
+  const app = require('./app.js');
+  const now = JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8'));
+  app._setSeed(now);
+  // Known and left alone: until version 5 a move of one day only was so by its block, and kept the tag of that day.
+  const dayTag = /^ > blocks > moves > (Face pulls or band pull-aparts > tags > day-a|Leg press \(light-moderate\) > tags > day-b) /;
+  const errs = [];
+  const commits = String(git(['log', '--format=%h', '--', 'routine-seed.json'])).trim().split('\n');
+  // Every version by one call, as each start of git takes a second on a busy PC: "<id> blob <size>", then the file.
+  let files = git(['cat-file', '--batch'], commits.map((c) => c + ':routine-seed.json\n').join(''));
+  commits.forEach((c) => {
+    const head = files.indexOf('\n') + 1;
+    const end = head + +String(files.subarray(0, head)).trim().split(' ')[2];
+    const text = String(files.subarray(head, end));
+    files = files.subarray(end + 1);
+    const old = JSON.parse(text);
+    const load = (routine, rest) => app.normalizeState(Object.assign({ routine: routine, settings: {}, session: 0, log: [] }, rest));
+    const where = 'an install of data version ' + old.version + ' (' + c + '), updated: ';
+    differences(load(old).routine, now, '').filter((d) => !(old.version <= 5 && dayTag.test(d))).forEach((d) => errs.push(where + d));
+
+    const his = JSON.parse(text);
+    const pool = app.collectPools(his).find((p) => p.some((m) => m.name === 'Dead bug'));
+    const bug = pool.find((m) => m.name === 'Dead bug');
+    bug.dose.amount += 1;
+    pool.push(Object.assign({}, bug, { name: 'His own move' }));
+    app.collectPools(his).forEach((p) => p.splice(0, p.length, ...p.filter((m) => m.name !== 'V-ups')));
+    const st = load(his, { intensity: { 'Hollow body hold': { level: 1 } }, deletedMoves: ['V-ups'] });
+    const has = (name) => app.findExerciseByName(st.routine, name);
+    if (!has('His own move')) errs.push(where + 'his own move is gone');
+    if (has('V-ups')) errs.push(where + 'a move he deleted is back');
+    if (has('Dead bug').dose.amount !== bug.dose.amount) errs.push(where + 'a dose he changed is not kept');
+    if ((st.intensity['Hollow body hold'] || {}).level !== 1) errs.push(where + 'a ladder step is lost');
+  });
+  if (errs.length) throw new Error(errs.slice(0, 12).join('\n') + (errs.length > 12 ? '\n... ' + errs.length + ' in all' : ''));
+  return commits.length;
+}
+
 async function main() {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
@@ -1241,6 +1293,8 @@ async function main() {
   if (!heading.test(fs.readFileSync(path.join(ROOT, 'SPEC.md'), 'utf8'))) {
     throw new Error('sw.js names release v' + version + ' but SPEC.md has no "## v' + version + '" section');
   }
+
+  const versions = oldInstalls();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.
@@ -1456,7 +1510,8 @@ async function main() {
     await ready();
     check((await ev('__smoke.snap()')).failed ? ['with its cache deleted, the app does not open without a network'] : []);
     console.log('smoke: ok. v' + version + ', ' + DAYS + ' days, ' + clicks + ' clicks, up to ' + kept +
-      ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked (seed ' + SEED + ').');
+      ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked, ' +
+      versions + ' old data versions updated (seed ' + SEED + ').');
   } catch (e) {
     console.error('smoke: FAILED (node smoke.js ' + DAYS + ' ' + CLICKS + ' ' + SEED + ')\n' + e.message +
       '\nlast clicks:\n  ' + trail.slice(-12).join('\n  '));

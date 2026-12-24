@@ -272,11 +272,13 @@ function isLegacyRoutine(routine) {
 function migrateMove(ex, seedMap) {
   if (!ex || typeof ex !== 'object') return;
   const seedEx = ex.name && seedMap[ex.name];
-  if (seedEx && Array.isArray(seedEx.goals)) {
-    ex.goals = seedEx.goals.slice();
+  if (seedEx) {
     if (seedEx.progression) ex.progression = deepClone(seedEx.progression);
     if (typeof seedEx.rest === 'number') ex.rest = seedEx.rest;
     if (seedEx.group) ex.group = seedEx.group;
+  }
+  if (seedEx && Array.isArray(seedEx.goals)) {
+    ex.goals = seedEx.goals.slice();
   } else if (!Array.isArray(ex.goals)) {
     let goals;
     if (ex.aerialOnly) {
@@ -474,13 +476,7 @@ function migrateRoutineV4(routine, seed) {
   // move is missing, so a user's own value survives; idempotent.
   if (seed && seed.blocks) {
     const sMap = {};
-    ['skill', 'core'].forEach((bk) => {
-      const sb = seed.blocks[bk];
-      if (!sb) return;
-      [].concat(sb.staples || [], sb.varietyPool || []).forEach((ex) => {
-        if (ex && ex.name) sMap[ex.name] = ex;
-      });
-    });
+    collectPools(seed).forEach((pool) => pool.forEach((ex) => { if (ex && ex.name) sMap[ex.name] = ex; }));
     ['skill', 'core'].forEach((bk) => {
       const rb = b[bk];
       if (!rb) return;
@@ -562,7 +558,8 @@ function migrateRoutineV6(routine, seed) {
   const goals = deepClone(seed.goals || []).map((g) => {
     const ng = Object.assign({}, g);
     if (ng.kind === 'training') {
-      const def = TRAINING_WEIGHT_DEFAULTS[ng.id] != null ? TRAINING_WEIGHT_DEFAULTS[ng.id] : 0;
+      // A goal added since (shins) starts at the seed's weight, as it does in migrateRoutineV12.
+      const def = TRAINING_WEIGHT_DEFAULTS[ng.id] != null ? TRAINING_WEIGHT_DEFAULTS[ng.id] : ng.weight;
       const old = oldById[ng.id];
       // Use the goal's default weight (gym 5, flip 8, core 6, aerial 0) unless the
       // old goal was EXPLICITLY inactive. Missing `active` (e.g. goals injected by
@@ -1196,6 +1193,7 @@ function migrateRoutineV19(routine, seed) {
   if (tj) tj.loads = { impact: 2, shin: 2, knee: 2, foot: 2 };
   // E1/E2: retire duplicated / non-exercise warm-up moves.
   dropMove('warmupModules', 'plantar', 'Standing calf stretch');
+  dropMove('warmupModules', 'hips', 'Standing calf stretch');   // where V16 puts it, now that the seed has it no more
   dropMove('warmupModules', 'wrists', 'Tiger claws');
   // E3: cool-down Figure-4 → Pigeon stretch (per-side, front-knee load, reworded).
   const fig = moduleMove('cooldownModules', 'hips-extra', 'Figure-4 glute stretch');

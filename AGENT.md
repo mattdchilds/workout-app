@@ -195,3 +195,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   module there too); `validateRoutine` refuses what no tab can be drawn with; stored data that cannot be drawn gets `showUnreadable`.
 - v4.13.17: no row wider than a 360 px phone (`.mv-row-head`), and room for the phone's own bars comes on top of the tab bar's
   and the header's height (`env(safe-area-inset-...)`: do the same for anything new that sticks to an edge).
+- v4.13.18: data of any old version loaded in one step (backup, roll back) gets all a new install has. Old migrations look moves up
+  in today's seed: when you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which of them miss it.

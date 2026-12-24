@@ -22,6 +22,10 @@ What waits on your eyes or a decision. Delete an entry once answered.
   body hold 3 × 30 sec" in place of the name alone it could say when to move up. Each question gets about 6 % longer, so
   that much dearer. Yes or no. (Half a minute.)
 
+- **Does your warm-up still list "Standing calf stretch"?** v4.6 took it out in July, as calf stretching is in the cool-down.
+  A phone that did not open the app between 00:13 and 15:26 on 13 July kept it, on the card Hips & knees. If it is there, tell the
+  Coach "delete it", or keep it if you like it. Not there: nothing to do. (Half a minute.)
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -32,7 +36,6 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
-- Tests: the updates of old data have no check in `smoke.js` but one import and one roll back.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
@@ -43,6 +46,19 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, free time: do the updates of old data miss anything? (v4.13.18).** Only assumed until now. All 12 versions of the seed
+  in git, each updated by every later release in turn, as a phone was: the same as a new install, but for the order of the lists.
+  With releases skipped on the way (all 77 pairs of first and next version) his phone could lack only what the next paragraph
+  names. The stretch is asked above; the rest takes a skip of 10 July, and would show as no superset ever, or Shins at 0.
+  One more difference, left alone: an install from data version 5 or older has Face pulls as a Day A move and Leg press as a Day B
+  move, new ones do not. It nudges how often they come, and to change it would change his sessions.
+  Loaded in one step, as a backup or a roll back is, old data came short: from version 1 no move had a muscle, so no superset ever;
+  up to version 5 the goal Shins stood at 0, not 6; up to version 15 a retired warm-up stretch was back. Mended (SPEC v4.13.18).
+  Proof: `oldInstalls`, new in `smoke.js`, names all of those on the released `app.js` and none on the new one, and his own move, a
+  changed dose, a deleted move and a ladder step come through each version; the whole `smoke.js` passes (3 days, seed 1).
+  It fails too when the seed is changed without a migration, the first gotcha of `AGENT.md`; that was not tried on purpose.
+  Not covered: his real data, and settings of old versions (only the routine and the ladder steps are compared).
 
 - **2026-12-24, free time: the first move higher up the Gym tab, three pictures (nothing shipped).** `I:/go/DESIGN.md` names the four
   boxes as the fault. Three ways built as real code in copies of v4.13.17 and pictured at 412 x 840 with the knee at Light.

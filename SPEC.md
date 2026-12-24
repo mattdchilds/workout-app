@@ -2437,3 +2437,17 @@ long ones. Only `styles.css` changes. The cache is `tumble-trainer-v4.13.17`; no
   the one with three buttons. The room for it now comes on top (`--tabbar-h`), also under the last card. The same at the top,
   where an iPhone's clock stood over the title.
 - `smoke.js` measures all tabs once at 360 px, with a long name and such a bar.
+
+## v4.13.18 — An old backup comes back whole
+
+Every data version in git was updated by today's app and compared with what a new install gets. The cache is
+`tumble-trainer-v4.13.18`; no data-schema change.
+
+- **A phone that went through the releases in turn has everything:** nothing to mend there. One difference stays: installs from
+  the first two days (data version 5 and older) have Face pulls as a Day A move and Leg press as a Day B move, new ones do not.
+- **Old data loaded in one step came short,** as a backup or a roll back does it: the first updates look moves up in the seed, which
+  has changed since. From data version 1 no move had its `muscle`, so that no session had a superset, and three had another ladder;
+  up to version 5 the goal Shins had weight 0, not 6; up to version 15 the warm-up's Standing calf stretch, retired in v4.6, was
+  back (`migrateMove`, `migrateRoutineV4`, `V6`, `V19`).
+- `smoke.js` updates every data version in git and compares it with the seed (`oldInstalls`), so a change to the seed without its
+  migration fails.
