@@ -38,12 +38,23 @@ Candidate free-time work, one line each.
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
 - The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
-- **A hand-damaged backup can freeze the app for good.** With a text for the sets of a move in `doneToday`, `progressionLadder` never ends (seen in
-  Node), and it is so again at each start. Import checks the routine only. No way there but a doctored file: small.
+- **A doctored backup can replace good data and then not open.** Import checks the routine only: text for `log` (or `goals` of a completed card) gets
+  in, is saved over what was there, and the next start says "Couldn't read your saved data" (the throw seen in Node, the rest by reading). Drawing the tabs before the save would
+  catch it. No way there but a doctored file: small.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-25, free time: one wrong number froze the app (v4.14.4).** From the Menu, which had only the doctored backup. The same loop had real ways in: on
+  the released `app.js` a move typed with 100000000 reps froze it when its card was opened, and at every start once it was a step up; a tiny
+  `step` or huge `maxSets` on a move above step 1 likewise. Now a ladder ends at 1000 steps, and a stored dose must have sets that can be drawn (SPEC v4.14.4).
+  Proof: those six cases in Node, the real functions with a made-up page, a hang before and none after. Then 1e8, 1e300, 1e-6, -1 and text in each kind of field of the doses, ladders,
+  completed cards, settings and dials (850 cases, all tabs): what still hangs is a base dose of a hundred million sets, which Import, the editor and the
+  Coach refuse. `smoke.js` has the check (`wrongNumbers`) and passes (3 days, seed 1); the check was not run on the old `app.js`.
+  Not covered: a real phone, real taps on such a move, other kinds of field in full (log, history: 340 of 1,730 cases left out for time).
+  Trap: a seed move has its own `max`, so a huge amount on it does nothing; test with a move without `progression`.
+  Trap: `/tmp` is shared with the other gos: a folder of your own there.
 
 - **2026-12-25, lead from Meal Planner: a lock on the page that guards the OpenAI key (v4.14.3).** True: no Content-Security-Policy here. Now
   one in `index.html`: only the app's own files run, requests go only to the app and OpenAI (SPEC v4.14.3). Of the apps at that address only this

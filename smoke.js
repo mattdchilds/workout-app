@@ -12,6 +12,7 @@
  *   - an install of any data version in git (`git log routine-seed.json`), updated by today's app, has the routine a
  *     new install gets, and keeps his own move, dose and ladder step and what he deleted: a change to routine-seed.json
  *     without its migration fails here (`oldInstalls`);
+ *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
@@ -1365,6 +1366,25 @@ function oldInstalls() {
   return commits.length;
 }
 
+// One wrong number, typed, from the Coach or in a backup, must not freeze the app: it would again at every start.
+// Numbers that end, if late, so that a fault fails here and does not hang the test.
+function wrongNumbers() {
+  const app = require('./app.js');
+  const errs = [];
+  const dose = (sets, amount) => ({ sets: sets, amount: amount, unit: 'reps' });
+  [[dose(3, 1e5)], [dose(3, 10), { step: 0.0001 }], [dose(3, 10), { max: 1e5 }], [dose(3, 10), { maxSets: 1e5 }],
+    [Object.assign(dose(3, 1e5), { weight: 50 })]].forEach(([d, p]) => {
+    const n = app.progressionLadder({ name: 'x', dose: d, progression: p }).length;
+    if (n > 1010) errs.push('a ladder of ' + n + ' steps for ' + JSON.stringify([d, p]));
+  });
+  const kept = (d) => [
+    app.normalizeDone({ gym: [{ block: 'main', key: 'x', moves: [{ name: 'x', dose: dose(3, 10) }], dose: d }] }).gym.length,
+    Object.keys(app.normalizeSessionTweaks({ session: 1, doses: { x: d } }, 1).doses).length].join();
+  if (kept(dose(8, 10)) !== '1,1') errs.push('a dose of 8 sets, done or for today, is lost at the next start');
+  if (kept(dose(1e6, 10)) !== '0,0') errs.push('a stored dose of a million sets is drawn');
+  if (errs.length) throw new Error(errs.join('\n'));
+}
+
 async function main() {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
@@ -1376,6 +1396,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
+  wrongNumbers();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

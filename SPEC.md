@@ -2527,3 +2527,14 @@ Nothing changes for the athlete. The cache is `tumble-trainer-v4.14.3`; no data-
 - The version in the routine history was the one field out of the stored data that Settings drew without `escapeHtml`; a doctored backup
   could put markup there.
 - `smoke.js` tries a handler and two addresses, and fails on anything the policy refuses the app itself.
+
+## v4.14.4 — One wrong number no longer freezes the app
+
+Nothing changes for the athlete. The cache is `tumble-trainer-v4.14.4`; no data-schema change.
+
+- **A ladder has 1000 steps at most** (`LADDER_MAX`; the longest of the seed has 30). A slip in the add-a-move form (100000000 reps) gave one of 50 million:
+  opening its card froze the app, and once the move was a step up, every start did. A tiny step or a huge `maxSets` from the Coach or
+  the raw editor did the same; the validator takes both.
+- **A stored dose for today or of a completed card needs a number of sets that can be drawn** (`isDose`, 1 to 1000), else it is dropped at the
+  start. A doctored backup with text or a hundred million there froze the Gym tab.
+- `smoke.js` tries such numbers (`wrongNumbers`), and that a done dose of 8 sets, over the 6 of a base dose, is kept.

@@ -155,6 +155,10 @@ function readinessIsDefault(r) {
   const n = normalizeReadiness(r);
   return Object.keys(d).every((k) => n[k] === d[k]);
 }
+// v4.14.4: a stored dose that can be drawn. The cards draw a dot for each set, so a wild number of them froze the app.
+function isDose(d) {
+  return !!d && Number.isInteger(d.sets) && d.sets > 0 && d.sets <= LADDER_MAX && Number.isFinite(d.amount);
+}
 // v4.8.8: repair a stored sessionTweaks object (today-only coach session edits). Anything not
 // matching the shape → null; a stamp for a different session → null (the tweaks are keyed to the
 // session they were staged against). drops/adds coerce to string arrays; doses to an object of
@@ -168,8 +172,7 @@ function normalizeSessionTweaks(tw, session) {
   const src = (tw.doses && typeof tw.doses === 'object' && !Array.isArray(tw.doses)) ? tw.doses : {};
   Object.keys(src).forEach((name) => {
     const d = src[name];
-    if (!d || typeof d !== 'object') return;
-    if (typeof d.sets !== 'number' || typeof d.amount !== 'number' || typeof d.unit !== 'string') return;
+    if (!isDose(d) || typeof d.unit !== 'string') return;
     const out = { sets: d.sets, amount: d.amount, unit: d.unit };
     if (typeof d.weight === 'number' && isFinite(d.weight)) out.weight = d.weight;
     doses[name] = out;
@@ -179,13 +182,14 @@ function normalizeSessionTweaks(tw, session) {
 
 function emptyDone() { return { gym: [], daily: [] }; }
 // v4.11: repair a stored doneToday. Keeps only entries with a block, a key and moves that carry a
-// dose. Repaired on every load, not schema-versioned. Pure.
+// dose (isDose). Repaired on every load, not schema-versioned. Pure.
 function normalizeDone(d) {
   const out = emptyDone();
   Object.keys(out).forEach((tab) => {
     if (!d || !Array.isArray(d[tab])) return;
     out[tab] = d[tab].filter((e) => e && typeof e.block === 'string' && typeof e.key === 'string' &&
-      Array.isArray(e.moves) && e.moves.length && e.moves.every((m) => m && m.name && m.dose) &&
+      Array.isArray(e.moves) && e.moves.length && e.moves.every((m) => m && m.name && isDose(m.dose) && (!m.doneDose || isDose(m.doneDose))) &&
+      (!e.dose || isDose(e.dose)) &&
       (e.block !== 'main' || e.key === e.moves[0].name));
   });
   return out;
@@ -3283,7 +3287,11 @@ function progressionParams(ex) {
  * and reps reset — four weight tiers beyond the base (five total, so ladder
  * length = repLevels × 5). Sets stay at the base count (maxSets is ignored).
  * Each entry is { sets, amount, weight }.
+ *
+ * v4.14.4: no ladder is longer than LADDER_MAX, whatever the numbers. One with millions of steps (a slip in
+ * the amount, a tiny step) froze the app, and a move above step 1 has its ladder built at every start.
  */
+const LADDER_MAX = 1000;           // the longest of the seed has 30
 function progressionLadder(ex) {
   const d = ex.dose || {};
   const startAmt = d.amount;
@@ -3296,7 +3304,7 @@ function progressionLadder(ex) {
       const weight = params.weight + tier * params.weightStep;
       let amount = startAmt;
       ladder.push({ sets: d.sets, amount: amount, weight: weight });
-      while (amount < max && step > 0) {
+      while (amount < max && step > 0 && ladder.length < LADDER_MAX) {
         amount = Math.min(max, amount + step);
         ladder.push({ sets: d.sets, amount: amount, weight: weight });
       }
@@ -3311,11 +3319,11 @@ function progressionLadder(ex) {
   while (true) {
     let amount = startAmt;
     ladder.push({ sets: sets, amount: amount });
-    while (amount < max && step > 0) {
+    while (amount < max && step > 0 && ladder.length < LADDER_MAX) {
       amount = Math.min(max, amount + step);
       ladder.push({ sets: sets, amount: amount });
     }
-    if (sets >= topSets) break;
+    if (sets >= topSets || ladder.length >= LADDER_MAX) break;
     sets += 1;
   }
   return ladder;
