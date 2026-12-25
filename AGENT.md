@@ -15,7 +15,7 @@ only pick it up if the service-worker cache name was bumped.
 
 | File | Role |
 |---|---|
-| `app.js` | ALL logic, ~5.5k lines, single file. Section map below. |
+| `app.js` | ALL logic, ~7.3k lines, single file. Section map below. |
 | `routine-seed.json` | The data seed: goals, tags, families, main move pool, warm-up/cool-down/daily modules, prose `structure` notes that document the selection rules. Carries the data-schema `"version"`. |
 | `index.html` | Static shell only; app.js renders everything into it. |
 | `styles.css` | All styling. |
@@ -198,3 +198,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.13.18: data of any old version loaded in one step (backup, roll back) gets all a new install has. Old migrations look moves up
   in today's seed: when you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which of them miss it.
 - v4.13.19: each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (`rolloverNewDay`).
+- v4.13.20: the Coach's `..._daily_move` tools run as the `..._module_move` ones (`applyCoachTool`); no change on screen.

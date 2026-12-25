@@ -2461,3 +2461,14 @@ All tabs shared one place on the page. The cache is `tumble-trainer-v4.13.19`; n
   each tab opens where he left it, one not seen yet at its top (`setView`, `ui.scroll`; kept in memory only).
 - **A new day opens at its top,** not where the day before ended (`rolloverNewDay`).
 - `smoke.js` goes from tab to tab and back, and scrolls down before each night the app is left open.
+
+## v4.13.20 — The Coach's tools, each written once
+
+Nothing changes for the athlete. The cache is `tumble-trainer-v4.13.20`; no data-schema change. `app.js` is 125 lines shorter.
+
+- `add_daily_move`, `update_daily_move` and `delete_daily_move` were second copies of the `..._module_move` tools. The Coach still has
+  them; `applyCoachTool` runs them as the module tool with the block `daily`.
+- The dose, the loads and the block in the descriptions of the tools stand there once (`COACH_DOSE_SCHEMA`, `coachLoadsSchema`,
+  `COACH_BLOCK_SCHEMA`). What is sent to OpenAI for them is the same, character for character.
+- `err` in `applyCoachTool` puts the tool's name before each refusal, so a refusal is written without it. Of two wordings the fuller
+  one stayed: an unknown module now always comes with the ids there are.

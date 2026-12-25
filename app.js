@@ -68,6 +68,7 @@ const TABS = [
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 const deepClone = (o) => JSON.parse(JSON.stringify(o));
+const addOnce = (list, x) => { if (!list.includes(x)) list.push(x); };
 
 function escapeHtml(s) {
   return String(s)
@@ -4541,8 +4542,7 @@ function deleteMove(i) {
   const moves = (state.routine.blocks && state.routine.blocks.moves) || [];
   const at = moves.indexOf(m);
   if (at !== -1) moves.splice(at, 1);
-  state.deletedMoves = state.deletedMoves || [];
-  if (m.name && state.deletedMoves.indexOf(m.name) === -1) state.deletedMoves.push(m.name);
+  if (m.name) addOnce(state.deletedMoves, m.name);
   forgetMove(m.name);
   saveState();
   render();
@@ -4895,6 +4895,23 @@ const COACH_PROGRESSION_SCHEMA = {
   },
   additionalProperties: false
 };
+const COACH_DOSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    sets: { type: 'integer', minimum: 1, maximum: 6 },
+    amount: { type: 'number', description: '> 0' },
+    unit: { type: 'string', enum: UNITS },
+    weight: { type: 'number', description: 'optional load in lb (> 0)' }
+  },
+  required: ['sets', 'amount', 'unit']
+};
+const coachLoadsSchema = (description) => ({
+  type: 'object',
+  description: description,
+  properties: Object.fromEntries(LOAD_KEYS.map((k) => [k, { type: 'integer', minimum: 0, maximum: 3 }])),
+  additionalProperties: false
+});
+const COACH_BLOCK_SCHEMA = { type: 'string', enum: ['warmup', 'cooldown', 'daily'] };
 const COACH_MOVE_SCHEMA = {
   type: 'object',
   description: 'A generator move (blocks.moves entry).',
@@ -4902,16 +4919,7 @@ const COACH_MOVE_SCHEMA = {
     name: { type: 'string' },
     section: { type: 'string', enum: SECTIONS },
     why: { type: 'string', description: 'one-line rationale shown on the card' },
-    dose: {
-      type: 'object',
-      properties: {
-        sets: { type: 'integer', minimum: 1, maximum: 6 },
-        amount: { type: 'number', description: '> 0' },
-        unit: { type: 'string', enum: UNITS },
-        weight: { type: 'number', description: 'optional load in lb (> 0)' }
-      },
-      required: ['sets', 'amount', 'unit']
-    },
+    dose: COACH_DOSE_SCHEMA,
     goalScores: {
       type: 'object',
       description: 'map of training-goal id -> integer 0..10 (omit goals scoring 0)',
@@ -4920,20 +4928,7 @@ const COACH_MOVE_SCHEMA = {
     care: { type: 'array', items: { type: 'string' }, description: 'care-goal ids this move also serves' },
     tags: { type: 'array', items: { type: 'string' }, description: 'tag ids from routine.tags' },
     family: { type: 'string', description: 'functional family id — must match an existing family id in routine.families (add_family first if a new one is needed). One per move; drives Phase-2 diversity/ordering.' },
-    loads: {
-      type: 'object',
-      description: 'per-region load facts about the move, 0..3 each; omit zero regions',
-      properties: {
-        impact: { type: 'integer', minimum: 0, maximum: 3 },
-        shin: { type: 'integer', minimum: 0, maximum: 3 },
-        knee: { type: 'integer', minimum: 0, maximum: 3 },
-        foot: { type: 'integer', minimum: 0, maximum: 3 },
-        wrist: { type: 'integer', minimum: 0, maximum: 3 },
-        elbow: { type: 'integer', minimum: 0, maximum: 3 },
-        lumbar: { type: 'integer', minimum: 0, maximum: 3 }
-      },
-      additionalProperties: false
-    },
+    loads: coachLoadsSchema('per-region load facts about the move, 0..3 each; omit zero regions'),
     fatigue: { type: 'integer', minimum: 1, maximum: 5, description: 'session-fatigue cost 1 (trivial) .. 5 (very taxing)' },
     qualitySensitive: { type: 'boolean', description: 'true when the move degrades badly under fatigue (skill/power holds)' },
     muscle: { type: 'string' },
@@ -4955,35 +4950,13 @@ const COACH_DAILY_MOVE_SCHEMA = {
   properties: {
     name: { type: 'string', description: 'unique across the WHOLE routine (pool + every warm-up/daily/cool-down module move) — per-move state is keyed by bare name' },
     why: { type: 'string', description: 'one-line rationale shown on the card' },
-    dose: {
-      type: 'object',
-      properties: {
-        sets: { type: 'integer', minimum: 1, maximum: 6 },
-        amount: { type: 'number', description: '> 0' },
-        unit: { type: 'string', enum: UNITS },
-        weight: { type: 'number', description: 'optional load in lb (> 0)' }
-      },
-      required: ['sets', 'amount', 'unit']
-    },
+    dose: COACH_DOSE_SCHEMA,
     goals: {
       type: 'array',
       items: { type: 'string' },
       description: 'non-empty array of EXISTING goal ids (training or care) this move serves. A move whose only training goals are all at weight 0 and which has no care goal is hidden from the Daily tab.'
     },
-    loads: {
-      type: 'object',
-      description: 'per-region load facts, 0..3 each; omit zero regions. On the Daily tab these gate on the readiness check-in only.',
-      properties: {
-        impact: { type: 'integer', minimum: 0, maximum: 3 },
-        shin: { type: 'integer', minimum: 0, maximum: 3 },
-        knee: { type: 'integer', minimum: 0, maximum: 3 },
-        foot: { type: 'integer', minimum: 0, maximum: 3 },
-        wrist: { type: 'integer', minimum: 0, maximum: 3 },
-        elbow: { type: 'integer', minimum: 0, maximum: 3 },
-        lumbar: { type: 'integer', minimum: 0, maximum: 3 }
-      },
-      additionalProperties: false
-    },
+    loads: coachLoadsSchema('per-region load facts, 0..3 each; omit zero regions. On the Daily tab these gate on the readiness check-in only.'),
     progression: COACH_PROGRESSION_SCHEMA
   },
   required: ['name', 'dose', 'goals', 'why']
@@ -5119,7 +5092,7 @@ const COACH_TOOLS = [
     name: 'add_module',
     description: 'Add a complete warm-up, cool-down or Daily module, including its moves. Module ids must be unique within the selected block and every move name must be unique across the whole routine.',
     parameters: { type: 'object', properties: {
-      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      block: COACH_BLOCK_SCHEMA,
       module: COACH_MODULE_SCHEMA
     }, required: ['block', 'module'] }
   },
@@ -5127,7 +5100,7 @@ const COACH_TOOLS = [
     name: 'update_module',
     description: 'Update module structure (id, name, role, contexts, pinnedIn or pick). To edit its moves, use the module-move tools. Arrays replace wholesale; null takes an optional field off.',
     parameters: { type: 'object', properties: {
-      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      block: COACH_BLOCK_SCHEMA,
       moduleId: { type: 'string' },
       patch: { type: 'object', description: 'partial module fields; moves is not accepted' }
     }, required: ['block', 'moduleId', 'patch'] }
@@ -5136,7 +5109,7 @@ const COACH_TOOLS = [
     name: 'delete_module',
     description: 'Delete a warm-up, cool-down or Daily module. Refused when it is the last module in that block.',
     parameters: { type: 'object', properties: {
-      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      block: COACH_BLOCK_SCHEMA,
       moduleId: { type: 'string' }
     }, required: ['block', 'moduleId'] }
   },
@@ -5144,7 +5117,7 @@ const COACH_TOOLS = [
     name: 'add_module_move',
     description: 'Add a move inside any warm-up, cool-down or Daily module. Names are unique across the whole routine.',
     parameters: { type: 'object', properties: {
-      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      block: COACH_BLOCK_SCHEMA,
       moduleId: { type: 'string' },
       move: COACH_DAILY_MOVE_SCHEMA
     }, required: ['block', 'moduleId', 'move'] }
@@ -5153,7 +5126,7 @@ const COACH_TOOLS = [
     name: 'update_module_move',
     description: 'Shallow-merge a patch onto a move matched by exact name inside the selected warm-up, cool-down or Daily block. dose, goals, loads and progression replace wholesale. ' + COACH_PATCH_NOTE,
     parameters: { type: 'object', properties: {
-      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      block: COACH_BLOCK_SCHEMA,
       name: { type: 'string' },
       patch: { type: 'object', description: 'partial module-move fields to overwrite' }
     }, required: ['block', 'name', 'patch'] }
@@ -5162,7 +5135,7 @@ const COACH_TOOLS = [
     name: 'delete_module_move',
     description: 'Delete a move matched by exact name inside the selected warm-up, cool-down or Daily block. Refused when it is the module\'s last move.',
     parameters: { type: 'object', properties: {
-      block: { type: 'string', enum: ['warmup', 'cooldown', 'daily'] },
+      block: COACH_BLOCK_SCHEMA,
       name: { type: 'string' }
     }, required: ['block', 'name'] }
   },
@@ -5256,9 +5229,8 @@ function deleteGoal(routine, ident) {
       'session generator needs at least one training goal to select moves' };
   }
   const id = g.id;
-  const blocks = routine.blocks || {};
-  const moduleMoves = [].concat(...[blocks.warmupModules, blocks.cooldownModules, blocks.dailyModules]
-    .map((mods) => [].concat(...(mods || []).map((mod) => (mod && mod.moves) || []))));
+  const pools = collectPools(routine);
+  const moduleMoves = [].concat(...pools.filter((pool) => pool !== routine.blocks.moves));
   // v4.13.12: a module move must serve a goal (validateStatic). Said here by name, so that the Coach can mend it.
   const only = moduleMoves.filter((m) => m && Array.isArray(m.goals) && m.goals.length && m.goals.every((x) => x === id));
   if (only.length) {
@@ -5270,45 +5242,31 @@ function deleteGoal(routine, ident) {
   // (the daily / warm-up / cool-down module chip lists). Each guarded, so it's a no-op where absent.
   const scrub = (m) => {
     if (!m) return;
-    if (m.goalScores && Object.prototype.hasOwnProperty.call(m.goalScores, id)) delete m.goalScores[id];
+    if (m.goalScores) delete m.goalScores[id];
     if (Array.isArray(m.care)) m.care = m.care.filter((x) => x !== id);
     if (Array.isArray(m.goals)) m.goals = m.goals.filter((x) => x !== id);
   };
-  (blocks.moves || []).concat(moduleMoves).forEach(scrub);
+  [].concat(...pools).forEach(scrub);
   return { ok: true, id: id, name: g.name, kind: g.kind };
 }
 
 // Apply one tool call to `trial`. Returns { ok:true, summary } or { ok:false, error }.
 function applyCoachTool(name, args, trial) {
   const ok = (summary) => ({ ok: true, summary: summary });
-  const err = (msg) => ({ ok: false, error: msg });
+  const err = (msg) => ({ ok: false, error: name + ': ' + msg });
   args = args || {};
+  // The ..._daily_move tools are the ..._module_move ones for the Daily block.
+  const tool = name.replace('_daily_', '_module_');
+  if (tool !== name) args = Object.assign({}, args, { block: 'daily' });
   const moves = () => (trial.routine.blocks && trial.routine.blocks.moves) || [];
   const findMove = (n) => moves().find((x) => x && x.name === n);
 
-  // v4.8.7 — daily-module helpers. dailyMods() = the editable daily module list.
-  const dailyMods = () => (trial.routine.blocks && trial.routine.blocks.dailyModules) || [];
-  const findDailyModule = (id) => dailyMods().find((m) => m && m.id === id);
-  // Locate a daily move by EXACT name across every daily module → { mod, mv, idx } or null.
-  const findDailyMove = (n) => {
-    const mods = dailyMods();
-    for (let i = 0; i < mods.length; i++) {
-      const mod = mods[i];
-      const arr = (mod && mod.moves) || [];
-      const idx = arr.findIndex((x) => x && x.name === n);
-      if (idx !== -1) return { mod: mod, mv: arr[idx], idx: idx };
-    }
-    return null;
-  };
   // A name is unique across the WHOLE routine when it collides with no pool move and no module
   // move anywhere (warm-up / daily / cool-down) — per-move state (checks, progression) is keyed
   // by bare name, so a duplicate name would share that state. `ignore` skips the move being renamed.
-  const nameTakenInRoutine = (n, ignore) => {
-    const b = trial.routine.blocks || {};
-    if ((b.moves || []).some((x) => x && x.name === n && x !== ignore)) return true;
-    return ['warmupModules', 'dailyModules', 'cooldownModules'].some((k) =>
-      (b[k] || []).some((mod) => (mod && mod.moves || []).some((x) => x && x.name === n && x !== ignore)));
-  };
+  const nameTakenInRoutine = (n, ignore) =>
+    [].concat(...collectPools(trial.routine)).some((x) => x && x.name === n && x !== ignore);
+  const taken = (n) => err('a move named "' + n + '" already exists in the routine (names must be unique across the whole routine)');
   // Lay a patch over a move or module. dose, goalScores, tags... replace wholesale; null takes the field off.
   const patchOn = (obj, patch) => {
     Object.assign(obj, deepClone(patch));
@@ -5324,55 +5282,60 @@ function applyCoachTool(name, args, trial) {
     }
     patchOn(mv, patch);
   };
-  const moduleKey = (block) => ({
-    warmup: 'warmupModules', cooldown: 'cooldownModules', daily: 'dailyModules'
-  })[block] || null;
-  const modulesFor = (block) => {
-    const key = moduleKey(block);
-    return key && trial.routine.blocks && Array.isArray(trial.routine.blocks[key])
-      ? trial.routine.blocks[key] : null;
+  // The modules of the block a ..._module... tool names, and the move it names in one of them.
+  const mods = { warmup: 1, cooldown: 1, daily: 1 }[args.block] && trial.routine.blocks[args.block + 'Modules'];
+  const findModule = () => mods.find((m) => m && m.id === args.moduleId);
+  const noModule = () => err('no ' + args.block + ' module "' + args.moduleId + '" (valid ids: ' +
+    mods.map((m) => m && m.id).filter(Boolean).join(', ') + ')');
+  const findModuleMove = () => {
+    const mod = mods.find((m) => m && (m.moves || []).some((x) => x && x.name === args.name));
+    return mod && { mod: mod, mv: mod.moves.find((x) => x && x.name === args.name) };
   };
-  const findModuleMove = (block, n) => {
-    const mods = modulesFor(block) || [];
-    for (let i = 0; i < mods.length; i++) {
-      const mod = mods[i];
-      const arr = (mod && mod.moves) || [];
-      const idx = arr.findIndex((x) => x && x.name === n);
-      if (idx !== -1) return { mod: mod, mv: arr[idx], idx: idx };
-    }
-    return null;
+
+  // v4.8.8: today-only session tweaks. Today's session is built from the live state with the trial's routine,
+  // tweaks and tag priorities over it, as it will be after Apply.
+  const tweaks = () => {
+    if (!trial.sessionTweaks) trial.sessionTweaks = { session: state.session, drops: [], adds: [], doses: {} };
+    return trial.sessionTweaks;
   };
+  const todayMainNames = () => [].concat(...buildSession(Object.assign({}, state, {
+    routine: trial.routine,
+    sessionTweaks: trial.sessionTweaks,
+    settings: Object.assign({}, state.settings, { tagPriority: trial.settings.tagPriority })
+  })).blocks.filter((bl) => SECTIONS.includes(bl.key)).map((bl) => bl.exercises.map((ex) => ex.name)));
 
   // v4.13.13: a name given here is text. An empty one passed, and lost the move's step and ticks.
   if ([args.move, args.patch, args.module].some((x) => x && typeof x === 'object' && 'name' in x && !isName(x.name))) {
-    return err(name + ': "name" must be a text that is not empty');
+    return err('"name" must be a text that is not empty');
   }
   const given = [args.move, args.patch, args.module].find((x) => x && typeof x === 'object');
   if (given) {
-    if (!Object.keys(given).length) return err(name + ': nothing is given to change');
+    if (!Object.keys(given).length) return err('nothing is given to change');
     const kind = { add_move: 'move', update_move: 'move', add_module: 'module', update_module: 'module' }[name] || 'module move';
     const wrong = coachFieldError(kind, given, given === args.patch ? findExerciseByName(trial.routine, args.name) : null);
-    if (wrong) return err(name + ': ' + wrong);
+    if (wrong) return err(wrong);
   }
 
-  switch (name) {
+  if (tool.includes('_module') && !mods) return err('block must be warmup, cooldown or daily');
+
+  switch (tool) {
     case 'add_move': {
       const m = args.move;
-      if (!m || typeof m !== 'object') return err('add_move: missing "move" object');
-      if (!m.name) return err('add_move: move.name is required');
+      if (!m || typeof m !== 'object') return err('missing "move" object');
+      if (!m.name) return err('move.name is required');
       trial.routine.blocks = trial.routine.blocks || {};
       trial.routine.blocks.moves = trial.routine.blocks.moves || [];
-      if (nameTakenInRoutine(m.name)) return err('add_move: a move named "' + m.name + '" already exists in the routine');
+      if (nameTakenInRoutine(m.name)) return taken(m.name);
       trial.routine.blocks.moves.push(deepClone(m));
       return ok('Add move: ' + m.name);
     }
     case 'update_move': {
-      if (!args.name) return err('update_move: "name" is required');
-      if (!args.patch || typeof args.patch !== 'object') return err('update_move: "patch" object is required');
+      if (!args.name) return err('"name" is required');
+      if (!args.patch || typeof args.patch !== 'object') return err('"patch" object is required');
       const mv = findMove(args.name);
-      if (!mv) return err('update_move: no move named "' + args.name + '"');
+      if (!mv) return err('no move named "' + args.name + '"');
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, mv)) {
-        return err('update_move: a move named "' + args.patch.name + '" already exists in the routine');
+        return taken(args.patch.name);
       }
       patchMove(mv, args.patch);
       // v4.8.1: noSuperset is an absent-means-false flag — a patch of false clears it rather than storing false.
@@ -5380,34 +5343,34 @@ function applyCoachTool(name, args, trial) {
       return ok('Update move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
     case 'delete_move': {
-      if (!args.name) return err('delete_move: "name" is required');
+      if (!args.name) return err('"name" is required');
       const arr = moves();
       const at = arr.findIndex((x) => x && x.name === args.name);
-      if (at === -1) return err('delete_move: no move named "' + args.name + '"');
+      if (at === -1) return err('no move named "' + args.name + '"');
       arr.splice(at, 1);
-      if (trial.deletedMoves.indexOf(args.name) === -1) trial.deletedMoves.push(args.name);
+      addOnce(trial.deletedMoves, args.name);
       return ok('Delete move: ' + args.name);
     }
     case 'set_move_disabled': {
-      if (!args.name) return err('set_move_disabled: "name" is required');
+      if (!args.name) return err('"name" is required');
       const mv = findMove(args.name);
-      if (!mv) return err('set_move_disabled: no move named "' + args.name + '"');
+      if (!mv) return err('no move named "' + args.name + '"');
       if (args.disabled === true) mv.disabled = true; else delete mv.disabled;
       return ok((args.disabled === true ? 'Disable' : 'Enable') + ' move: ' + args.name);
     }
     // v4.9: per-move enjoyment 1–6 (6 = Always). Stored on the move; the neutral 3 deletes the field.
     case 'set_enjoyment': {
-      if (!args.name) return err('set_enjoyment: "name" is required');
+      if (!args.name) return err('"name" is required');
       if (!Number.isInteger(args.enjoyment) || args.enjoyment < 1 || args.enjoyment > ENJOYMENT_ALWAYS) {
-        return err('set_enjoyment: "enjoyment" must be an integer 1–5, or 6 for Always');
+        return err('"enjoyment" must be an integer 1–5, or 6 for Always');
       }
       const mv = findMove(args.name);
-      if (!mv) return err('set_enjoyment: no move named "' + args.name + '"');
+      if (!mv) return err('no move named "' + args.name + '"');
       if (args.enjoyment === ENJOYMENT_DEFAULT) delete mv.enjoyment; else mv.enjoyment = args.enjoyment;
       return ok('Set enjoyment: ' + args.name + ' → ' + enjoymentLabel(args.enjoyment));
     }
     case 'add_tag': {
-      if (!args.name) return err('add_tag: "name" is required');
+      if (!args.name) return err('"name" is required');
       trial.routine.tags = trial.routine.tags || [];
       const id = uniqueTagId(slugify(args.name), trial.routine.tags);
       trial.routine.tags.push({ id: id, name: args.name });
@@ -5415,8 +5378,8 @@ function applyCoachTool(name, args, trial) {
       return ok('Add tag: ' + args.name + ' (id ' + id + ', priority 3)');
     }
     case 'add_family': {
-      if (!args.name) return err('add_family: "name" is required');
-      if (FAMILY_PHASES.indexOf(args.phase) === -1) return err('add_family: "phase" must be one of ' + FAMILY_PHASES.join(', '));
+      if (!args.name) return err('"name" is required');
+      if (FAMILY_PHASES.indexOf(args.phase) === -1) return err('"phase" must be one of ' + FAMILY_PHASES.join(', '));
       trial.routine.families = trial.routine.families || [];
       const id = uniqueTagId(slugify(args.name), trial.routine.families);
       const fam = { id: id, name: args.name, phase: args.phase };
@@ -5426,19 +5389,19 @@ function applyCoachTool(name, args, trial) {
         (fam.maxPerSession ? ', max ' + fam.maxPerSession + '/session' : '') + ')');
     }
     case 'set_tag_priority': {
-      if (!args.tagId) return err('set_tag_priority: "tagId" is required');
+      if (!args.tagId) return err('"tagId" is required');
       // v4.7: gym-only is no longer a priority — it's the At gym / At home location toggle, which
       // only the athlete controls. Reject rather than silently mapping it.
-      if (args.tagId === 'gym-only') return err('set_tag_priority: "gym-only" is controlled by the At gym / At home location toggle in Settings (athlete-set) — you cannot change it.');
+      if (args.tagId === 'gym-only') return err('"gym-only" is controlled by the At gym / At home location toggle in Settings (athlete-set) — you cannot change it.');
       const tag = (trial.routine.tags || []).find((t) => t && t.id === args.tagId && !t.auto);
-      if (!tag) return err('set_tag_priority: no editable tag "' + args.tagId + '"');
-      if (typeof args.priority !== 'number' || !isFinite(args.priority)) return err('set_tag_priority: "priority" must be a number 1-5');
+      if (!tag) return err('no editable tag "' + args.tagId + '"');
+      if (typeof args.priority !== 'number' || !isFinite(args.priority)) return err('"priority" must be a number 1-5');
       trial.settings.tagPriority[args.tagId] = clamp(Math.round(args.priority), 1, 5);
       return ok('Set tag priority: ' + args.tagId + ' → ' + trial.settings.tagPriority[args.tagId]);
     }
     case 'add_goal': {
-      if (!args.name) return err('add_goal: "name" is required');
-      if (args.kind !== 'training' && args.kind !== 'care') return err('add_goal: "kind" must be "training" or "care"');
+      if (!args.name) return err('"name" is required');
+      if (args.kind !== 'training' && args.kind !== 'care') return err('"kind" must be "training" or "care"');
       trial.routine.goals = trial.routine.goals || [];
       const id = uniqueTagId(slugify(args.name), trial.routine.goals);
       const used = new Set(trial.routine.goals.map((g) => g && g.colorId));
@@ -5451,230 +5414,150 @@ function applyCoachTool(name, args, trial) {
       return ok('Add ' + args.kind + ' goal: ' + args.name + (args.kind === 'training' ? ' (weight ' + goal.weight + ')' : ''));
     }
     case 'set_goal_weight': {
-      if (!args.goalId) return err('set_goal_weight: "goalId" is required');
+      if (!args.goalId) return err('"goalId" is required');
       const g = (trial.routine.goals || []).find((x) => x && x.id === args.goalId);
-      if (!g) return err('set_goal_weight: no goal "' + args.goalId + '"');
-      if (g.kind !== 'training') return err('set_goal_weight: "' + args.goalId + '" is a care goal and has no weight');
-      if (typeof args.weight !== 'number' || !isFinite(args.weight)) return err('set_goal_weight: "weight" must be a number 0-10');
+      if (!g) return err('no goal "' + args.goalId + '"');
+      if (g.kind !== 'training') return err('"' + args.goalId + '" is a care goal and has no weight');
+      if (typeof args.weight !== 'number' || !isFinite(args.weight)) return err('"weight" must be a number 0-10');
       g.weight = clamp(Math.round(args.weight), 0, 10);
       return ok('Set goal weight: ' + args.goalId + ' → ' + g.weight);
     }
     case 'delete_goal': {
       // v4.8.5: address a goal by id or name (matching set_goal_weight's goalId + add_goal's name).
       const ident = args.goalId || args.name;
-      if (!ident) return err('delete_goal: "goalId" (or "name") is required');
+      if (!ident) return err('"goalId" (or "name") is required');
       const res = deleteGoal(trial.routine, ident);
-      if (!res.ok) return err('delete_goal: ' + res.error);
+      if (!res.ok) return err(res.error);
       return ok('Delete ' + res.kind + ' goal: ' + res.name + ' (id ' + res.id + ')');
     }
     case 'add_module': {
-      const mods = modulesFor(args.block);
       const mod = args.module;
-      if (!mods) return err('add_module: block must be warmup, cooldown or daily');
-      if (!mod || typeof mod !== 'object' || !mod.id) return err('add_module: module with an id is required');
-      if (mods.some((x) => x && x.id === mod.id)) return err('add_module: module id "' + mod.id + '" already exists in ' + args.block);
-      if (mods.some((x) => x && x.name === mod.name)) return err('add_module: a ' + args.block + ' module named "' + mod.name + '" already exists');
-      if (!Array.isArray(mod.moves) || !mod.moves.length) return err('add_module: module.moves must contain at least one move');
+      if (!mod || typeof mod !== 'object' || !mod.id) return err('module with an id is required');
+      if (mods.some((x) => x && x.id === mod.id)) return err('module id "' + mod.id + '" already exists in ' + args.block);
+      if (mods.some((x) => x && x.name === mod.name)) return err('a ' + args.block + ' module named "' + mod.name + '" already exists');
+      if (!Array.isArray(mod.moves) || !mod.moves.length) return err('module.moves must contain at least one move');
       const duplicate = mod.moves.find((mv) => !mv || !isName(mv.name) || nameTakenInRoutine(mv.name) ||
         mod.moves.filter((other) => other && mv && other.name === mv.name).length > 1);
-      if (duplicate) return err('add_module: every move needs a whole-routine-unique name' +
+      if (duplicate) return err('every move needs a whole-routine-unique name' +
         (duplicate.name ? ' (conflict: "' + duplicate.name + '")' : ''));
       mods.push(deepClone(mod));
       return ok('Add ' + args.block + ' module: ' + mod.name + ' (' + mod.id + ')');
     }
     case 'update_module': {
-      const mods = modulesFor(args.block);
-      if (!mods) return err('update_module: block must be warmup, cooldown or daily');
-      if (!args.patch || typeof args.patch !== 'object') return err('update_module: "patch" object is required');
-      if ('moves' in args.patch) return err('update_module: edit moves with add/update/delete_module_move');
-      const mod = mods.find((x) => x && x.id === args.moduleId);
-      if (!mod) return err('update_module: no ' + args.block + ' module "' + args.moduleId + '"');
+      if (!args.patch || typeof args.patch !== 'object') return err('"patch" object is required');
+      if ('moves' in args.patch) return err('edit moves with add/update/delete_module_move');
+      const mod = findModule();
+      if (!mod) return noModule();
       if (args.patch.id && args.patch.id !== mod.id && mods.some((x) => x && x.id === args.patch.id)) {
-        return err('update_module: module id "' + args.patch.id + '" already exists');
+        return err('module id "' + args.patch.id + '" already exists');
       }
       if (mods.some((x) => x && x !== mod && x.name === args.patch.name)) {
-        return err('update_module: a ' + args.block + ' module named "' + args.patch.name + '" already exists');
+        return err('a ' + args.block + ' module named "' + args.patch.name + '" already exists');
       }
       patchOn(mod, args.patch);
       return ok('Update ' + args.block + ' module: ' + args.moduleId + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
     case 'delete_module': {
-      const mods = modulesFor(args.block);
-      if (!mods) return err('delete_module: block must be warmup, cooldown or daily');
       const at = mods.findIndex((x) => x && x.id === args.moduleId);
-      if (at === -1) return err('delete_module: no ' + args.block + ' module "' + args.moduleId + '"');
-      if (mods.length <= 1) return err('delete_module: each block must keep at least one module');
+      if (at === -1) return noModule();
+      if (mods.length <= 1) return err('each block must keep at least one module');
       const removed = mods.splice(at, 1)[0];
       (removed.moves || []).forEach((mv) => {
-        if (mv && mv.name && trial.deletedMoves.indexOf(mv.name) === -1) trial.deletedMoves.push(mv.name);
+        if (mv && mv.name) addOnce(trial.deletedMoves, mv.name);
       });
       return ok('Delete ' + args.block + ' module: ' + args.moduleId);
     }
     case 'add_module_move': {
-      const mods = modulesFor(args.block);
       const mv = args.move;
-      if (!mods) return err('add_module_move: block must be warmup, cooldown or daily');
-      const mod = mods.find((x) => x && x.id === args.moduleId);
-      if (!mod) return err('add_module_move: no ' + args.block + ' module "' + args.moduleId + '"');
-      if (!mv || typeof mv !== 'object' || !mv.name) return err('add_module_move: move with a name is required');
-      if (nameTakenInRoutine(mv.name)) return err('add_module_move: a move named "' + mv.name + '" already exists in the routine');
+      const mod = findModule();
+      if (!mod) return noModule();
+      if (!mv || typeof mv !== 'object' || !mv.name) return err('move with a name is required');
+      if (nameTakenInRoutine(mv.name)) return taken(mv.name);
       mod.moves = mod.moves || [];
       mod.moves.push(deepClone(mv));
       return ok('Add ' + args.block + ' move: ' + mv.name + ' (module ' + mod.id + ')');
     }
     case 'update_module_move': {
-      if (!modulesFor(args.block)) return err('update_module_move: block must be warmup, cooldown or daily');
-      if (!args.patch || typeof args.patch !== 'object') return err('update_module_move: "patch" object is required');
-      const hit = findModuleMove(args.block, args.name);
-      if (!hit) return err('update_module_move: no ' + args.block + ' move named "' + args.name + '"');
+      if (!args.patch || typeof args.patch !== 'object') return err('"patch" object is required');
+      const hit = findModuleMove();
+      if (!hit) return err('no ' + args.block + ' move named "' + args.name + '"');
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
-        return err('update_module_move: a move named "' + args.patch.name + '" already exists in the routine');
+        return taken(args.patch.name);
       }
       patchMove(hit.mv, args.patch);
       return ok('Update ' + args.block + ' move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
     }
     case 'delete_module_move': {
-      if (!modulesFor(args.block)) return err('delete_module_move: block must be warmup, cooldown or daily');
-      const hit = findModuleMove(args.block, args.name);
-      if (!hit) return err('delete_module_move: no ' + args.block + ' move named "' + args.name + '"');
-      const arr = hit.mod.moves || [];
-      if (arr.length <= 1) return err('delete_module_move: module "' + hit.mod.id + '" must keep at least one move');
-      arr.splice(hit.idx, 1);
+      const hit = findModuleMove();
+      if (!hit) return err('no ' + args.block + ' move named "' + args.name + '"');
+      const arr = hit.mod.moves;
+      if (arr.length <= 1) return err('"' + args.name + '" is the only move in module "' + hit.mod.id +
+        '" — a module must keep at least one move. Add its replacement first, then delete.');
+      arr.splice(arr.indexOf(hit.mv), 1);
+      // validateModuleList requires pick ≤ moves.length.
       if (Number.isInteger(hit.mod.pick) && hit.mod.pick > arr.length) hit.mod.pick = arr.length;
-      if (trial.deletedMoves.indexOf(args.name) === -1) trial.deletedMoves.push(args.name);
+      addOnce(trial.deletedMoves, args.name);
       return ok('Delete ' + args.block + ' move: ' + args.name);
     }
-    case 'add_daily_move': {
-      const m = args.move;
-      if (!m || typeof m !== 'object') return err('add_daily_move: missing "move" object');
-      if (!m.name) return err('add_daily_move: move.name is required');
-      const mod = findDailyModule(args.moduleId);
-      if (!mod) return err('add_daily_move: no daily module "' + args.moduleId + '" (valid ids: ' +
-        dailyMods().map((x) => x && x.id).filter(Boolean).join(', ') + ')');
-      if (nameTakenInRoutine(m.name)) return err('add_daily_move: a move named "' + m.name +
-        '" already exists in the routine (names must be unique across the whole routine)');
-      mod.moves = mod.moves || [];
-      mod.moves.push(deepClone(m));
-      return ok('Add daily move: ' + m.name + ' (module ' + mod.id + ')');
+    case 'tweak_today_remove': {
+      if (!args.name) return err('"name" is required');
+      if (todayMainNames().indexOf(args.name) === -1) {
+        return err('"' + args.name + '" is not in today\'s generated main-block session');
+      }
+      if (isDoneToday(args.name)) return err('"' + args.name + '" is already completed today');
+      const tw = tweaks();
+      addOnce(tw.drops, args.name);
+      tw.adds = tw.adds.filter((n) => n !== args.name);          // a dropped move can't also be an add
+      delete tw.doses[args.name];                                 // ...nor carry a dose override
+      return ok('Today only: remove ' + args.name + ' from today\'s session');
     }
-    case 'update_daily_move': {
-      if (!args.name) return err('update_daily_move: "name" is required');
-      if (!args.patch || typeof args.patch !== 'object') return err('update_daily_move: "patch" object is required');
-      const hit = findDailyMove(args.name);
-      if (!hit) return err('update_daily_move: no daily move named "' + args.name + '"');
-      // A rename must keep the name unique across the whole routine (per-move state is name-keyed).
-      if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
-        return err('update_daily_move: a move named "' + args.patch.name +
-          '" already exists in the routine (names must be unique across the whole routine)');
+    case 'tweak_today_add': {
+      if (!args.name) return err('"name" is required');
+      const mv = findMove(args.name);
+      if (!mv) return err('no pool move named "' + args.name + '" (must be an exact existing blocks.moves name)');
+      if (mv.disabled) return err('"' + args.name + '" is disabled — enable it first, or pick another move');
+      if (todayMainNames().indexOf(args.name) !== -1) {
+        return err('"' + args.name + '" is already in today\'s session');
       }
-      patchMove(hit.mv, args.patch);
-      return ok('Update daily move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
+      if (state.settings.atGym === false && (mv.tags || []).indexOf('gym-only') !== -1) {
+        return err('"' + args.name + '" is a gym-only (equipment) move and the athlete is At home today');
+      }
+      const caps = readinessCaps(state);
+      if (!passesReadiness(mv, caps)) {
+        const blocked = LOAD_KEYS.filter((k) => (k in caps) && moveLoad(mv, k) > caps[k]);
+        return err('"' + args.name + '" is excluded by today\'s readiness for ' + blocked.join(', '));
+      }
+      const tw = tweaks();
+      addOnce(tw.adds, args.name);
+      tw.drops = tw.drops.filter((n) => n !== args.name);        // adding a move cancels a prior drop
+      return ok('Today only: add ' + args.name + ' to today\'s session');
     }
-    case 'delete_daily_move': {
-      if (!args.name) return err('delete_daily_move: "name" is required');
-      const hit = findDailyMove(args.name);
-      if (!hit) return err('delete_daily_move: no daily move named "' + args.name + '"');
-      const arr = hit.mod.moves || [];
-      if (arr.length <= 1) return err('delete_daily_move: "' + args.name + '" is the only move in module "' +
-        hit.mod.id + '" — a module must keep at least one move. Add its replacement first, then delete.');
-      arr.splice(hit.idx, 1);
-      // validateModuleList requires pick ≤ moves.length; the seed has no picks, but clamp defensively.
-      if (Number.isInteger(hit.mod.pick) && hit.mod.pick > arr.length) hit.mod.pick = arr.length;
-      if (trial.deletedMoves.indexOf(args.name) === -1) trial.deletedMoves.push(args.name);
-      return ok('Delete daily move: ' + args.name);
+    case 'tweak_today_dose': {
+      if (!args.name) return err('"name" is required');
+      const d = args.dose;
+      if (!d || typeof d !== 'object') return err('"dose" object is required');
+      if (!Number.isInteger(d.sets) || d.sets < 1 || d.sets > 6) return err('dose.sets must be an integer 1-6');
+      if (typeof d.amount !== 'number' || !isFinite(d.amount) || d.amount <= 0) return err('dose.amount must be a finite number > 0');
+      if (UNITS.indexOf(d.unit) === -1) return err('dose.unit must be one of ' + UNITS.join(', '));
+      if (d.weight != null && (typeof d.weight !== 'number' || !isFinite(d.weight) || d.weight <= 0)) return err('dose.weight, if given, must be a finite number > 0');
+      if (todayMainNames().indexOf(args.name) === -1) {
+        return err('"' + args.name + '" is not in today\'s generated main-block session');
+      }
+      if (isDoneToday(args.name)) return err('"' + args.name + '" is already completed today');
+      const load = findMove(args.name).dose.weight;
+      if (load != null && !('weight' in d)) {
+        return err('"' + args.name + '" is done with ' + load + ' lb: give dose.weight too (null for none)');
+      }
+      const dose = { sets: d.sets, amount: d.amount, unit: d.unit };
+      if (d.weight != null) dose.weight = d.weight;
+      tweaks().doses[args.name] = dose;
+      return ok('Today only: set ' + args.name + ' dose to ' + formatDose(dose));
     }
-    // v4.8.8 — today-only session tweaks. Build a COMPOSITE state that overlays the trial's routine,
-    // its in-progress tweaks and its tag-priority slice onto the live state, so "today's session" is
-    // computed exactly as buildSession would render it after Apply. Rebuilt per call (cheap; batches
-    // mutate trial.sessionTweaks between calls). Main blocks = the floor/weights/machines exercises.
-    case 'tweak_today_remove':
-    case 'tweak_today_add':
-    case 'tweak_today_dose':
-    case 'tweak_today_clear': {
-      const tweaks = () => {
-        if (!trial.sessionTweaks) trial.sessionTweaks = { session: state.session, drops: [], adds: [], doses: {} };
-        return trial.sessionTweaks;
-      };
-      // main-block move names of today's build under the trial's routine + current tweaks
-      const todayMainNames = () => {
-        const composite = Object.assign({}, state, {
-          routine: trial.routine,
-          sessionTweaks: trial.sessionTweaks,
-          settings: Object.assign({}, state.settings, { tagPriority: trial.settings.tagPriority })
-        });
-        const build = buildSession(composite);
-        const names = [];
-        (build.blocks || []).forEach((bl) => {
-          if (bl && (bl.key === 'floor' || bl.key === 'weights' || bl.key === 'machines')) {
-            (bl.exercises || []).forEach((ex) => { if (ex && ex.name) names.push(ex.name); });
-          }
-        });
-        return names;
-      };
-
-      if (name === 'tweak_today_remove') {
-        if (!args.name) return err('tweak_today_remove: "name" is required');
-        if (todayMainNames().indexOf(args.name) === -1) {
-          return err('tweak_today_remove: "' + args.name + '" is not in today\'s generated main-block session');
-        }
-        if (isDoneToday(args.name)) return err('tweak_today_remove: "' + args.name + '" is already completed today');
-        const tw = tweaks();
-        if (tw.drops.indexOf(args.name) === -1) tw.drops.push(args.name);
-        tw.adds = tw.adds.filter((n) => n !== args.name);          // a dropped move can't also be an add
-        delete tw.doses[args.name];                                 // ...nor carry a dose override
-        return ok('Today only: remove ' + args.name + ' from today\'s session');
-      }
-
-      if (name === 'tweak_today_add') {
-        if (!args.name) return err('tweak_today_add: "name" is required');
-        const mv = findMove(args.name);
-        if (!mv) return err('tweak_today_add: no pool move named "' + args.name + '" (must be an exact existing blocks.moves name)');
-        if (mv.disabled) return err('tweak_today_add: "' + args.name + '" is disabled — enable it first, or pick another move');
-        if (todayMainNames().indexOf(args.name) !== -1) {
-          return err('tweak_today_add: "' + args.name + '" is already in today\'s session');
-        }
-        if (state.settings.atGym === false && (mv.tags || []).indexOf('gym-only') !== -1) {
-          return err('tweak_today_add: "' + args.name + '" is a gym-only (equipment) move and the athlete is At home today');
-        }
-        const caps = readinessCaps(state);
-        if (!passesReadiness(mv, caps)) {
-          const blocked = LOAD_KEYS.filter((k) => (k in caps) && moveLoad(mv, k) > caps[k]);
-          return err('tweak_today_add: "' + args.name + '" is excluded by today\'s readiness for ' + blocked.join(', '));
-        }
-        const tw = tweaks();
-        if (tw.adds.indexOf(args.name) === -1) tw.adds.push(args.name);
-        tw.drops = tw.drops.filter((n) => n !== args.name);        // adding a move cancels a prior drop
-        return ok('Today only: add ' + args.name + ' to today\'s session');
-      }
-
-      if (name === 'tweak_today_dose') {
-        if (!args.name) return err('tweak_today_dose: "name" is required');
-        const d = args.dose;
-        if (!d || typeof d !== 'object') return err('tweak_today_dose: "dose" object is required');
-        if (!Number.isInteger(d.sets) || d.sets < 1 || d.sets > 6) return err('tweak_today_dose: dose.sets must be an integer 1-6');
-        if (typeof d.amount !== 'number' || !isFinite(d.amount) || d.amount <= 0) return err('tweak_today_dose: dose.amount must be a finite number > 0');
-        if (UNITS.indexOf(d.unit) === -1) return err('tweak_today_dose: dose.unit must be one of ' + UNITS.join(', '));
-        if (d.weight != null && (typeof d.weight !== 'number' || !isFinite(d.weight) || d.weight <= 0)) return err('tweak_today_dose: dose.weight, if given, must be a finite number > 0');
-        if (todayMainNames().indexOf(args.name) === -1) {
-          return err('tweak_today_dose: "' + args.name + '" is not in today\'s generated main-block session');
-        }
-        if (isDoneToday(args.name)) return err('tweak_today_dose: "' + args.name + '" is already completed today');
-        const load = findMove(args.name).dose.weight;
-        if (load != null && !('weight' in d)) {
-          return err('tweak_today_dose: "' + args.name + '" is done with ' + load + ' lb: give dose.weight too (null for none)');
-        }
-        const dose = { sets: d.sets, amount: d.amount, unit: d.unit };
-        if (d.weight != null) dose.weight = d.weight;
-        tweaks().doses[args.name] = dose;
-        return ok('Today only: set ' + args.name + ' dose to ' + formatDose(dose));
-      }
-
-      // tweak_today_clear
+    case 'tweak_today_clear':
       trial.sessionTweaks = null;
       return ok('Today only: clear all session tweaks');
-    }
     default:
-      return err('Unknown tool: ' + name);
+      return err('unknown tool');
   }
 }
 
@@ -6053,12 +5936,8 @@ async function coachRun() {
       if (anyErr || !v.valid) {
         trial = snapshot;                                   // discard the bad batch
         const errLines = results.filter((r) => r.error).map((r) => r.error).concat(v.valid ? [] : v.errors);
-        calls.forEach((tc) => {
-          const own = results.find((r) => r.id === tc.call_id);
-          const content = (own && own.error) ? own.error
-            : 'Batch rejected — fix and resend ALL edits together:\n' + errLines.join('\n');
-          input.push({ type: 'function_call_output', call_id: tc.call_id, output: content });
-        });
+        results.forEach((r) => input.push({ type: 'function_call_output', call_id: r.id,
+          output: r.error || 'Batch rejected — fix and resend ALL edits together:\n' + errLines.join('\n') }));
         invalidRetries++;
         if (invalidRetries > 1) {
           ui.coach.messages.push({ role: 'assistant',
@@ -6072,11 +5951,8 @@ async function coachRun() {
 
       // Valid batch → stage it, with the batches before it, and report back.
       coachStagePending(trial);
-      calls.forEach((tc) => {
-        const own = results.find((r) => r.id === tc.call_id);
-        input.push({ type: 'function_call_output', call_id: tc.call_id,
-          output: 'Staged for user approval: ' + (own && own.summary ? own.summary : 'ok') });
-      });
+      results.forEach((r) => input.push({ type: 'function_call_output', call_id: r.id,
+        output: 'Staged for user approval: ' + r.summary }));
       // loop again so the model can add its closing explanation
     }
   } catch (e) {
@@ -6155,8 +6031,7 @@ function coachApplyPending() {
   renameModules(before);
   state.settings.tagPriority = trial.settings.tagPriority;
   trial.deletedMoves.forEach((name) => {
-    state.deletedMoves = state.deletedMoves || [];
-    if (state.deletedMoves.indexOf(name) === -1) state.deletedMoves.push(name);
+    addOnce(state.deletedMoves, name);
     forgetMove(name);
   });
   state.dismissed = {};                    // a routine change can invalidate per-session keys (mirrors rollback)

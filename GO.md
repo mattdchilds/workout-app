@@ -44,11 +44,21 @@ Candidate free-time work, one line each.
   as wide as a finger first (log, 2026-12-24, the first move higher up).
 - A block he folded stays folded on the next day when no gym session was logged in between (only `finishSession` resets
   `collapsed`). By reading; maybe wanted.
+- The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
+  characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - A clock set back over midnight (a flight west) counts as a new day and ends the session under way. By reading.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, Check, simplify: the Coach's tools (v4.13.20).** The first check of this kind; this part changed most since v4.11.
+  `app.js` is 125 lines shorter (7,435 to 7,310). Three tools for the Daily moves were second copies of the ones for any module;
+  the dose, loads and block descriptions stood there twice to six times; each refusal wrote out its tool's name (SPEC v4.13.20).
+  Proof: old `app.js` against new in Node, 707 calls of all the tools, right and wrong ones, each alone, twice over with the knee at Skip at
+  home, and all in one row: the same routine, tweaks and summary each time, and the tools sent to OpenAI are the same text. `smoke.js`
+  passes (3 days, seed 1). What differs is the wording of some refusals, which the Coach reads; the fuller of two stayed.
+  Not covered: the real OpenAI. Not looked at for this check: the migrations, the drawing of the cards, Settings, `smoke.js`, `styles.css`.
 
 - **2026-12-24, free time: a look at another tab lost his place in the session (v4.13.19).** Found by reading `setView`; no go had
   scrolled before switching. In a hidden browser at 412 x 840, from 900 px down the Gym tab: Daily opened 900 px down, its
