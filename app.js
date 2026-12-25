@@ -6392,7 +6392,7 @@ function setPreviewOffset(n) {
 
 // v3.6: collapse/expand a session block by key. State lives in state.collapsed (not
 // the DOM) so it survives the re-render on every check-off, and is saved so it also
-// survives reload. Reset to {} on finish, so each new session starts fully expanded.
+// survives reload. A new day starts with every block unfolded (clearDay).
 function toggleBlock(key) {
   if (!key) return;
   if (!state.collapsed || typeof state.collapsed !== 'object') state.collapsed = {};
@@ -6574,6 +6574,19 @@ function logDailyPractice() {
   return entry;
 }
 
+// What belongs to one day only, cleared after a finished session and after a day without one alike.
+function clearDay() {
+  state.checks = {};
+  state.doneToday = emptyDone();
+  state.setsDone = {};
+  state.rest = { name: null, startedAt: null };
+  state.readiness = defaultReadiness();
+  state.sessionIntent = 'default';
+  state.sessionTweaks = null;
+  state.collapsed = {};          // every block unfolded
+  previewOffset = 0;             // and no look ahead
+}
+
 // Handle a calendar-day boundary. Returns true iff it reset/auto-finished for a new day.
 function rolloverNewDay() {
   const today = localDayKey();
@@ -6597,14 +6610,7 @@ function rolloverNewDay() {
   if (startedGym) {
     finishSession('Auto-completed (new day)');           // logs, advances A/B, resets per-day state + stamps dayStamp
   } else {
-    // No gym work begun — just reset today's transient state (readiness dials are today's dials).
-    state.checks = {};
-    state.doneToday = emptyDone();
-    state.setsDone = {};
-    state.rest = { name: null, startedAt: null };
-    state.readiness = defaultReadiness();
-    state.sessionIntent = 'default';
-    state.sessionTweaks = null;                          // v4.8.8: today-only tweaks don't survive the day boundary
+    clearDay();                                          // no gym work begun: nothing to log
   }
   state.dayStamp = today;
   saveState();
@@ -6697,17 +6703,9 @@ function finishSession(note) {
 
   state.log.push(entry);
   state.session += 1;
-  state.checks = {};
-  state.doneToday = emptyDone();
-  state.collapsed = {};          // v3.6: a fresh session starts with every block expanded
-  state.setsDone = {};           // Feature E: per-session, cleared on finish
-  state.rest = { name: null, startedAt: null };
-  state.sessionIntent = 'default';        // v4.1: readiness/intent are a per-session input — reset
-  state.readiness = defaultReadiness();
-  state.sessionTweaks = null;             // v4.8.8: today-only tweaks belong to the finished session (entry already built above)
+  clearDay();
   state.lastFinished = entry.date;
   state.dayStamp = localDayKey();  // v4.8.1: state is now current as of today — see rolloverNewDay
-  previewOffset = 0;             // v3.1: finishing returns the Today view to today
   saveState();
 }
 

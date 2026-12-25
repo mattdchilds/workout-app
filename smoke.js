@@ -654,6 +654,20 @@ function inPage() {
       return Object.keys(now).filter((k) => !same(now[k], was[k])).map((k) => 'a clock set back over midnight changed the ' + k)
         .concat(state().dayStamp === day ? [] : ['after a clock set back the day is ' + state().dayStamp]);
     },
+    // A day without gym work: a block folded and a look ahead left open are of that day, not of the next.
+    restDay() {
+      this.tapTab();
+      press('[data-action="toggle-block"]');
+      press('[data-action="next-day"]');
+      const set = document.querySelector('.block.is-collapsed') && document.querySelector('#view.is-preview');
+      const log = state().log.length;
+      state().dayStamp = '2000-01-01';
+      document.dispatchEvent(new Event('visibilitychange'));
+      return (set ? [] : ['no block folded or no look ahead opened, so the day after a rest day was not tried'])
+        .concat(state().log.length === log ? [] : ['a rest day was logged as a session'])
+        .concat(document.querySelector('.block.is-collapsed') ? ['the day after a rest day has a block folded'] : [])
+        .concat(document.querySelector('#view.is-preview') ? ['the day after a rest day opens on a look ahead'] : []);
+    },
     names: (session) => session.blocks.map((bl) => bl.key + ': ' + bl.exercises.map((ex) => ex.name).join(', ')).join('\n'),
     lookedRight() {
       const came = this.names(window.TumbleTrainer.buildSession());
@@ -1458,6 +1472,8 @@ async function main() {
     check(await ev('__smoke.flownWest()'));
     await ev('__smoke.midnight(), __smoke.tapTab()');
     check((await ev('__smoke.dayEnded()')).errs.concat(await ev('__smoke.lookedRight()')));
+    trail.push('(a rest day)');
+    check(await ev('__smoke.restDay()'));
     trail.push('(sessions left undone)');
     check(await ev('__smoke.fewerMoves()'));
 

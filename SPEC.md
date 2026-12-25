@@ -2506,3 +2506,12 @@ The cache is `tumble-trainer-v4.14.1`; no data-schema change.
   session was logged as it stood, its ticks and dials were cleared, and Day A and B moved on. Now an earlier date is taken
   over and the session goes on (`rolloverNewDay`); the next morning ends it as ever.
 - `smoke.js` sets the clock back once, with a session all done.
+
+## v4.14.2 — Each day starts unfolded
+
+The cache is `tumble-trainer-v4.14.2`; no data-schema change.
+
+- **A block folded on a day without gym work was still folded the next day,** the Daily tab's one block too, so that tab opened with no move
+  to see. An app left open on a look ahead still showed it the next morning. Only a finished gym session cleared the two.
+- What belongs to one day is now cleared in one place (`clearDay`), after a finished session and after a day without one.
+- `smoke.js` folds a block, opens a look ahead and lets a rest day pass.

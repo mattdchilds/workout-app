@@ -34,8 +34,6 @@ Candidate free-time work, one line each.
 - Nine lines of help stand before the first move on the Moves tab. A proposal with pictures, in the way of the Gym tab's new top (v4.14.0).
 - Small to tap on the Moves tab: the two checkboxes of a row are 22 px (their labels not measured), ♥ and Delete 36 px high. Measure with a touch
   as wide as a finger first (log, 2026-12-24, the first move higher up).
-- A block he folded stays folded on the next day when no gym session was logged in between (only `finishSession` resets
-  `collapsed`). By reading; maybe wanted.
 - The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
@@ -44,6 +42,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-25, free time: a folded block stayed folded the next day (v4.14.2).** From the Menu, there by reading only. On the real functions
+  in Node, two blocks folded, then a new day: after a rest day and after a Daily-only day both were still folded, after a gym day neither. So a
+  folded Daily tab opened with no move to see. The list of what a day clears stood there twice, and the one for days without gym work
+  lacked the folds and the look ahead. Now it is one function, `clearDay` (SPEC v4.14.2).
+  Proof: that script before and after (now none folded in all three); `smoke.js` has the check (`restDay`: fold, look ahead, a rest day) and
+  passes (3 days, seed 1). The check was not run on the old `app.js`; that the look ahead stayed was seen in the code only.
+  Decided here: a fold is of its day, as SPEC v3.6 has it for a new session. Would he rather keep a fold for good, that is another feature.
+  Left as they are: cards he opened and the panel behind the dots stay open over a new day while the app is in memory.
+  Not covered: a real phone.
 
 - **2026-12-25, free time: a clock set back over midnight ended the session (v4.14.1).** From the Menu, there by reading only. In Node with
   a faked clock, one move ticked at 00:20 on the 26th, then 23:40 on the 25th: the session was logged, ticks, sets and the knee's dial

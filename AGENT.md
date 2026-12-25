@@ -203,3 +203,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.14.0: the check-in is a row of gauges, a tap takes the next level; Coach review, the look ahead, class, intent and
   Adjust session are behind the dots in the header (his pick). Nothing new goes before the first move.
 - v4.14.1: a clock set back over midnight (a flight west) ends no session (`rolloverNewDay`).
+- v4.14.2: a day without gym work clears all that a finished session does (`clearDay`: new state of one day only goes there).
