@@ -6,6 +6,10 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
+- **A Moves tab you can take in at a glance?** 1. One line a move: name, dose, and your heart or Off when set; a tap opens the rest (1b, 1c).
+  2. Five hearts and Always to tap, in place of one button that steps through them; the nine lines of help go (1c). 3. Add move is a button at the top, not
+  a form 7,400 pixels down (2b). I:/go/data/shown/tumble-design-20261225. Yes, or which ones. (One minute.)
+
 - **Should a day with only the Daily tab's warm-up or cool-down ticked count as a Daily day?** Today it leaves no
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
@@ -31,9 +35,6 @@ Candidate free-time work, one line each.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- Nine lines of help stand before the first move on the Moves tab. A proposal with pictures, in the way of the Gym tab's new top (v4.14.0).
-- Small to tap on the Moves tab: the two checkboxes of a row are 22 px (their labels not measured), ♥ and Delete 36 px high. Measure with a touch
-  as wide as a finger first (log, 2026-12-24, the first move higher up).
 - The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
@@ -41,10 +42,23 @@ Candidate free-time work, one line each.
 - **A doctored backup can replace good data and then not open.** Import checks the routine only: text for `log` (or `goals` of a completed card) gets
   in, is saved over what was there, and the next start says "Couldn't read your saved data" (the throw seen in Node, the rest by reading). Drawing the tabs before the save would
   catch it. No way there but a doctored file: small.
+- **A slider's number stands still while you drag it.** It changes when the finger lifts (`onChange`; `input` does not handle sliders). By reading.
+  A change he would notice: a proposal.
+- **Ticking a superset ends the rest clock of another card.** `toggleSuperset` starts a clock of its own that is never shown, as all its rounds
+  are done. By reading; rare.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-25, Check, design: the Moves tab (nothing shipped).** The first check of this kind here. Measured on the seed's 41 moves in a hidden browser at
+  412 x 840, today against new: 8,396 px high against 2,342, 1,702 words against 321, 82 buttons under 44 px high against none, seven text sizes
+  against three (rows closed); the first move at 311 px against 169. Off the Menu with it: the nine lines of help, and the small things to tap.
+  Built in a copy of v4.14.4; pictures and `change.patch` (app.js, styles.css, smoke.js) are in the folder named above.
+  Proof on the copy: the whole `smoke.js` passes (3 days, seed 1), with new checks for the rows, the form and each heart, and with every row
+  open at 360 px nothing is wider than its place. Not tried: a real phone; the new checks against a broken copy.
+  For the go that lays it in: `git apply --ignore-whitespace` takes it on v4.14.4. The release (`sw.js`, `SPEC.md`, the ♥ line in `AGENT.md`) is still to do.
+  Closed rows and the closed form stay in the page when closed (`hidden`), so the test's taps on them work as before.
 
 - **2026-12-25, free time: one wrong number froze the app (v4.14.4).** From the Menu, which had only the doctored backup. The same loop had real ways in: on
   the released `app.js` a move typed with 100000000 reps froze it when its card was opened, and at every start once it was a step up; a tiny
