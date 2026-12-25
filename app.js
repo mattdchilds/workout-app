@@ -6578,7 +6578,9 @@ function logDailyPractice() {
 function rolloverNewDay() {
   const today = localDayKey();
   if (state.dayStamp === today) return false;           // same day — nothing to do (common path)
-  if (!state.dayStamp) {                                 // first run after upgrade — adopt today, keep any in-flight session
+  // First run after upgrade, or (v4.14.1) a clock set back over midnight, as on a flight west: adopt today, keep
+  // any in-flight session. Not the later stamp, or this session would still stand there the next morning.
+  if (!state.dayStamp || today < state.dayStamp) {
     state.dayStamp = today;
     saveState();
     return false;

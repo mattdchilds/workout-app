@@ -32,6 +32,7 @@
  *     older log, starts with all dials at good, and Day A and B take turns;
  *   - the app left open overnight starts the new day when it comes back into view, and the first set
  *     tapped then counts for the new day (days 1, 3, 5...; on the others the day turns by a tap);
+ *   - a clock set back over midnight ends no session (once);
  *   - with a readiness dial set, the look ahead to the next session shows what comes once today's is done (once);
  *   - fewer moves are offered after two sessions left undone, not when only the warm-up and cool-down were or the
  *     Coach had changed them, and not again right after the offer is taken (once);
@@ -642,6 +643,16 @@ function inPage() {
       }));
       this.tapTab();
       return [];
+    },
+    // The clock goes back over midnight (a flight west), so the stored day is tomorrow: the session goes on.
+    flownWest() {
+      const day = state().dayStamp;
+      const was = sorted({ checks: state().checks, sets: state().setsDone, log: state().log, session: state().session, dials: state().readiness });
+      state().dayStamp = '2999-01-01';
+      this.tapTab();
+      const now = sorted({ checks: state().checks, sets: state().setsDone, log: state().log, session: state().session, dials: state().readiness });
+      return Object.keys(now).filter((k) => !same(now[k], was[k])).map((k) => 'a clock set back over midnight changed the ' + k)
+        .concat(state().dayStamp === day ? [] : ['after a clock set back the day is ' + state().dayStamp]);
     },
     names: (session) => session.blocks.map((bl) => bl.key + ': ' + bl.exercises.map((ex) => ex.name).join(', ')).join('\n'),
     lookedRight() {
@@ -1444,6 +1455,7 @@ async function main() {
 
     check(await ev('__smoke.lookAhead()'));
     trail.push('(a session with the intent "Upper", all done)');
+    check(await ev('__smoke.flownWest()'));
     await ev('__smoke.midnight(), __smoke.tapTab()');
     check((await ev('__smoke.dayEnded()')).errs.concat(await ev('__smoke.lookedRight()')));
     trail.push('(sessions left undone)');

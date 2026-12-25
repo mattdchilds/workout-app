@@ -39,12 +39,20 @@ Candidate free-time work, one line each.
 - The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
-- A clock set back over midnight (a flight west) counts as a new day and ends the session under way. By reading.
 - The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-25, free time: a clock set back over midnight ended the session (v4.14.1).** From the Menu, there by reading only. In Node with
+  a faked clock, one move ticked at 00:20 on the 26th, then 23:40 on the 25th: the session was logged, ticks, sets and the knee's dial
+  gone, session 2 on. Now all of it stays, and the next morning logs it once (SPEC v4.14.1).
+  Proof: that script before and after; `smoke.js` has the check (`flownWest`) and passes (3 days, seed 1). The check was not run on the old `app.js`.
+  Decided here: the stored day becomes the earlier one. Kept at the later one, the session would still stand there the next morning.
+  Not covered: a real phone. A proposal of the Coach for today only, waiting while the clock goes back, is refused as "that day is over"
+  (`coachReplay`; by reading): ask again. Too rare for code of its own.
+  Trap: Python here reads a script from a heredoc as cp1252, so text with "—" is not found: `PYTHONUTF8=1`, and a script file.
 
 - **2026-12-24, to-do 1a9a: the Gym tab's new top, C (v4.14.0).** His pick. The check-in is six gauges, a tap takes full, half, empty; Coach
   review, the look ahead, class, intent and Adjust session are behind the dots; the same on the Daily tab (SPEC v4.14.0).

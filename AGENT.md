@@ -202,3 +202,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.13.21: the Coach's proposal says a changed dose as "3 × 10, now 3 × 14 reps", the first as the card shows it (`doseChange`).
 - v4.14.0: the check-in is a row of gauges, a tap takes the next level; Coach review, the look ahead, class, intent and
   Adjust session are behind the dots in the header (his pick). Nothing new goes before the first move.
+- v4.14.1: a clock set back over midnight (a flight west) ends no session (`rolloverNewDay`).

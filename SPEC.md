@@ -2497,3 +2497,12 @@ His pick of three pictures (C). Four boxes stood before the first move of the Gy
 - Gone: the check-in's box with its summary, its Reset (each gauge goes back by a tap; a finished session still clears them all) and its two
   lines of small print, the ◀ Today ▶ row on the day itself, and the styles of all these.
 - `smoke.js` sets every dial by tapping its gauge, and holds the bars against the level.
+
+## v4.14.1 — A clock set back ends no session
+
+The cache is `tumble-trainer-v4.14.1`; no data-schema change.
+
+- **A flight west over midnight ended the session under way:** any other date than the stored one was a new day, an earlier one too. The
+  session was logged as it stood, its ticks and dials were cleared, and Day A and B moved on. Now an earlier date is taken
+  over and the session goes on (`rolloverNewDay`); the next morning ends it as ever.
+- `smoke.js` sets the clock back once, with a session all done.
