@@ -2472,3 +2472,14 @@ Nothing changes for the athlete. The cache is `tumble-trainer-v4.13.20`; no data
   `COACH_BLOCK_SCHEMA`). What is sent to OpenAI for them is the same, character for character.
 - `err` in `applyCoachTool` puts the tool's name before each refusal, so a refusal is written without it. Of two wordings the fuller
   one stayed: an unknown module now always comes with the ids there are.
+
+## v4.13.21 — The Coach's proposal shows the new dose
+
+His yes to the question in `GO.md`. The cache is `tumble-trainer-v4.13.21`; no data-schema change.
+
+- **"Wrist lifts: 3 × 10, now 3 × 14 reps"** stands in the proposal, where it was "Update move: Wrist lifts (dose)" and the number came
+  only after Apply. For moves of the pool, the warm-up, the cool-down and the Daily tab (`patchMove`, `doseChange`).
+- The first dose is the one on the move's card, so by the ladder step it is on: a dose from the Coach begins at step 1 (v4.13.12). The unit
+  stands once unless it changes, the tempo only if it changes, other fields behind it: "(also why)". The same dose again is "still 3 × 10 reps".
+- The Coach reads the same line, and so does what is said of an edit that no longer fits.
+- `smoke.js` has the Coach change the dose of a move at step 2 and looks for both doses in the proposal.

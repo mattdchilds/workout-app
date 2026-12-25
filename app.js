@@ -5250,6 +5250,13 @@ function deleteGoal(routine, ident) {
   return { ok: true, id: id, name: g.name, kind: g.kind };
 }
 
+// "3 × 10, now 3 × 14 reps": the unit once if it stays, the tempo only if it changes.
+function doseChange(was, is) {
+  const text = (d) => formatDose(d) + (d.tempoNote && was.tempoNote !== is.tempoNote ? ', ' + d.tempoNote : '');
+  if (text(was) === text(is)) return 'still ' + text(is);
+  return (was.unit === is.unit ? text(was).replace(' ' + was.unit, '') : text(was)) + ', now ' + text(is);
+}
+
 // Apply one tool call to `trial`. Returns { ok:true, summary } or { ok:false, error }.
 function applyCoachTool(name, args, trial) {
   const ok = (summary) => ({ ok: true, summary: summary });
@@ -5274,13 +5281,25 @@ function applyCoachTool(name, args, trial) {
       Object.keys(from || {}).forEach((k) => { if (from[k] === null) delete to[k]; });
     });
   };
-  const patchMove = (mv, patch) => {
-    if (patch.dose) trial.dosed.push(trial.renames.reduceRight((n, r) => (r[1] === n ? r[0] : n), mv.name));
+  // Returns the line for the proposal.
+  const patchMove = (mv, patch, what) => {
+    let was;
+    if (patch.dose) {
+      // The dose its card shows until then: the ladder step it is on goes by the name from before these edits.
+      const old = trial.renames.reduceRight((n, r) => (r[1] === n ? r[0] : n), mv.name);
+      if (mv.dose) {
+        was = Object.assign({ tempoNote: mv.dose.tempoNote },
+          trial.dosed.includes(old) ? mv.dose : effectiveDose(Object.assign({}, mv, { name: old })));
+      }
+      trial.dosed.push(old);
+    }
     if (patch.name && patch.name !== mv.name) {
       trial.renames.push([mv.name, patch.name]);
       mv.was = loggedNames(mv);
     }
     patchOn(mv, patch);
+    const fields = Object.keys(patch).filter((k) => !was || k !== 'dose').join(', ');
+    return was ? args.name + ': ' + doseChange(was, mv.dose) + (fields && ' (also ' + fields + ')') : what + ': ' + args.name + ' (' + fields + ')';
   };
   // The modules of the block a ..._module... tool names, and the move it names in one of them.
   const mods = { warmup: 1, cooldown: 1, daily: 1 }[args.block] && trial.routine.blocks[args.block + 'Modules'];
@@ -5337,10 +5356,10 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, mv)) {
         return taken(args.patch.name);
       }
-      patchMove(mv, args.patch);
+      const line = patchMove(mv, args.patch, 'Update move');
       // v4.8.1: noSuperset is an absent-means-false flag — a patch of false clears it rather than storing false.
       if (mv.noSuperset === false) delete mv.noSuperset;
-      return ok('Update move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
+      return ok(line);
     }
     case 'delete_move': {
       if (!args.name) return err('"name" is required');
@@ -5484,8 +5503,7 @@ function applyCoachTool(name, args, trial) {
       if ('name' in args.patch && args.patch.name !== args.name && nameTakenInRoutine(args.patch.name, hit.mv)) {
         return taken(args.patch.name);
       }
-      patchMove(hit.mv, args.patch);
-      return ok('Update ' + args.block + ' move: ' + args.name + ' (' + Object.keys(args.patch).join(', ') + ')');
+      return ok(patchMove(hit.mv, args.patch, 'Update ' + args.block + ' move'));
     }
     case 'delete_module_move': {
       const hit = findModuleMove();

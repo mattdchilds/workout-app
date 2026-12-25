@@ -15,9 +15,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
 
-- **Should the Coach's proposal show the new dose?** Today it says "Update move: Wrist lifts (dose)", and you see the number
-  only after Apply. It could say "Wrist lifts: 3 × 10, now 3 × 14". Yes or no. (Half a minute.)
-
 - **Should the Coach see the doses you did?** Of past days it is told which moves you completed, not at what dose. With "Hollow
   body hold 3 × 30 sec" in place of the name alone it could say when to move up. Each question gets about 6 % longer, so
   that much dearer. Yes or no. (Half a minute.)
@@ -46,11 +43,20 @@ Candidate free-time work, one line each.
   `collapsed`). By reading; maybe wanted.
 - The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
+- The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
 - A clock set back over midnight (a flight west) counts as a new day and ends the session under way. By reading.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, to-do 6a3e: the Coach's proposal shows the new dose (v4.13.21).** His yes. "Wrist lifts: 3 × 10, now 3 × 14 reps", also for
+  warm-up, cool-down and Daily moves (SPEC v4.13.21).
+  Proof: the real functions in Node (a move up its ladder, renamed in the same batch, another unit, a weight, a tempo, the same dose);
+  the card in a hidden browser at 412 x 840, nothing wider than the screen; `smoke.js` has the check and passes (3 days, seed 1).
+  Decided here: the first dose is the one his card shows, not the base of the ladder. A today-only dose keeps its line, which had the number.
+  Not covered: the real OpenAI; a ▲ tapped between the proposal and Apply leaves the first number as it was.
+  Trap: `smoke.js` in a copy without git: `GIT_DIR="I:/Workout App/.git" node smoke.js`.
 
 - **2026-12-24, Check, simplify: the Coach's tools (v4.13.20).** The first check of this kind; this part changed most since v4.11.
   `app.js` is 125 lines shorter (7,435 to 7,310). Three tools for the Daily moves were second copies of the ones for any module;

@@ -199,3 +199,4 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
   in today's seed: when you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which of them miss it.
 - v4.13.19: each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (`rolloverNewDay`).
 - v4.13.20: the Coach's `..._daily_move` tools run as the `..._module_move` ones (`applyCoachTool`); no change on screen.
+- v4.13.21: the Coach's proposal says a changed dose as "3 × 10, now 3 × 14 reps", the first as the card shows it (`doseChange`).

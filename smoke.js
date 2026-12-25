@@ -37,9 +37,9 @@
  *     Coach had changed them, and not again right after the offer is taken (once);
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
  *     history entry from before the warm-up modules load whole (once, at the end);
- *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, and
- *     Apply makes those and nothing else, so what was changed while it was thinking or since stays; an edit that
- *     would do nothing is not among them (once);
+ *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, a new
+ *     dose beside the old one, and Apply makes those and nothing else, so what was changed while it was thinking or since
+ *     stays; an edit that would do nothing is not among them (once);
  *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
  *     steps and Daily modules as they are now, and why a session lists more moves than the slider says (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
@@ -755,13 +755,18 @@ function inPage() {
       const goal = state().routine.goals.filter((g) => g.kind === 'training').pop();
       const c = this.coach = { goal: goal.id, weight: goal.weight === 7 ? 6 : 7, move: names().pop(), gone: had.find((n) => !names().includes(n)) };
       c.cut = stepped().find((n) => n !== c.move);
+      // With the text a dose. The proposal says it beside the one on the move's card, which goes by its ladder step.
+      const mv = state().routine.blocks.moves.find((m) => m.name === c.move);
+      state().intensity[c.move] = { level: 1 };
+      c.dose = Object.assign({}, mv.dose, { sets: mv.dose.sets === 2 ? 3 : 2 });
+      c.doses = c.move + ': ' + fmt(progressionLadder(mv)[1] ? Object.assign({ unit: mv.dose.unit }, progressionLadder(mv)[1]) : mv.dose).replace(' ' + mv.dose.unit, '') + ', now ' + fmt(c.dose);
       c.tag = tag;
       const call = (id, name, args) => ({ type: 'function_call', call_id: id, name: name, arguments: JSON.stringify(args) });
       const off = c.off = state().routine.blocks.warmupModules[0].moves[0].name;
       answers.push([call('x', 'update_module_move', { block: 'warmup', name: off, patch: { disabled: true } })],
         [call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight }), call('d', 'set_tag_priority', { tagId: c.tag, priority: 5 }),
         call('e', 'delete_move', { name: c.cut })],
-        [call('b', 'update_move', { name: c.move, patch: { why: 'smoke' } }), call('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
+        [call('b', 'update_move', { name: c.move, patch: { why: 'smoke', dose: c.dose } }), call('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
         [{ type: 'message', content: [{ type: 'output_text', text: 'Done.' }] }]);
       this.coachAnswer = () => { tap('[data-action="tab"][data-view="coach"]'); release(); };
       this.coachReady = () => !document.querySelector('.coach-typing');
@@ -769,6 +774,7 @@ function inPage() {
         const errs = [];
         const card = (document.querySelector('.coach-pending') || {}).textContent || '';
         [c.goal, c.move, c.gone, c.tag, c.cut].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
+        if (card.indexOf(c.doses) === -1) errs.push('the Coach\'s proposal does not say "' + c.doses + '": ' + card);
         if (card.indexOf(c.off) !== -1) errs.push('the Coach may switch off "' + c.off + '", which does nothing in the warm-up: ' + card);
         tap('[data-action="tab"][data-view="settings"]');
         slide('goal-weight');                               // the first goal: the Coach changes the last
@@ -777,7 +783,7 @@ function inPage() {
         want.routine.goals.find((g) => g.id === c.goal).weight = c.weight;
         want.settings.tagPriority[c.tag] = 5;
         want.routine.blocks.moves = want.routine.blocks.moves.filter((m) => m.name !== c.cut);
-        want.routine.blocks.moves.find((m) => m.name === c.move).why = 'smoke';
+        Object.assign(want.routine.blocks.moves.find((m) => m.name === c.move), { why: 'smoke', dose: c.dose });
         tap('[data-action="tab"][data-view="coach"]');
         tap('[data-action="coach-apply"]');
         const got = state();
