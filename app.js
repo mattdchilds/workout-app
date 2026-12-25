@@ -91,8 +91,7 @@ const PREVIEW_MAX = 13;            // cap: peek up to ~2 weeks ahead
 function inPreview() { return previewOffset > 0; }
 const ui = {
   expanded: new Set(),
-  adjustOpen: false,              // v3.4: Gym-tab "Adjust session" panel open/collapsed (transient)
-  readinessOpen: false,           // v4.1: Gym-tab "Readiness check-in" panel open/collapsed (transient)
+  adjustOpen: false,              // v4.14: what is behind the dots of the Gym and Daily tabs, open or not (transient)
   scroll: {},                     // v4.13.19: how far down each tab was when he left it (setView)
   // v3.9 Coach: ALL transient / in-memory. messages = [{ role:'user'|'assistant', text }]
   // (ephemeral chat — never persisted, resets on reload). pending = a staged changeset
@@ -128,7 +127,7 @@ const READINESS_LEVELS = {
   energy: ['low', 'normal', 'high']
 };
 // The all-good default readiness object. Used by freshState, normalizeState, the
-// clear-on-finish reset, the Reset button, and future-preview neutralization. Pure.
+// clear-on-finish reset, and future-preview neutralization. Pure.
 function defaultReadiness() {
   return { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good', energy: 'normal', classSoon: false };
 }
@@ -3506,8 +3505,21 @@ function restClockText(elapsed, target, done) {
   return (done ? 'Go ' : 'Rest ') + mmss(elapsed) + ' / ' + mmss(target);
 }
 
+// v4.14: the dots in the header of the Gym and Daily tabs. The number on them: what is set behind them for today.
+function renderDots() {
+  const n = (state.readiness.classSoon ? 1 : 0) + (sessionIntent(state) !== 'default' ? 1 : 0);
+  return '<button class="dots-btn' + (ui.adjustOpen ? ' is-open' : '') + (n ? ' is-set' : '') + '" data-action="toggle-adjust" ' +
+    'aria-expanded="' + ui.adjustOpen + '" aria-label="Adjust session' + (n ? ', ' + n + ' set' : '') + '">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>' +
+    (n ? '<b>' + n + '</b>' : '') + '</button>';
+}
+
 function renderHeader(build, subtitleOrPreview) {
   const h = document.getElementById('app-header');
+  if (state.view === 'daily') {
+    h.innerHTML = '<div class="head-row"><div class="title">Daily</div>' + renderDots() + '</div>';
+    return;
+  }
   if (!build) {
     h.innerHTML = '<div class="title">Tumble Trainer</div><div class="sub">' +
       escapeHtml(subtitleOrPreview || 'Settings') + '</div>';
@@ -3524,24 +3536,19 @@ function renderHeader(build, subtitleOrPreview) {
   const done = renderedExercises.filter((ex) => state.checks[ex.name]).length;
   const pct = total ? (done / total * 100) : 0;
   h.innerHTML =
-    '<div class="title">Tumble Trainer</div>' +
-    '<div class="sub">Session ' + build.session + ' · Day ' + build.day + '</div>' +
-    '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>' +
-    '<div class="progress-text">' + done + '/' + total + ' done</div>';
+    '<div class="head-row"><div class="title">Day ' + build.day + '</div>' +
+      '<div class="sub">' + done + '/' + total + '</div>' + renderDots() + '</div>' +
+    '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>';
 }
 
-// v3.1: the day-preview control row at the very top of the Today view.
+// v3.1: the day-preview control row at the very top of a look ahead.
 function renderPreviewBar(build) {
-  const off = previewOffset;
-  const label = off === 0 ? 'Today'
-    : 'Preview — Session ' + build.session + ' · Day ' + build.day;
   return '<div class="preview-bar">' +
-    '<button class="btn small ghost prev-day" data-action="prev-day"' +
-      (off <= 0 ? ' disabled' : '') + ' aria-label="Previous day">◀</button>' +
-    '<span class="preview-label">' + escapeHtml(label) + '</span>' +
+    '<button class="btn small ghost prev-day" data-action="prev-day" aria-label="Previous day">◀</button>' +
+    '<span class="preview-label">Preview — Session ' + build.session + ' · Day ' + build.day + '</span>' +
     '<button class="btn small ghost next-day" data-action="next-day"' +
-      (off >= PREVIEW_MAX ? ' disabled' : '') + ' aria-label="Next day">▶</button>' +
-    (off > 0 ? '<button class="btn small back-today" data-action="back-to-today">Back to today</button>' : '') +
+      (previewOffset >= PREVIEW_MAX ? ' disabled' : '') + ' aria-label="Next day">▶</button>' +
+    '<button class="btn small back-today" data-action="back-to-today">Back to today</button>' +
     '</div>';
 }
 
@@ -3553,42 +3560,35 @@ function renderTabs() {
 }
 
 /*
- * v3.4: the Gym tab's collapsible "Adjust session" panel. Default collapsed
- * (ui.adjustOpen, transient/in-memory). Reuses the shared session-tuning controls so
- * it's one source of truth with Settings. Changing any control fires the existing
- * onChange handlers (setting / goal-weight / tag-priority), each of which
- * re-renders — regenerating the visible session live; ui.adjustOpen keeps the panel
- * open across those re-renders.
+ * v4.14: what the dots of the Gym and Daily tabs open (ui.adjustOpen, in memory only): on the Gym tab
+ * the Coach's review and the look ahead, then class, intent, and the session-tuning controls Settings has too.
+ * Every control re-renders, which builds the visible session anew; the panel stays open meanwhile.
  */
 function renderAdjustPanel() {
-  const open = ui.adjustOpen;
-  let h = '<section class="adjust-panel' + (open ? ' is-open' : '') + '">';
-  h += '<button class="adjust-toggle" data-action="toggle-adjust" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-    '<span>Adjust session</span><span class="adjust-caret">' + (open ? '▾' : '▸') + '</span></button>';
-  if (open) {
-    h += '<div class="adjust-body">' +
-      renderSettingSlider('moves', 'Number of moves') +
-      renderWeeklyClassesField() +
-      renderTagPriorityFields() +
-      renderAtGymField() +
-      // v4.8.5: Superset-bias field hidden (setting pinned to 0). See renderSupersetBiasField.
-      '<div class="adjust-goals-head">Goal weights</div>' +
-      renderGoalWeightSliders() +
-      '</div>';
-  }
-  return h + '</section>';
+  if (!ui.adjustOpen) return '';
+  const seg = (on, action, data, label) => '<button class="seg-btn' + (on ? ' is-active' : '') + '" data-action="' + action +
+    '" ' + data + ' aria-pressed="' + !!on + '">' + escapeHtml(label) + '</button>';
+  const soon = state.readiness.classSoon;
+  return (state.view === 'daily' ? '' : '<div class="tools">' +
+      '<button class="btn small ghost" data-action="coach-review">Coach review</button>' +
+      '<button class="btn small ghost" data-action="next-day">Next session ▶</button></div>') +
+    '<section class="adjust-panel">' +
+    '<div class="seg-row"><span class="seg-label">Class within 24 h</span><span class="seg-btns">' +
+      seg(!soon, 'readiness-classsoon', 'data-val="0"', 'No') + seg(soon, 'readiness-classsoon', 'data-val="1"', 'Yes') + '</span></div>' +
+    '<div class="seg-row seg-row-intent"><span class="seg-label">Session intent</span><span class="seg-btns">' +
+      SESSION_INTENTS.map((v) => seg(sessionIntent(state) === v, 'readiness-intent', 'data-intent="' + v + '"', INTENT_LABELS[v])).join('') + '</span></div>' +
+    renderSettingSlider('moves', 'Number of moves') +
+    renderWeeklyClassesField() +
+    renderTagPriorityFields() +
+    renderAtGymField() +
+    // v4.8.5: Superset-bias field hidden (setting pinned to 0). See renderSupersetBiasField.
+    '<div class="adjust-goals-head">Goal weights</div>' +
+    renderGoalWeightSliders() +
+    '</section>';
 }
 
-/*
- * v4.1 (Phase 3): the Gym tab's collapsible "Readiness check-in" panel. Default
- * collapsed (ui.readinessOpen, transient). One segmented row per region + a session
- * intent selector; every tap writes state.readiness/state.sessionIntent, saves, and
- * re-renders — regenerating the visible session live (the same live-regenerate pattern
- * as the Adjust panel). A summary chip on the collapsed header keeps any active filter
- * visible. Copy is non-diagnostic: it filters today's session, it does not assess injury.
- */
 // Human-readable list of the CURRENTLY non-default readiness regions (excludes intent).
-// Drives the collapsed-header chip and the Coach context line. Reads global state.
+// For the Coach's context. Reads global state.
 function readinessSummary() {
   const r = state.readiness || defaultReadiness();
   const out = [];
@@ -3602,51 +3602,22 @@ function readinessSummary() {
   return out;
 }
 
-// One segmented row: a label + a group of one-tap buttons that set `region` to a level.
-function renderSegRow(label, region, current, opts) {
-  const btns = opts.map((o) =>
-    '<button class="seg-btn' + (current === o.v ? ' is-active' : '') +
-    '" data-action="readiness-set" data-region="' + region + '" data-level="' + o.v + '">' +
-    escapeHtml(o.label) + '</button>').join('');
-  return '<div class="seg-row"><span class="seg-label">' + escapeHtml(label) +
-    '</span><span class="seg-btns">' + btns + '</span></div>';
+// v4.14: the readiness check-in as gauges: full, half, empty; a tap takes the next, and after empty full again.
+// Energy has three bars, two of them on a normal day. It sets today's session only; it does not assess injuries.
+const gaugeLevels = (region) => region === 'energy' ? ['high', 'normal', 'low'] : READINESS_LEVELS[region];
+function renderGauges() {
+  return '<div class="gauges">' + Object.keys(READINESS_LEVELS).map((region) => {
+    const bars = region === 'energy' ? 3 : 2;
+    const level = state.readiness[region];
+    const on = bars - gaugeLevels(region).indexOf(level);
+    return '<button class="gauge is-' + level + '" data-action="gauge" data-region="' + region + '" aria-label="' + region + ': ' + level + '">' +
+      '<span class="bars">' + '<i class="on"></i>'.repeat(on) + '<i></i>'.repeat(bars - on) + '</span>' +
+      region[0].toUpperCase() + region.slice(1) + '</button>';
+  }).join('') + '</div>';
 }
-function renderReadinessPanel() {
-  const open = ui.readinessOpen;
-  const r = state.readiness || defaultReadiness();
-  const intent = sessionIntent(state);
-  const chips = readinessSummary().concat(intent !== 'default' ? [INTENT_LABELS[intent].toLowerCase()] : []);
-  let h = '<section class="adjust-panel readiness-panel' + (open ? ' is-open' : '') + '">';
-  h += '<button class="adjust-toggle" data-action="toggle-readiness" aria-expanded="' + (open ? 'true' : 'false') + '">' +
-    '<span>Readiness check-in' +
-    (chips.length ? ' <span class="readiness-chip">' + escapeHtml(chips.join(' · ')) + '</span>' : '') +
-    '</span><span class="adjust-caret">' + (open ? '▾' : '▸') + '</span></button>';
-  if (open) {
-    h += '<div class="adjust-body">';
-    const tri = [{ v: 'good', label: 'Good' }, { v: 'light', label: 'Light' }, { v: 'skip', label: 'Skip' }];
-    h += renderSegRow('Shins', 'shins', r.shins, tri);
-    h += renderSegRow('Knee', 'knee', r.knee, tri);
-    h += renderSegRow('Foot', 'foot', r.foot, tri);
-    h += renderSegRow('Back', 'back', r.back, tri);
-    h += renderSegRow('Wrist', 'wrist', r.wrist, tri);
-    h += renderSegRow('Energy', 'energy', r.energy, [{ v: 'low', label: 'Low' }, { v: 'normal', label: 'Normal' }, { v: 'high', label: 'High' }]);
-    // classSoon: a two-segment No/Yes toggle (data-val 0/1), styled like the rows above.
-    h += '<div class="seg-row"><span class="seg-label">Class within 24 h</span><span class="seg-btns">' +
-      '<button class="seg-btn' + (!r.classSoon ? ' is-active' : '') + '" data-action="readiness-classsoon" data-val="0">No</button>' +
-      '<button class="seg-btn' + (r.classSoon ? ' is-active' : '') + '" data-action="readiness-classsoon" data-val="1">Yes</button>' +
-      '</span></div>';
-    // Session intent selector (segmented, wraps).
-    const intentBtns = SESSION_INTENTS.map((v) =>
-      '<button class="seg-btn' + (intent === v ? ' is-active' : '') +
-      '" data-action="readiness-intent" data-intent="' + v + '">' + escapeHtml(INTENT_LABELS[v]) + '</button>').join('');
-    h += '<div class="seg-row seg-row-intent"><span class="seg-label">Session intent</span>' +
-      '<span class="seg-btns">' + intentBtns + '</span></div>';
-    h += '<p class="muted readiness-note">Filters today’s session only — it doesn’t assess injuries. ' +
-      'Persistent, worsening, or neurological symptoms → clinician.</p>';
-    h += '<div class="row"><button class="btn small ghost" data-action="readiness-reset">Reset</button></div>';
-    h += '</div>';
-  }
-  return h + '</section>';
+function turnGauge(region) {
+  const levels = gaugeLevels(region);
+  setReadiness(region, levels[(levels.indexOf(state.readiness[region]) + 1) % levels.length]);
 }
 
 /*
@@ -3705,18 +3676,9 @@ function renderDailyModeToggle() {
 function renderToday(build) {
   renderedExercises = [];
   const preview = inPreview();
-  let html = renderPreviewBar(build);
-  // Suggestions are interactive — hide them while previewing.
-  if (!preview) html += renderSuggestions(build);
-  // v4.8.8: a slim "Coach review" row — ask the coach to critique today's generated session and
-  // (optionally) stage one-off tweaks. Hidden in preview (previews are neutral, non-interactive).
-  if (!preview) html += renderCoachReviewBar();
-  // v3.4: collapsible "Adjust session" — the same sliders/toggles as Settings, live in
-  // the Gym tab so tuning immediately re-generates the session below. Hidden in preview.
-  if (!preview) html += renderAdjustPanel();
-  // v4.1: collapsible "Readiness check-in" — per-region good/light/skip + session intent that
-  // hard-filter/tighten today's session. Hidden in preview (previews are neutral by design).
-  if (!preview) html += renderReadinessPanel();
+  // What can be pressed for today is not there on a look ahead.
+  let html = preview ? renderPreviewBar(build)
+    : renderGauges() + renderAdjustPanel() + renderSuggestions(build) + renderTweaksBar();
 
   // v3.0 safety note: warn when goal weights leave no scored moves to select.
   const hasMoves = build.blocks.some((bl) =>
@@ -4244,20 +4206,14 @@ function explainMoveBtn(name) {
     '</div>';
 }
 
-// Render the suggestion banners (Phase 4) at the very top of the Today view.
-// v4.8.8: the "Coach review" bar on the Gym tab. Always offers the review button; when today-only
-// tweaks are active it also shows a note and a Clear button. Never rendered in preview (caller-gated).
-function renderCoachReviewBar() {
-  const active = sessionTweaksActive(state);
-  return '<div class="coach-review-bar">' +
-    '<button class="btn small ghost" data-action="coach-review">Coach review</button>' +
-    (active
-      ? '<span class="coach-review-note">Coach tweaks active today</span>' +
-        '<button class="btn small ghost" data-action="tweak-clear">Clear</button>'
-      : '') +
-    '</div>';
+// v4.8.8: says that the Coach changed today's session, with a Clear button.
+function renderTweaksBar() {
+  return !sessionTweaksActive(state) ? '' : '<div class="coach-review-bar">' +
+    '<span class="coach-review-note">Coach tweaks active today</span>' +
+    '<button class="btn small ghost" data-action="tweak-clear">Clear</button></div>';
 }
 
+// Render the suggestion banners (Phase 4) on the Today view.
 function renderSuggestions(build) {
   renderedSuggestions = computeSuggestions(state, build);
   if (!renderedSuggestions.length) return '';
@@ -4283,14 +4239,9 @@ function renderSuggestions(build) {
  */
 function renderDaily() {
   renderedExercises = [];
-  let html = '';
-
-  // v4.7: the same shared Readiness check-in + Adjust-session panels the Gym tab shows. Readiness
-  // gates buildWarmup/buildDaily/buildCooldown (readinessCaps), and Adjust's goal-weight sliders now
-  // feed buildDaily's goal filter (dailyMovePassesGoals); their handlers call render(), which re-runs
-  // this daily builder live. Panels are collapsed by default (bodies only render when expanded).
-  html += renderReadinessPanel();
-  html += renderAdjustPanel();
+  // The same top as the Gym tab's: the dials gate the three builders below (readinessCaps), the goal
+  // weights the daily practice (dailyMovePassesGoals).
+  let html = renderGauges() + renderAdjustPanel();
 
   const startIdx = renderedExercises.length;
   let inner = '';
@@ -4638,7 +4589,7 @@ function addTag() {
 /* --- Shared session-tuning controls (rendered in Settings AND the Gym tab) --
  * v3.4: one source of truth for the moves slider, the training-goal weight
  * sliders, and the joint-friendly + auto-superset toggles. Settings composes them
- * into its panels; the Gym tab's collapsible "Adjust session" panel reuses the same
+ * into its panels; the panel behind the dots of the Gym and Daily tabs reuses the same
  * markup so both stay in sync. All read live state and carry the same data-action
  * hooks, so onChange's existing handlers re-generate the session either place. */
 
@@ -6176,13 +6127,11 @@ function onClick(e) {
     case 'warmup-mode': cycleWarmupMode(); break;   // v4.3 warm-up length toggle
     case 'cooldown-mode': cycleCooldownMode(); break;   // v4.4 cool-down length toggle
     case 'daily-mode': cycleDailyMode(); break;   // v4.5 daily-practice length toggle
-    case 'toggle-adjust': ui.adjustOpen = !ui.adjustOpen; render(); break;   // v3.4 Gym panel
+    case 'toggle-adjust': ui.adjustOpen = !ui.adjustOpen; render(); scrollTo(0, 0); break;   // v4.14 the dots
     case 'toggle-at-gym': state.settings.atGym = !(state.settings.atGym !== false); saveState(); render(); break;   // v4.7 At gym / At home
-    case 'toggle-readiness': ui.readinessOpen = !ui.readinessOpen; render(); break;   // v4.1 check-in panel
-    case 'readiness-set': setReadiness(el.dataset.region, el.dataset.level); break;    // v4.1 one region
+    case 'gauge': turnGauge(el.dataset.region); break;   // v4.14 the check-in
     case 'readiness-classsoon': setClassSoon(el.dataset.val === '1'); break;
     case 'readiness-intent': setSessionIntent(el.dataset.intent); break;
-    case 'readiness-reset': resetReadiness(); break;
     case 'toggle-block': toggleBlock(el.dataset.block); break;               // v3.6 collapse a session block
     case 'export': exportState(); break;
     case 'clear': clearData(); break;
@@ -6473,12 +6422,6 @@ function setClassSoon(on) {
 function setSessionIntent(intent) {
   if (SESSION_INTENTS.indexOf(intent) === -1) return;
   state.sessionIntent = intent;
-  saveState();
-  render();
-}
-function resetReadiness() {
-  state.readiness = defaultReadiness();
-  state.sessionIntent = 'default';
   saveState();
   render();
 }

@@ -56,6 +56,15 @@ html, body {
 }
 #app-header .title { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
 #app-header .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
+/* v4.14: the Gym and Daily tabs: one row, with the dots for what is not needed each time */
+.head-row { display: flex; align-items: center; margin: -8px -8px 0 0; }
+#app-header .head-row .sub { margin: 4px 0 0 10px; font-variant-numeric: tabular-nums; }
+.head-row + .progress { margin-top: 4px; }
+.dots-btn { position: relative; width: 48px; height: 48px; margin-left: auto; padding: 12px; background: none; border: 0; border-radius: 12px; color: var(--muted); cursor: pointer; }
+.dots-btn svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+.dots-btn.is-open { background: var(--surface-2); color: var(--text); }
+.dots-btn.is-set { color: var(--accent); }
+.dots-btn b { position: absolute; top: 3px; right: 3px; min-width: 16px; font-size: 12px; line-height: 16px; border-radius: 8px; background: var(--accent); color: var(--bg); }
 .progress {
   margin-top: 10px;
   height: 6px;
@@ -68,7 +77,6 @@ html, body {
   background: var(--accent);
   transition: width 0.25s ease;
 }
-.progress-text { font-size: 12px; color: var(--muted); margin-top: 4px; }
 
 /* --- View / blocks --- */
 #view {
@@ -466,7 +474,7 @@ textarea {
 .suggest-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
 .suggest-actions .btn { flex: 0 0 auto; }
 
-/* v4.8.8: slim "Coach review" bar on the Gym tab — sits between suggestions and the Adjust panel. */
+/* v4.8.8: says that the Coach changed today's session */
 .coach-review-bar {
   display: flex;
   align-items: center;
@@ -632,34 +640,38 @@ textarea {
   cursor: pointer;
 }
 
-/* --- v3.4 Gym-tab "Adjust session" collapsible --- */
+/* --- v4.14: the check-in as gauges, and what the dots open --- */
+.gauges { display: flex; gap: 6px; margin-bottom: 14px; }
+.gauge {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 8px 0 6px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.bars { display: flex; justify-content: center; gap: 3px; margin-bottom: 6px; }
+.bars i { width: 14px; height: 10px; border-radius: 3px; border: 1.5px solid currentColor; }
+.bars i:first-child:nth-last-child(3), .bars i:first-child:nth-last-child(3) ~ i { width: 9px; }   /* three bars: energy */
+.bars i.on { background: currentColor; }
+.gauge.is-light, .gauge.is-low { color: var(--amber); border-color: var(--amber); }
+.gauge.is-skip { color: var(--danger); border-color: var(--danger); }
+.tools { display: flex; gap: 8px; margin-bottom: 14px; }
+.tools .btn { flex: 1 1 auto; min-height: 44px; }
 .adjust-panel {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   margin-bottom: 16px;
-  overflow: hidden;
+  padding: 14px 16px 4px;
 }
-.adjust-toggle {
-  appearance: none;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  background: none;
-  border: none;
-  color: var(--text);
-  font-size: 14px;
-  font-weight: 600;
-  padding: 14px 16px;
-  min-height: 44px;
-  cursor: pointer;
-}
-.adjust-panel.is-open .adjust-toggle { border-bottom: 1px solid var(--line); }
-.adjust-caret { color: var(--muted); font-size: 12px; }
-.adjust-body { padding: 14px 16px 4px; }
-.adjust-body .field:last-child { margin-bottom: 10px; }
+.adjust-panel .field:last-child { margin-bottom: 10px; }
 .adjust-goals-head {
   font-size: 12px;
   text-transform: uppercase;
@@ -668,20 +680,6 @@ textarea {
   margin: 4px 0 12px;
 }
 
-/* --- v4.1 (Phase 3): readiness check-in — segmented one-tap rows + summary chip --- */
-.readiness-chip {
-  display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
-  padding: 1px 8px;
-  border-radius: 99px;
-  margin-left: 8px;
-  vertical-align: middle;
-  white-space: normal;
-}
 .seg-row {
   display: flex;
   align-items: center;
@@ -707,13 +705,17 @@ textarea {
   font-size: 13px;
   font-weight: 600;
   padding: 8px 12px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   cursor: pointer;
 }
 .seg-btns .seg-btn:first-child { border-left: none; }
 .seg-btn.is-active { background: var(--accent); color: #0f172a; }
-.seg-row-intent { align-items: flex-start; }
-.readiness-note { margin: 2px 0 12px; }
+.seg-row-intent { flex-wrap: wrap; }
+.seg-row-intent .seg-btns { display: grid; grid-template-columns: repeat(3, 1fr); flex: 1 0 100%; }
+.seg-row-intent .seg-btn { padding: 8px 4px; }
+.seg-row-intent .seg-btn:nth-child(3n + 1) { border-left: none; }
+.seg-row-intent .seg-btn:nth-child(n + 4) { border-top: 1px solid var(--line); }
 
 /* --- Init failure message (e.g. opened via file://) --- */
 .init-error {

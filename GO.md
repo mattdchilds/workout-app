@@ -6,11 +6,6 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **Which top for the Gym tab, A, B or C?** Today four boxes stand before the first move. A: the four in one row of buttons.
-  B: four small icons in the top bar, which stays in view. C: the check-in as gauges, a tap takes full, half, empty; the rest
-  behind the dots. I would take C: the check-in is one tap, and you see how you set it. The Daily tab gets the same.
-  Five pictures: `I:/go/data/shown/tumble-top-20261224`. A, B, C, or leave it. (One minute.)
-
 - **Should a day with only the Daily tab's warm-up or cool-down ticked count as a Daily day?** Today it leaves no
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
@@ -36,7 +31,7 @@ Candidate free-time work, one line each.
 - The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
   so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- Nine lines of help stand before the first move on the Moves tab. A proposal with pictures, once he has picked a top for the Gym tab.
+- Nine lines of help stand before the first move on the Moves tab. A proposal with pictures, in the way of the Gym tab's new top (v4.14.0).
 - Small to tap on the Moves tab: the two checkboxes of a row are 22 px (their labels not measured), ♥ and Delete 36 px high. Measure with a touch
   as wide as a finger first (log, 2026-12-24, the first move higher up).
 - A block he folded stays folded on the next day when no gym session was logged in between (only `finishSession` resets
@@ -45,10 +40,20 @@ Candidate free-time work, one line each.
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
 - A clock set back over midnight (a flight west) counts as a new day and ends the session under way. By reading.
+- The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-24, to-do 1a9a: the Gym tab's new top, C (v4.14.0).** His pick. The check-in is six gauges, a tap takes full, half, empty; Coach
+  review, the look ahead, class, intent and Adjust session are behind the dots; the same on the Daily tab (SPEC v4.14.0).
+  Proof: in a hidden browser with the seed's session the first card starts at 203 px of 840 (414 before, measured by the go that drew it),
+  Daily at 193; nothing wider than the screen at 412 and 360 px. `smoke.js` now sets every dial by its gauge, compares the bars with the
+  level and looks for the number on the dots; it passes (3 days, seed 1).
+  Different from the picture: the six intents stand in an even grid of three by two, not in a ragged row.
+  Decided here: offers come under the gauges, no longer above everything. No Reset: a gauge is back at good after two taps at most.
+  Not covered: a real phone; the Coach review button was not pressed in its new place (its handler is unchanged).
 
 - **2026-12-24, to-do 6a3e: the Coach's proposal shows the new dose (v4.13.21).** His yes. "Wrist lifts: 3 × 10, now 3 × 14 reps", also for
   warm-up, cool-down and Daily moves (SPEC v4.13.21).

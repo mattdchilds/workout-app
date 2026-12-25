@@ -68,11 +68,11 @@ only pick it up if the service-worker cache name was bumped.
   rebuild. Never let a plan change drop, re-dose or regroup a completed card, and never let a tick
   reshuffle the unfinished ones. Log doses through `loggedDose` and draw them through `cardDose` /
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
-- **Rendering**: Gym/Today tab (readiness panel `renderReadinessPanel`, adjust-session
-  panel, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards, Settings, Coach (OpenAI chat; context
+- **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots in the header `renderDots` and what they
+  open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards, Settings, Coach (OpenAI chat; context
   builders summarize state into prose).
 - **Action dispatch**: one delegated click handler switching on `data-action`.
-- **Mutations**: `setReadiness`/`resetReadiness`, mode cyclers, `finishSession` (logging,
+- **Mutations**: `setReadiness`, mode cyclers, `finishSession` (logging,
   progression tally, readiness reset).
 - **Bootstrap + test hook**: localStorage load at the bottom; `module.exports` exposes pure
   functions for Node smoke tests — add to it freely.
@@ -133,7 +133,7 @@ to it, and see the check fail on a copy of the app with the fault put in. A chan
 session (dials, budgets, families, Always, the slider) is also made in its `broken`, which has them written out. To look with your own eyes, serve
 the folder (`python -m http.server PORT`) and open it in the browser pane.
 
-Note: collapsed panels (readiness, adjust-session) don't render their bodies until expanded.
+Note: what is behind the dots (`renderAdjustPanel`) is not in the page until they are pressed.
 
 ## Recent history (details in SPEC.md)
 
@@ -200,3 +200,5 @@ Note: collapsed panels (readiness, adjust-session) don't render their bodies unt
 - v4.13.19: each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (`rolloverNewDay`).
 - v4.13.20: the Coach's `..._daily_move` tools run as the `..._module_move` ones (`applyCoachTool`); no change on screen.
 - v4.13.21: the Coach's proposal says a changed dose as "3 × 10, now 3 × 14 reps", the first as the card shows it (`doseChange`).
+- v4.14.0: the check-in is a row of gauges, a tap takes the next level; Coach review, the look ahead, class, intent and
+  Adjust session are behind the dots in the header (his pick). Nothing new goes before the first move.

@@ -266,8 +266,22 @@ function inPage() {
     return lines.length ? lines : members.length ? members : [title(card.querySelector('.card-name'))];
   }));
   const press = (sel) => {
-    if (!document.querySelector(sel)) document.querySelector('[data-action="toggle-readiness"]').click();
+    if (!document.querySelector(sel)) document.querySelector('[data-action="toggle-adjust"]').click();
     document.querySelector(sel).click();
+  };
+  // Tap a gauge of the check-in until it stands at this level. What is wrong with the way it then looks?
+  const turn = (dial, level) => {
+    const gauge = () => document.querySelector('.gauge[data-region="' + dial + '"]');
+    for (let i = 0; i < 3 && state().readiness[dial] !== level; i++) gauge().click();
+    const full = { good: 2, light: 1, skip: 0, high: 3, normal: 2, low: 1 }[level];
+    const shown = gauge().querySelectorAll('.on').length;
+    return state().readiness[dial] !== level ? ['three taps on ' + dial + ' never set it to ' + level]
+      : shown !== full ? [dial + ' at ' + level + ' shows ' + shown + ' full bars, not ' + full] : [];
+  };
+  // All dials back as they are on a new day, by hand.
+  const allGood = () => {
+    press('[data-action="readiness-intent"][data-intent="default"]');
+    return [].concat(...Object.keys(REGIONS).map((dial) => turn(dial, 'good')), turn('energy', 'normal'));
   };
   // Hand the app a file, as the Import button does. It reads the file after this returns.
   const pick = (text) => {
@@ -370,21 +384,24 @@ function inPage() {
       const seen = () => [].concat(...['daily', 'today'].map((view) => { tab(view); return drawn(); })).map((n) => all.find((m) => m.name === n));
       Object.assign(state().settings, { moves: 15, weeklyClasses: 0, warmupMode: 'long', cooldownMode: 'long', dailyMode: 'long' });
       const before = seen();
-      const tries = [['[data-intent="upper"]', UPPER]];
+      const tries = [['Upper', UPPER, () => {
+        press('[data-intent="upper"]');
+        return document.querySelector('.dots-btn').innerText.trim() === '1' ? [] : ['the dots do not show that an intent is set'];
+      }]];
       Object.keys(REGIONS).forEach((dial) => ['light', 'skip'].forEach((level) =>
-        tries.push(['[data-region="' + dial + '"][data-level="' + level + '"]', dialCaps(dial, level)])));
-      tries.forEach(([button, caps]) => {
-        press('[data-action="readiness-reset"]');
-        press(button);
+        tries.push([dial + ' at ' + level, dialCaps(dial, level), () => turn(dial, level)])));
+      ['high', 'low'].forEach((level) => errs.push(...turn('energy', level)));
+      tries.forEach(([button, caps, set]) => {
+        errs.push(...allGood(), ...set());
         const now = seen();
         Object.keys(caps).forEach((key) => {
           const over = (moves) => moves.filter((m) => load(m, key) > caps[key]).map((m) => m.name);
           if (!over(before).length) errs.push('no move loads the ' + key + ' over ' + caps[key] + ', so ' + button + ' was not tried');
-          if (over(now).length) errs.push('after a tap on ' + button + ' there is still ' + over(now));
+          if (over(now).length) errs.push('with ' + button + ' there is still ' + over(now));
         });
       });
-      press('[data-action="readiness-reset"]');
-      if (!same(seen(), before)) errs.push('Reset does not bring the session back');
+      errs.push(...allGood());
+      if (!same(seen(), before)) errs.push('with all dials back at good the session is not what it was');
       const gymOnly = () => seen().filter((m) => (m.tags || []).includes('gym-only')).length;
       if (!gymOnly()) errs.push('no move needs the gym, so At home was not tried');
       const there = seen();
@@ -444,7 +461,7 @@ function inPage() {
       const errs = [];
       const was = JSON.stringify(state());
       state().routine.blocks.moves[0].name = 'Hyperextensions (back bench)';
-      ui.readinessOpen = ui.adjustOpen = true;
+      ui.adjustOpen = true;
       ['today', 'daily', 'moves', 'coach', 'settings'].forEach((tab) => {
         document.querySelector('[data-action="tab"][data-view="' + tab + '"]').click();
         const out = [document.scrollingElement].concat(...document.querySelectorAll('.card, .panel, .adjust-panel, .mv-row'))
@@ -453,7 +470,7 @@ function inPage() {
       });
       const high = document.querySelector('.tab').clientHeight;
       if (high < 44) errs.push('a phone with a bar of its own at the bottom leaves the tabs ' + high + ' px');
-      ui.readinessOpen = ui.adjustOpen = false;
+      ui.adjustOpen = false;
       this.back(was);
       return errs;
     },
@@ -615,7 +632,7 @@ function inPage() {
     // With a dial set that changes today's session, look ahead one session, then do all of today's.
     lookAhead() {
       this.tapTab();
-      press('[data-action="readiness-reset"]');
+      allGood();
       const was = this.names(window.TumbleTrainer.buildSession());
       press('[data-action="readiness-intent"][data-intent="upper"]');
       if (this.names(window.TumbleTrainer.buildSession()) === was) return ['the intent "Upper" changed nothing, so the look ahead was not tried'];

@@ -2483,3 +2483,17 @@ His yes to the question in `GO.md`. The cache is `tumble-trainer-v4.13.21`; no d
   stands once unless it changes, the tempo only if it changes, other fields behind it: "(also why)". The same dose again is "still 3 × 10 reps".
 - The Coach reads the same line, and so does what is said of an edit that no longer fits.
 - `smoke.js` has the Coach change the dose of a move at step 2 and looks for both doses in the proposal.
+
+## v4.14.0 — The first move higher up: gauges and dots
+
+His pick of three pictures (C). Four boxes stood before the first move of the Gym tab. The cache is `tumble-trainer-v4.14.0`; no data-schema change.
+
+- **The check-in is a row of six gauges** on the Gym and the Daily tab: full, half, empty for good, light, skip; a tap takes the next, and
+  after empty it is full again. Energy has three bars, two on a normal day (`renderGauges`, `turnGauge`). What is not as usual has a colour.
+- **The dots in the header open the rest** (`renderDots`, `renderAdjustPanel`): Coach review, Next session ▶ (both on the Gym tab only), class within
+  24 h, session intent, and all of the old Adjust session. A number on the dots says how many of class and intent are set.
+- **The header is one row:** "Day A", the count done and the dots. The session number stands in the look ahead only.
+- Offers ("more moves?") and "Coach tweaks active today" with its Clear button come under the gauges, only when there are any.
+- Gone: the check-in's box with its summary, its Reset (each gauge goes back by a tap; a finished session still clears them all) and its two
+  lines of small print, the ◀ Today ▶ row on the day itself, and the styles of all these.
+- `smoke.js` sets every dial by tapping its gauge, and holds the bars against the level.
