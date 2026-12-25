@@ -4773,7 +4773,7 @@ function renderSettings() {
     html += '<ul class="history">';
     state.routineHistory.forEach((h, i) => {
       html += '<li>' +
-        '<span>v' + (h.routine && h.routine.version != null ? h.routine.version : '?') +
+        '<span>v' + escapeHtml(h.routine && h.routine.version != null ? h.routine.version : '?') +
           ' · ' + escapeHtml(new Date(h.timestamp).toLocaleString()) + '</span>' +
         '<button class="btn small" data-action="rollback" data-hidx="' + i + '">Roll back</button>' +
         '</li>';

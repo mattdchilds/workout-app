@@ -12,6 +12,7 @@
  *   - an install of any data version in git (`git log routine-seed.json`), updated by today's app, has the routine a
  *     new install gets, and keeps his own move, dose and ladder step and what he deleted: a change to routine-seed.json
  *     without its migration fails here (`oldInstalls`);
+ *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
  *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
@@ -1199,6 +1200,24 @@ function inPage() {
     },
     hasMove: (name) => state().routine.blocks.moves.some((m) => m.name === name),
     // Export, a damaged file, Clear, and the backup put back. The file is caught on its way to the downloads.
+    // The policy in index.html. Both addresses are answered by `main`, so nothing leaves the PC. What it refuses the
+    // app itself is an error in the console, which fails the run at any other time.
+    async locked() {
+      const errs = [];
+      let refused = 0;
+      document.addEventListener('securitypolicyviolation', () => { refused++; });
+      const box = document.createElement('div');
+      box.innerHTML = '<b onclick="window.__ran = true"></b>';
+      document.body.append(box);
+      box.firstChild.click();
+      box.remove();
+      if (window.__ran) errs.push('a handler written into the page runs');
+      const reach = (url) => fetch(url, { method: 'POST', body: '' }).then(() => true, () => false);
+      if (await reach('https://example.com/')) errs.push('the page can send to any address');
+      if (!await reach('https://api.openai.com/v1/responses')) errs.push('the page cannot reach OpenAI');
+      if (!errs.length && !await soon(() => refused === 2)) errs.push('the policy refused ' + refused + ' things, not 2');
+      return errs;
+    },
     async backup() {
       const errs = [];
       const KEY = 'tumbleTrainer.openaiKey';
@@ -1416,6 +1435,15 @@ async function main() {
       ')).then((c) => c.keys()).then((k) => k.length), new Promise((ok) => setTimeout(() => ok(-1), 15000))])');
     // More is fine: it also keeps what the page asked for since (the browser's favicon.ico).
     check(cached >= assets ? [] : ['the service worker cached ' + cached + ' of the ' + assets + ' files sw.js lists (-1: it never installed)']);
+
+    cdp.on('Fetch.requestPaused', (p) => cdp.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200,
+      responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }] }));
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://example.com/*' }, { urlPattern: 'https://api.openai.com/*' }] });
+    check([]);
+    const open = await ev('__smoke.locked()');
+    await cdp.send('Fetch.disable');
+    problems.splice(0, problems.length, ...problems.filter((p) => !/Content Security Policy/.test(p)));   // the two it refused
+    check(open);
 
     check(await ev('__smoke.controls()'));
     check(await ev('__smoke.mixes(' + SEED + ')'));

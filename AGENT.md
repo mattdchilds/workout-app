@@ -17,7 +17,7 @@ only pick it up if the service-worker cache name was bumped.
 |---|---|
 | `app.js` | ALL logic, ~7.3k lines, single file. Section map below. |
 | `routine-seed.json` | The data seed: goals, tags, families, main move pool, warm-up/cool-down/daily modules, prose `structure` notes that document the selection rules. Carries the data-schema `"version"`. |
-| `index.html` | Static shell only; app.js renders everything into it. |
+| `index.html` | Static shell only; app.js renders everything into it. Its Content-Security-Policy says what the page may run and reach. |
 | `styles.css` | All styling. |
 | `sw.js` | Service worker. `const CACHE = 'tumble-trainer-vX.Y.Z'` is the human-facing release version. |
 | `smoke.js` | The test (see Verification). Not part of the app: no release bump for a change to it. |
@@ -111,6 +111,8 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
   `routineDraft`), and `startNewRelease` waits for it: do the same for a new box.
 - All apps on mattdchilds.github.io share one localStorage and one set of caches. Touch only what is named
   `tumbleTrainer.` or `tumble-trainer-`, and expect another app to delete the cache.
+- The page runs only its own files and reaches only itself and OpenAI (the policy in `index.html`): no `<script>` or `onclick=` in
+  HTML, and a new address (a font, a picture, an API) goes in the policy too. All text and numbers out of `state` go through `escapeHtml`.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
 - Tag `gym-only` + `settings.tagPriority` (1 = hard-exclude … 5 = ×2.5) is how at-home
@@ -204,3 +206,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
   Adjust session are behind the dots in the header (his pick). Nothing new goes before the first move.
 - v4.14.1: a clock set back over midnight (a flight west) ends no session (`rolloverNewDay`).
 - v4.14.2: a day without gym work clears all that a finished session does (`clearDay`: new state of one day only goes there).
+- v4.14.3: a Content-Security-Policy guards the OpenAI key (`index.html`; Gotchas).

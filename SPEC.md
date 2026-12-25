@@ -2515,3 +2515,15 @@ The cache is `tumble-trainer-v4.14.2`; no data-schema change.
   to see. An app left open on a look ahead still showed it the next morning. Only a finished gym session cleared the two.
 - What belongs to one day is now cleared in one place (`clearDay`), after a finished session and after a day without one.
 - `smoke.js` folds a block, opens a look ahead and lets a rest day pass.
+
+## v4.14.3 — The page runs only its own files
+
+Nothing changes for the athlete. The cache is `tumble-trainer-v4.14.3`; no data-schema change. Found by the go of Meal Planner.
+
+- **A Content-Security-Policy in `index.html`:** scripts from the app's own files only, none written into the page, no handler in an
+  attribute; requests go to the app's own address and `api.openai.com` only. So a script that got in could not run, nor send the OpenAI key off.
+- Styles in attributes stay allowed (the progress bar and the goal tags use them).
+- What it does not do: a page can still be sent to another address, and the other apps on mattdchilds.github.io read the same localStorage.
+- The version in the routine history was the one field out of the stored data that Settings drew without `escapeHtml`; a doctored backup
+  could put markup there.
+- `smoke.js` tries a handler and two addresses, and fails on anything the policy refuses the app itself.

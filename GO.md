@@ -38,10 +38,23 @@ Candidate free-time work, one line each.
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
 - The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
+- **A hand-damaged backup can freeze the app for good.** With a text for the sets of a move in `doneToday`, `progressionLadder` never ends (seen in
+  Node), and it is so again at each start. Import checks the routine only. No way there but a doctored file: small.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-25, lead from Meal Planner: a lock on the page that guards the OpenAI key (v4.14.3).** True: no Content-Security-Policy here. Now
+  one in `index.html`: only the app's own files run, requests go only to the app and OpenAI (SPEC v4.14.3). Of the apps at that address only this
+  one and Meal Planner are published, and both have one now.
+  Also: 255 kinds of field of the stored data, each filled with markup, drawn on all five tabs in Node. One came through unescaped, the version in
+  the routine history (Settings); closed, and drawn again: nothing. Data that Import refuses was left out.
+  Proof: `smoke.js` has the check (`locked`), which fails on the old `index.html`, and passes (3 days, seed 1); Export saves a real file.
+  Not covered: a real phone, the real OpenAI (its address was answered by the test). A script that got in all the same could still
+  send the page itself elsewhere; no policy of this kind stops that.
+  Trap: `frame-src 'none'` breaks `smoke.js`, which opens a second copy of the app in a frame; the default, `'self'`, does.
+  Trap: `eval` in DevTools' `Runtime.evaluate` runs whatever the policy says, so that proves nothing.
 
 - **2026-12-25, free time: a folded block stayed folded the next day (v4.14.2).** From the Menu, there by reading only. On the real functions
   in Node, two blocks folded, then a new day: after a rest day and after a Daily-only day both were still folded, after a gym day neither. So a
