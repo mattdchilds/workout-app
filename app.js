@@ -3478,21 +3478,23 @@ function render() {
 }
 
 /* --- Rest clock ticker (Feature E) --------------------------------------- *
- * A single 1s interval that ONLY rewrites the #rest-timer text node — never a
- * full re-render. The element carries data-started / data-target so the tick
- * needs no state lookup; render() starts/stops the interval by presence. */
+ * A single 1s interval that ONLY rewrites the text of .rest-clock — never a full
+ * re-render. The element (one, or one a move when a superset was taken apart in its
+ * rest) carries data-started / data-target so the tick needs no state lookup;
+ * render() starts/stops the interval by presence. */
 let restTicker = null;
 
 function tickRest() {
   if (typeof document === 'undefined') return;
-  const el = document.getElementById('rest-timer');
-  if (!el) { stopRestTicker(); return; }
-  const started = +el.dataset.started;
-  const target = +el.dataset.target;
-  const elapsed = Math.max(0, Math.floor((Date.now() - started) / 1000));
-  const done = elapsed >= target;
-  el.className = 'rest-clock' + (done ? ' rest-done' : '');
-  el.textContent = restClockText(elapsed, target, done);
+  const clocks = document.querySelectorAll('.rest-clock');
+  if (!clocks.length) { stopRestTicker(); return; }
+  clocks.forEach((el) => {
+    const target = +el.dataset.target;
+    const elapsed = Math.max(0, Math.floor((Date.now() - el.dataset.started) / 1000));
+    const done = elapsed >= target;
+    el.className = 'rest-clock' + (done ? ' rest-done' : '');
+    el.textContent = restClockText(elapsed, target, done);
+  });
 }
 
 function startRestTicker() { if (!restTicker) restTicker = setInterval(tickRest, 1000); }
@@ -3500,7 +3502,7 @@ function stopRestTicker() { if (restTicker) { clearInterval(restTicker); restTic
 
 function syncRestTicker() {
   if (typeof document === 'undefined') return;
-  if (document.getElementById('rest-timer')) startRestTicker();
+  if (document.querySelector('.rest-clock')) startRestTicker();
   else stopRestTicker();
 }
 
@@ -4015,22 +4017,6 @@ function roundsDone(card) {
   return left.length ? Math.min.apply(null, left.map((ex) => state.setsDone[ex.name] || 0)) : supersetRounds(card);
 }
 
-// Live rest clock owned by a superset card (mirrors renderRestClock). The single
-// global rest clock is aimed at the card's synthetic name on each round tap.
-function renderSupersetRestClock(card) {
-  if (inPreview()) return '';                // read-only preview: no rest timer
-  const r = state.rest;
-  if (!r || r.name !== card.name || !r.startedAt) return '';
-  if (roundsDone(card) >= supersetRounds(card)) return '';   // hide once all rounds done
-  const target = supersetRestTarget(card);
-  if (target == null) return '';
-  const elapsed = Math.max(0, Math.floor((Date.now() - r.startedAt) / 1000));
-  const done = elapsed >= target;
-  return '<div class="rest-clock' + (done ? ' rest-done' : '') + '" id="rest-timer" ' +
-    'data-started="' + r.startedAt + '" data-target="' + target + '">' +
-    escapeHtml(restClockText(elapsed, target, done)) + '</div>';
-}
-
 // One combined card for a superset group (mirrors renderWarmupGroupCard): union
 // chips, a Superset/Giant-set label, one "Name — dose" row per member (each
 // carries its own per-move progression via renderDose), an alternate-rounds
@@ -4063,7 +4049,7 @@ function renderSupersetCard(card, idx) {
           '<ul class="ss-list">' + rows + '</ul>' +
           '<div class="ss-hint">Alternate moves, rest after each round</div>' +
           renderRoundDots(card, idx) +
-          renderSupersetRestClock(card) +
+          renderRestClock(card.moves, supersetRestTarget(card), roundsDone(card) < supersetRounds(card)) +
         '</div>' +
         check +
       '</div>' +
@@ -4130,7 +4116,7 @@ function renderCard(ex, idx, blockKey) {
             (overridden ? ' <span class="mod">modified</span>' : '') + '</div>' +
           '<div class="dose">' + renderDose(ex) + '</div>' +
           renderSetCircles(ex, idx, blockKey, eff) +
-          renderRestClock(ex, blockKey, eff) +
+          renderRestClock([ex], restTarget(ex, blockKey), (state.setsDone[ex.name] || 0) < eff.sets) +
         '</div>' +
         check +
       '</div>' +
@@ -4157,18 +4143,22 @@ function renderSetCircles(ex, idx, blockKey, eff) {
   return '<div class="sets-row">' + dots + '</div>';
 }
 
-// Live rest clock — only on the card that owns the active global rest timer.
-function renderRestClock(ex, blockKey, eff) {
-  if (inPreview()) return '';                // read-only preview: no rest timer
-  const r = state.rest;
-  if (!r || r.name !== ex.name || !r.startedAt) return '';
-  if ((state.setsDone[ex.name] || 0) >= eff.sets) return '';
-  const target = restTarget(ex, blockKey);
-  if (target == null) return '';
-  const elapsed = Math.max(0, Math.floor((Date.now() - r.startedAt) / 1000));
+// The rest clock is one for the whole app, started by a set or a round under the name of its card. Is it that of a
+// card with these moves? v4.14.5: also when a plan change has since taken the superset it was started on apart.
+function restsOn(moves) {
+  const name = String((state.rest && state.rest.name) || '');
+  return !!name && moves.some((ex) => ex.name === name || supersetNames(name).includes(ex.name));
+}
+function endRest(moves) { if (restsOn(moves)) state.rest = { name: null, startedAt: null }; }
+
+// The rest clock on the card of these moves, while it has sets left.
+function renderRestClock(moves, target, setsLeft) {
+  if (inPreview() || !setsLeft || target == null || !restsOn(moves) || !state.rest.startedAt) return '';
+  const startedAt = state.rest.startedAt;
+  const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
   const done = elapsed >= target;
-  return '<div class="rest-clock' + (done ? ' rest-done' : '') + '" id="rest-timer" ' +
-    'data-started="' + r.startedAt + '" data-target="' + target + '">' +
+  return '<div class="rest-clock' + (done ? ' rest-done' : '') + '" ' +
+    'data-started="' + startedAt + '" data-target="' + target + '">' +
     escapeHtml(restClockText(elapsed, target, done)) + '</div>';
 }
 
@@ -6172,7 +6162,7 @@ function onChange(e) {
   if (action === 'check') {
     const ex = renderedExercises[+el.dataset.idx];
     // v2.5: a superset card is one check-off covering every member — replicate a
-    // per-move check for each, then (on check) start the shared rest clock.
+    // per-move check for each.
     if (ex && ex.isSuperset) {
       toggleSuperset(ex, el.checked);
       saveState();
@@ -6186,13 +6176,13 @@ function onChange(e) {
       state.checks[ex.name] = true;
       if (!ex.isWarmupGroup) {
         state.setsDone[ex.name] = effectiveDose(ex).sets;  // sync circles with the manual check
-        if (state.rest && state.rest.name === ex.name) state.rest = { name: null, startedAt: null };
+        endRest([ex]);
       }
     } else {
       delete state.checks[ex.name];
       if (!ex.isWarmupGroup) {
         state.setsDone[ex.name] = 0;                // un-checking resets set progress
-        if (state.rest && state.rest.name === ex.name) state.rest = { name: null, startedAt: null };
+        endRest([ex]);
       }
     }
     saveState();
@@ -6233,36 +6223,27 @@ function onChange(e) {
 
 /*
  * v2.5: check/uncheck a whole superset card. Replicates a normal card check-off
- * for EACH member (state.checks + setsDone sync + clearing that member's rest
- * clock), and keeps the synthetic card key in state.checks so the progress bar
- * and the card's own done state count it as one unit. finishSession still logs
- * each member individually by name (it reads the raw build, not the card). On
- * check-off it (re)starts the single global rest clock aimed at the card, with
- * target = max of the members' rest targets (Feature E; "rest after each round").
+ * for EACH member (state.checks + setsDone sync), ends the card's rest clock, and
+ * keeps the synthetic card key in state.checks so the progress bar and the card's own
+ * done state count it as one unit. finishSession still logs each member individually
+ * by name (it reads the raw build, not the card).
  */
 function toggleSuperset(card, checked) {
-  const clearIf = (name) => {
-    if (state.rest && state.rest.name === name) state.rest = { name: null, startedAt: null };
-  };
+  endRest(card.moves);
   if (checked) {
     state.checks[card.name] = true;
     setRounds(card, supersetRounds(card));                 // round dots all filled
     card.moves.forEach((ex) => {
       state.checks[ex.name] = true;
       state.setsDone[ex.name] = effectiveDose(ex).sets;   // sync set circles as a manual check does
-      clearIf(ex.name);
     });
-    const target = supersetRestTarget(card);
-    if (target != null && target > 0) state.rest = { name: card.name, startedAt: Date.now() };
   } else {
     delete state.checks[card.name];
     setRounds(card, 0);
     card.moves.forEach((ex) => {
       delete state.checks[ex.name];
       state.setsDone[ex.name] = 0;                         // un-checking resets set progress
-      clearIf(ex.name);
     });
-    clearIf(card.name);
   }
 }
 
@@ -6278,7 +6259,7 @@ function setRounds(card, n) {
  * Tap a whole-superset round dot (mirrors setDone). Tapping the next dot completes
  * a round: brings each member's setsDone up to it (capped at that member's own sets),
  * then (re)starts the shared rest clock aimed at the card. Tapping the last-filled dot
- * undoes it: brings each member's setsDone down to the round before.
+ * undoes it: brings each member's setsDone down to the round before, and ends its rest.
  * Completing the final round auto-checks the whole card (as the checkbox would);
  * dropping below complete unchecks it.
  */
@@ -6296,6 +6277,7 @@ function roundDone(card, k) {
   } else if (k === cur - 1) {
     setRounds(card, cur - 1);
     card.moves.forEach((ex) => { state.setsDone[ex.name] = Math.min(state.setsDone[ex.name] || 0, cur - 1); });
+    endRest(card.moves);
   } else {
     return;
   }
@@ -6315,7 +6297,7 @@ function roundDone(card, k) {
 function completeCard(card, moves) {
   state.checks[card.name] = true;
   moves.forEach((ex) => { state.checks[ex.name] = true; state.setsDone[ex.name] = effectiveDose(ex).sets; });
-  if (state.rest && state.rest.name === card.name) state.rest = { name: null, startedAt: null };
+  endRest(moves);
 }
 
 /*
@@ -6346,7 +6328,7 @@ function toggleExpand(ex) {
 /*
  * Feature E: tap a set circle. Tapping the next unfilled circle completes a set
  * and (re)starts the single global rest clock aimed at this move; tapping the
- * last-filled circle undoes it. Completing the final set auto-checks the move
+ * last-filled circle undoes it and its rest. Completing the final set auto-checks the move
  * and stops its clock.
  */
 function setDone(ex, blockKey, k) {
@@ -6367,13 +6349,14 @@ function setDone(ex, blockKey, k) {
     if (target != null) state.rest = { name: ex.name, startedAt: Date.now() };
   } else if (k === cur - 1) {
     state.setsDone[ex.name] = cur - 1;
+    endRest([ex]);
   } else {
     return;
   }
   const now = state.setsDone[ex.name];
   if (now >= eff.sets) {
     state.checks[ex.name] = true;
-    if (state.rest && state.rest.name === ex.name) state.rest = { name: null, startedAt: null };
+    endRest([ex]);
   } else if (state.checks[ex.name]) {
     delete state.checks[ex.name];               // dropped below complete — unmark
   }

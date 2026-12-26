@@ -208,3 +208,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.14.2: a day without gym work clears all that a finished session does (`clearDay`: new state of one day only goes there).
 - v4.14.3: a Content-Security-Policy guards the OpenAI key (`index.html`; Gotchas).
 - v4.14.4: no number freezes the app: a ladder has 1000 steps at most (`LADDER_MAX`), a stored dose goes through `isDose`.
+- v4.14.5: whose rest clock it is goes by the moves of a card (`restsOn`, `endRest`), not by the card's name, which changes with the plan.

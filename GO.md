@@ -44,12 +44,22 @@ Candidate free-time work, one line each.
   catch it. No way there but a doctored file: small.
 - **A slider's number stands still while you drag it.** It changes when the finger lifts (`onChange`; `input` does not handle sliders). By reading.
   A change he would notice: a proposal.
-- **Ticking a superset ends the rest clock of another card.** `toggleSuperset` starts a clock of its own that is never shown, as all its rounds
-  are done. By reading; rare.
+- **A workout that runs past midnight is cut in two.** The first tap after midnight logs the session as it stands and the cards start over as the
+  next one (`rolloverNewDay`, v4.8.1). By reading. A change he would notice: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-26, Check, bugs: the rest clock (v4.14.5).** From the Menu (ticking a superset), and the rest of that code read with it. Three faults,
+  each seen on the real functions in Node: a superset ticked by its box ended another card's clock; a set or round taken back left its clock
+  running; a superset that lost a move in its rest, or was taken apart, lost its clock. All mended (SPEC v4.14.5).
+  Proof: that script before and after; `smoke.js` has the checks (in `controls`) and passes (3 days, seed 1). They were not run on the old `app.js`.
+  Decided here: taking a set back ends the clock; the one that ran before that set does not come back. Taken apart into single cards (Auto
+  superset off), each of them shows the clock until the next set.
+  The Moves tab's `change.patch` still applies (`git apply --check`), its version is then v4.14.5 or later.
+  Not covered: a real phone. Not looked at in this check: the rest of the app.
+  Trap: `app.js`, `SPEC.md` have CRLF here, `smoke.js`, `sw.js` LF: a script that edits them must keep each as it is.
 
 - **2026-12-25, Check, design: the Moves tab (nothing shipped).** The first check of this kind here. Measured on the seed's 41 moves in a hidden browser at
   412 x 840, today against new: 8,396 px high against 2,342, 1,702 words against 321, 82 buttons under 44 px high against none, seven text sizes

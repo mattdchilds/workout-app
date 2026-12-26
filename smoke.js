@@ -21,7 +21,8 @@
  *     family, the number of moves, and every Always move that nothing keeps out (written out in `broken`);
  *   - each readiness dial, Upper, At home (also for a move the Coach added today) and a move's Off do on screen what
  *     they say, on the Gym and the Daily tab;
- *     a set starts the rest clock, which says Go, and the last set ends it (once);
+ *     a set starts the rest clock, which says Go, and the last set ends it, as does taking the set back; a superset
+ *     ticked leaves the clock of another card alone, and one that loses a move while he rests keeps its own (once);
  *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work"),
  *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
  *   - the sets a card shows as done never change by a click elsewhere, also when that click regroups
@@ -421,15 +422,38 @@ function inPage() {
 
       // The rest clock, on the first card with more than one set.
       const card = () => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelectorAll('.set-dot').length > 1);
-      const clock = () => (card().querySelector('#rest-timer') || {}).textContent || 'none';
+      const clock = () => (card().querySelector('.rest-clock') || {}).textContent || 'none';
       const dots = card().querySelectorAll('.set-dot').length;
       card().querySelector('.set-dot').click();
       if (!/^Rest 0:0\d \/ [1-9]:\d\d$/.test(clock())) errs.push('after a first set the rest clock says ' + clock());
-      const el = document.querySelector('#rest-timer');
+      const el = document.querySelector('.rest-clock');
       if (el) el.dataset.started -= el.dataset.target * 1000;
       if (!await soon(() => /^Go /.test(clock()))) errs.push('with the rest over, the clock says ' + clock());
       for (let i = 1; i < dots; i++) card().querySelectorAll('.set-dot')[i].click();
-      if (document.querySelector('#rest-timer') || !card().classList.contains('is-done')) errs.push('after the last set the rest clock runs on, or the card is not done');
+      if (document.querySelector('.rest-clock') || !card().classList.contains('is-done')) errs.push('after the last set the rest clock runs on, or the card is not done');
+
+      // On what is still to do: a set taken back, a superset ticked, a superset that loses a move.
+      state().autoSuperset = true;
+      tab('today');
+      const resting = () => Array.from(document.querySelectorAll('.rest-clock')).map((c) => [].concat(...Array.from(c.closest('.card').querySelectorAll('.ss-move-name, .card-name'))
+        .filter((n) => !n.querySelector('.ss-label')).map(title)).join(' + ')).join(', ');
+      const open = (kind) => Array.from(document.querySelectorAll('.card' + kind + ':not(.is-done)')).find((c) => c.querySelectorAll('.set-dot:not(.filled)').length > 1);
+      const dot = (kind) => open(kind).querySelector('.set-dot').click();
+      ['.ss-card', ':not(.ss-card)'].forEach((kind) => {
+        dot(kind);
+        if (!resting()) errs.push('a set on ' + kind + ' starts no rest clock');
+        dot(kind);
+        if (resting()) errs.push('a set taken back leaves the rest clock running on ' + resting());
+      });
+      dot(':not(.ss-card)');
+      const alone = resting();
+      open('.ss-card').querySelector('.check').click();
+      if (!alone || resting() !== alone) errs.push('a superset ticked while ' + alone + ' rests: the clock is on ' + (resting() || 'no card'));
+      dot('.ss-card');
+      const group = resting().split(' + ');
+      b.moves.find((m) => m.name === group[0]).disabled = true;
+      tab('today');
+      if (group.length < 2 || !resting() || resting().includes(group[0])) errs.push('the superset ' + group.join(' + ') + ' lost its first move: the rest clock is on ' + (resting() || 'no card'));
       this.back(was);
       return errs;
     },

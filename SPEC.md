@@ -2538,3 +2538,16 @@ Nothing changes for the athlete. The cache is `tumble-trainer-v4.14.4`; no data-
 - **A stored dose for today or of a completed card needs a number of sets that can be drawn** (`isDose`, 1 to 1000), else it is dropped at the
   start. A doctored backup with text or a hundred million there froze the Gym tab.
 - `smoke.js` tries such numbers (`wrongNumbers`), and that a done dose of 8 sets, over the 6 of a base dose, is kept.
+
+## v4.14.5 — The rest clock runs when he rests
+
+The cache is `tumble-trainer-v4.14.5`; no data-schema change.
+
+- **A set or round taken back ends its rest clock.** A dot tapped by mistake and tapped again left "Rest 0:10 / 1:30" on a card with
+  nothing done.
+- **A superset ticked by its box no longer ends the rest of another card.** It started a clock of its own, never shown as all its
+  rounds are done (v2.5 had it so).
+- **A superset that loses a move while he rests keeps its clock** (a dial, a move turned off). The clock went by the full list of moves,
+  so it was gone. Now it is on the card of any move of that superset, on more than one if they stand alone since (`restsOn`).
+- One function draws the clock of both kinds of card (`renderRestClock`).
+- `smoke.js` tries all three.
