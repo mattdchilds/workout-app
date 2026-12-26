@@ -2551,3 +2551,14 @@ The cache is `tumble-trainer-v4.14.5`; no data-schema change.
   so it was gone. Now it is on the card of any move of that superset, on more than one if they stand alone since (`restsOn`).
 - One function draws the clock of both kinds of card (`renderRestClock`).
 - `smoke.js` tries all three.
+
+## v4.14.6 — The Coach reads past sessions right
+
+The cache is `tumble-trainer-v4.14.6`; no data-schema change. Nothing changes on screen.
+
+- **The Coach is told that a past session was made another one on purpose:** "Gym session #12 (Day B) [knee skip, intent Short, at home]".
+  The log had it since v4.1, the Coach's history did not, so a day without leg work or with few moves looked like work left out.
+- **A Daily day logs its dials and intent too** (`stampDay`, one function for both logs). Days logged before have none.
+- **No "note: Auto-completed (new day)" any more.** Every session ends that way since v4.8.9, so each line had it, as if the athlete had
+  not done the work. It is no longer logged, and not passed on from older entries; a note of his own is.
+- `smoke.js` ends such a day and reads what the Coach is told.

@@ -32,8 +32,6 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
   a row show the same one. By reading. A change he would notice: a proposal.
-- The history the Coach is told does not say that a past session had a dial, an intent or a change for the day (the log has it),
-  so a short one can look like a slack one. By reading.
 - The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
 - The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
@@ -46,10 +44,24 @@ Candidate free-time work, one line each.
   A change he would notice: a proposal.
 - **A workout that runs past midnight is cut in two.** The first tap after midnight logs the session as it stands and the cards start over as the
   next one (`rolloverNewDay`, v4.8.1). By reading. A change he would notice: a proposal.
+- **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names of the five. By reading. The
+  names of the rest make each question longer: goes with the question about doses above.
+- **The dots of a card can stop answering after several ▼.** With more sets done than the lower dose has, a tap on a dot does nothing
+  (`setDone`); the box still ticks it. By reading; it takes a ladder with two set steps under way: small.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-26, free time: the Coach reads past sessions right (v4.14.6).** From the Menu, there by reading only. On the real functions in Node with a
+  faked clock, six days: a Short one, one with the knee at Skip, one at home, one the Coach changed. Its history named none of that, and every
+  gym session ended in "note: Auto-completed (new day)", as each has since v4.8.9. Now "[knee skip, low energy]", "[intent Short]", "[at home]",
+  "[today-only tweaks]" stands behind the day, and that note is gone, from older entries too (SPEC v4.14.6).
+  Proof: that script before and after (the six lines together are 11 characters shorter); `smoke.js` has the check (`coachTold`: a day ended by
+  the real rollover) and passes (3 days, seed 1). The check was not run on the old `app.js`.
+  Decided here: the Daily log now keeps dials and intent as well; Daily days logged before this have none.
+  Not covered: the real OpenAI, so what its answers make of it is not known.
+  Trap: `git diff` warns that `smoke.js` and `sw.js` will become CRLF; they are LF in the folder and stay so.
 
 - **2026-12-26, Check, bugs: the rest clock (v4.14.5).** From the Menu (ticking a superset), and the rest of that code read with it. Three faults,
   each seen on the real functions in Node: a superset ticked by its box ended another card's clock; a set or round taken back left its clock

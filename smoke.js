@@ -45,7 +45,8 @@
  *     dose beside the old one, and Apply makes those and nothing else, so what was changed while it was thinking or since
  *     stays; an edit that would do nothing is not among them (once);
  *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
- *     steps and Daily modules as they are now, and why a session lists more moves than the slider says (once);
+ *     steps and Daily modules as they are now, why a session lists more moves than the slider says, and that a past
+ *     one was made short, light or at home on purpose (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
  *   - a move the Coach renames keeps its ladder step and what is done of it today, also when the rename is
@@ -480,6 +481,17 @@ function inPage() {
       told(') [done]', 'what is done today');
       told(') [1 of ', 'of a move under way');
       told('(2 days)', 'that today is no rest day');
+      // The same day, short, at home and with a dial set, once it is over (v4.14.6).
+      st.log[0].note = 'Auto-completed (new day)';
+      st.log[0].calendarDay = shiftDayKey(st.dayStamp, -4);
+      Object.assign(st, { sessionIntent: 'short', dayStamp: shiftDayKey(st.dayStamp, -1) });
+      st.readiness.wrist = 'light';
+      st.settings.atGym = false;
+      buildSession(st).blocks.concat({ exercises: buildDaily(st) }).forEach((b) => b.exercises.forEach((ex) => { st.checks[ex.name] = true; }));
+      document.querySelector('[data-action="tab"][data-view="today"]').click();
+      told(') [wrist light, intent Short, at home]: ', 'that a session was made another one on purpose');
+      told('Daily practice (' + dailyMode(st.settings) + ') [wrist light, intent Short]: ', 'the same of a Daily day');
+      if (coachSystemPrompt().includes('Auto-completed')) errs.push('the Coach reads "Auto-completed" as a note of his');
       this.back(was);
       return errs;
     },

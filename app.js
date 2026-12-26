@@ -3597,10 +3597,10 @@ function renderAdjustPanel() {
     '</section>';
 }
 
-// Human-readable list of the CURRENTLY non-default readiness regions (excludes intent).
-// For the Coach's context. Reads global state.
-function readinessSummary() {
-  const r = state.readiness || defaultReadiness();
+// Human-readable list of the non-default dials of a readiness, today's or a logged one (excludes intent).
+// For the Coach's context. Pure.
+function readinessSummary(readiness) {
+  const r = normalizeReadiness(readiness);
   const out = [];
   if (r.shins !== 'good') out.push('shins ' + r.shins);
   if (r.knee !== 'good') out.push('knee ' + r.knee);
@@ -5557,7 +5557,7 @@ function coachSettingsContext() {
     .map((t) => t.id + '=' + (typeof tp[t.id] === 'number' ? tp[t.id] : 3));
   // v4.1: readiness + intent are per-session, athlete-only inputs — surface the current
   // (non-default) values compactly so the Coach knows what filtered today's session.
-  const rParts = readinessSummary();
+  const rParts = readinessSummary(state.readiness);
   const intent = sessionIntent(state);
   return 'Training goal weights (0-10): ' + (training.join(', ') || '(none)') + '\n' +
     'Tag priorities (1 avoid … 3 neutral … 5 favour): ' + (tags.join(', ') || '(none)') + '\n' +
@@ -5633,6 +5633,15 @@ function coachSessionContext() {
   return lines.join('\n');
 }
 
+// v4.14.6: what made the session of a log entry another one than usual, or ''. All of it is in the log.
+function coachDayMarks(entry) {
+  const marks = readinessSummary(entry.readiness);
+  if (INTENT_LABELS[entry.intent]) marks.push('intent ' + INTENT_LABELS[entry.intent]);
+  if (entry.settings && entry.settings.atGym === false) marks.push('at home');
+  if (entry.tweaked) marks.push('today-only tweaks');
+  return marks.length ? ' [' + marks.join(', ') + ']' : '';
+}
+
 // Recent completed workout context for the Coach. Gym and Daily history remain separate in
 // persisted state (so Daily-only days do not affect generator recency), then merge by timestamp
 // here for one chronological view. Keep it compact enough to leave room for the full routine.
@@ -5674,8 +5683,9 @@ function coachWorkoutHistoryContext(todayKey) {
       ? 'Gym session #' + entry.session + ' (Day ' + entry.day + ')'
       : 'Daily practice (' + (entry.mode || 'standard') + ')';
     const names = done.map((ex) => nameNow(ex.name)).join(', ') || 'nothing completed';
-    out.push(date + ' - ' + label + ': ' + done.length + '/' + exercises.length + ' done - ' + names +
-      (entry.note ? ' - note: ' + entry.note : ''));
+    // Up to v4.14.5 every session was logged with the note "Auto-completed (new day)", which is only how a day ends.
+    const note = entry.note && entry.note !== 'Auto-completed (new day)' ? ' - note: ' + entry.note : '';
+    out.push(date + ' - ' + label + coachDayMarks(entry) + ': ' + done.length + '/' + exercises.length + ' done - ' + names + note);
   });
   return out.join('\n');
 }
@@ -5804,7 +5814,9 @@ function coachSystemPrompt() {
     coachSessionContext(),
     '',
     'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first). REST lines are',
-    'calendar days with nothing logged — count them when judging recovery; never assume consecutive days:',
+    'calendar days with nothing logged — count them when judging recovery; never assume consecutive days.',
+    'In [ ]: what the athlete had set for that day only, or that it was at home. The planner chose fewer or other moves for',
+    'it, so what is missing there was left out on purpose, not skipped:',
     coachWorkoutHistoryContext(),
     '',
     'ATHLETE PROFILE:',
@@ -6560,9 +6572,17 @@ function logDailyPractice() {
     mode: dailyMode(state.settings),
     exercises: exercises
   };
+  stampDay(entry);
   state.dailyLog = Array.isArray(state.dailyLog) ? state.dailyLog : [];
   state.dailyLog.push(entry);
   return entry;
+}
+
+// v4.1: put the non-default intent and dials on a log entry, so that the volume nudge and the Coach can tell a session
+// made another one on purpose from a normal one.
+function stampDay(entry) {
+  if (sessionIntent(state) !== 'default') entry.intent = state.sessionIntent;
+  if (!readinessIsDefault(state.readiness)) entry.readiness = normalizeReadiness(state.readiness);
 }
 
 // What belongs to one day only, cleared after a finished session and after a day without one alike.
@@ -6599,7 +6619,7 @@ function rolloverNewDay() {
     bl && bl.key !== 'warmup' && bl.key !== 'cooldown' &&
     (bl.exercises || []).some((ex) => ex && (state.checks[ex.name] || (state.setsDone[ex.name] || 0) > 0)));
   if (startedGym) {
-    finishSession('Auto-completed (new day)');           // logs, advances A/B, resets per-day state + stamps dayStamp
+    finishSession();                                     // logs, advances A/B, resets per-day state + stamps dayStamp
   } else {
     clearDay();                                          // no gym work begun: nothing to log
   }
@@ -6644,7 +6664,7 @@ function onStorage(e) {
 
 // Finish: log the session (Phase 2), advance index, clear checks. v4.8.9: called only
 // by calendar-day rollover; the manual Finish-session UI has been removed.
-function finishSession(note) {
+function finishSession() {
   const built = buildSession(state);
   const entry = {
     session: state.session,
@@ -6685,11 +6705,7 @@ function finishSession(note) {
       entry.exercises.push(logged);
     });
   });
-  if (note) entry.note = note;
-  // v4.1: stamp non-default readiness/intent so the volume nudge can tell a deliberately
-  // modified (lighter/filtered) session from a normal one.
-  if (state.sessionIntent && state.sessionIntent !== 'default') entry.intent = state.sessionIntent;
-  if (!readinessIsDefault(state.readiness)) entry.readiness = normalizeReadiness(state.readiness);
+  stampDay(entry);
   if (sessionTweaksActive(state)) entry.tweaked = true;   // the Coach changed it for the day (v4.13.11)
 
   state.log.push(entry);
