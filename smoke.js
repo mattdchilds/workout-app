@@ -13,6 +13,7 @@
  *     new install gets, and keeps his own move, dose and ladder step and what he deleted: a change to routine-seed.json
  *     without its migration fails here (`oldInstalls`);
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
+ *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
@@ -61,8 +62,8 @@
  *     or with the name of one in another block, no dose without a unit, and nothing that no tab can be drawn
  *     with; a half-typed athlete profile is
  *     saved when the app goes out of view (once);
- *   - a backup brings back everything after Clear, has no OpenAI key in it, and one cut off half way changes
- *     nothing (once);
+ *   - a backup brings back everything after Clear, has no OpenAI key in it, and one cut off half way, or
+ *     that no tab could be drawn with, changes nothing (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
  *   - a save that fails is said on screen, and a stored state that cannot be read or drawn is left alone (once);
@@ -1266,7 +1267,6 @@ function inPage() {
       return gone.length === 1 ? gone[0] : null;
     },
     hasMove: (name) => state().routine.blocks.moves.some((m) => m.name === name),
-    // Export, a damaged file, Clear, and the backup put back. The file is caught on its way to the downloads.
     // The policy in index.html. Both addresses are answered by `main`, so nothing leaves the PC. What it refuses the
     // app itself is an error in the console, which fails the run at any other time.
     async locked() {
@@ -1285,6 +1285,7 @@ function inPage() {
       if (!errs.length && !await soon(() => refused === 2)) errs.push('the policy refused ' + refused + ' things, not 2');
       return errs;
     },
+    // Export, damaged files, Clear, and the backup put back. The file is caught on its way to the downloads.
     async backup() {
       const errs = [];
       const KEY = 'tumbleTrainer.openaiKey';
@@ -1303,6 +1304,11 @@ function inPage() {
       if (text.includes('smoke-key')) errs.push('the OpenAI key is in the backup');
       pick(text.slice(0, text.length / 2));
       if (!await soon(() => said) || this.state() !== was) errs.push('a backup cut off half way is not refused, or changed something');
+      for (const bad of [{ log: 'text' }, { log: 5 }, { log: [{ exercises: 'text' }] }, { routineHistory: 'text' }]) {
+        said = 0;
+        pick(JSON.stringify(Object.assign(JSON.parse(text), bad)));
+        if (!await soon(() => said) || this.state() !== was) errs.push('a backup with ' + JSON.stringify(bad) + ' is not refused, or changed something');
+      }
       tap('[data-action="clear"]');
       if (!await soon(() => !state().log.length && state().session === 1)) errs.push('Clear left the log');
       tap('[data-action="tab"][data-view="settings"]');
@@ -1451,6 +1457,19 @@ function wrongNumbers() {
   if (errs.length) throw new Error(errs.join('\n'));
 }
 
+// Three of four sets done, then ▼ down to a dose of two: both dots are filled, and a tap on the last must do something.
+function fewerSets() {
+  const app = require('./app.js');
+  const ex = { name: 'x', dose: { sets: 2, amount: 10, unit: 'reps' } };
+  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+  app._set(st);
+  st.setsDone.x = 3;
+  app.setDone(ex, 'floor', 1);
+  if (st.setsDone.x !== 1) throw new Error('three sets done of a dose now two: a tap on the last dot leaves ' + st.setsDone.x);
+  app.setDone(ex, 'floor', 1);
+  if (st.setsDone.x !== 2 || !st.checks.x) throw new Error('that dot tapped again does not complete the move');
+}
+
 async function main() {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
@@ -1463,6 +1482,7 @@ async function main() {
 
   const versions = oldInstalls();
   wrongNumbers();
+  fewerSets();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

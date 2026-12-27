@@ -2572,3 +2572,13 @@ The cache is `tumble-trainer-v4.15.0`; no data-schema change. His to-do 0097 ("E
   for all his apps at this address). Nobody else who opens the app sees it.
 - **Half-typed text, a Coach at work or a proposal not yet applied is asked about first** (`onHome`, `unsaved`).
 - `smoke.js` looks for it on each tab and presses it with a half-typed question.
+
+## v4.15.1 — A damaged backup is refused, and the last dot always answers
+
+The cache is `tumble-trainer-v4.15.1`; no data-schema change.
+
+- **Import first tries to draw every tab with the backup** (`canDraw`), before it asks to overwrite. A file whose log is no list passed the
+  check of the routine, took the place of the good data and stopped the app at every start.
+- **More sets done than the card has dots** (three of four done, then ▼ down to a dose of two): a tap on the last dot takes one back
+  (`setDone`). It did nothing, so only the box could end the move.
+- `smoke.js` tries both.

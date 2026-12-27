@@ -37,21 +37,25 @@ Candidate free-time work, one line each.
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
 - The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
-- **A doctored backup can replace good data and then not open.** Import checks the routine only: text for `log` (or `goals` of a completed card) gets
-  in, is saved over what was there, and the next start says "Couldn't read your saved data" (the throw seen in Node, the rest by reading). Drawing the tabs before the save would
-  catch it. No way there but a doctored file: small.
 - **A slider's number stands still while you drag it.** It changes when the finger lifts (`onChange`; `input` does not handle sliders). By reading.
   A change he would notice: a proposal.
-- **A workout that runs past midnight is cut in two.** The first tap after midnight logs the session as it stands and the cards start over as the
-  next one (`rolloverNewDay`, v4.8.1). By reading. A change he would notice: a proposal.
 - **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names of the five. By reading. The
   names of the rest make each question longer: goes with the question about doses above.
-- **The dots of a card can stop answering after several ▼.** With more sets done than the lower dose has, a tap on a dot does nothing
-  (`setDone`); the box still ticks it. By reading; it takes a ladder with two set steps under way: small.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-27, free time: a damaged backup, and dots that stopped answering (v4.15.1).** Two from the Menu, there by reading, both seen on the real
+  functions in Node. A backup whose `log` or `routineHistory` is no list, or with a session in it without a list of moves, passed Import and then could not be
+  drawn: the good data was gone. Now it is refused before anything is asked or saved. And with three sets done of a dose now two, no dot did
+  anything; now the last one takes a set back (SPEC v4.15.1).
+  Proof: every top field of the stored data, and five of a logged session, each with eight wrong values, today and with an old day stamp; the dots on the old
+  `app.js` and the new. `smoke.js` has both checks (in `backup`, and `fewerSets`) and passes (3 days, seed 1); they were not run on the old `app.js`.
+  Decided here: a backup the Coach cannot be told of is refused too, as each question would fail.
+  Small: no ladder of the seed drops far enough for the dots to stop, only one with a `maxSets` set by the Coach or the editor.
+  Also off the Menu: the session cut in two at midnight. He settled that on 2026-12-23 (68cc).
+  Not covered: a real phone.
 
 - **2026-12-27, lead from Home (his to-do 0097): a Home button (v4.15.0).** True: there was no way back. Now a house stands first in the header of
   every tab, from `I:/hub/home-button.html`, and opens Home in the same tab (SPEC v4.15).

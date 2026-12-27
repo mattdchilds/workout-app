@@ -211,3 +211,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.14.5: whose rest clock it is goes by the moves of a card (`restsOn`, `endRest`), not by the card's name, which changes with the plan.
 - v4.14.6: the Coach's history says of a past day what was set for it (`coachDayMarks`; `stampDay` puts intent and dials on both logs).
 - v4.15.0: a Home button first in the header (`renderHome`); a new box whose text is only in memory goes in `unsaved`.
+- v4.15.1: Import takes no backup that no tab can be drawn with (`canDraw`); with more sets done than dots, the last dot takes one back (`setDone`).

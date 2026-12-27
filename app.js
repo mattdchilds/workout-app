@@ -6366,7 +6366,8 @@ function toggleExpand(ex) {
 function setDone(ex, blockKey, k) {
   if (!ex) return;
   const eff = cardDose(ex);
-  const cur = state.setsDone[ex.name] || 0;
+  // As drawn: after several ▼ there can be more sets done than the card has dots, and its last dot takes one back.
+  const cur = Math.min(state.setsDone[ex.name] || 0, eff.sets);
   // On its own card, though it has rounds done in a superset (Auto superset is off, or the plan lost
   // the other members): from here on it counts its sets alone.
   const together = startedSuperset(ex.name, state.setsDone);
@@ -6756,6 +6757,18 @@ function download(text) {
   URL.revokeObjectURL(url);
 }
 
+// Can every tab be drawn with this state, and the Coach be told of it? The page and the store stay as they are.
+function canDraw(next) {
+  const now = state;
+  state = next;
+  try {
+    renderToday(buildFutureSession(state, 0));
+    [renderDaily, renderMoves, renderCoach, renderSettings, coachSystemPrompt].forEach((draw) => draw());
+    return true;
+  } catch (e) { return false; }
+  finally { state = now; }
+}
+
 function importFile(file) {
   if (!file) return;
   const reader = new FileReader();
@@ -6775,6 +6788,8 @@ function importFile(file) {
     catch (e) { alert('That backup is damaged and cannot be read.'); return; }
     const v = validateRoutine(hasMoves ? next.routine : parsed.routine);
     if (!v.valid) { alert('Backup routine failed validation:\n\n' + v.errors.join('\n')); return; }
+    // v4.15.1: once saved, a log that is no list would stop the app at every start, with the good data gone.
+    if (!canDraw(next)) { alert('That backup is damaged and cannot be read.'); return; }
     if (!confirm('Importing will overwrite ALL current data. Continue?')) return;
     state = next;
     ui.routineDraft = null;
@@ -7295,7 +7310,7 @@ if (typeof module !== 'undefined' && module.exports) {
     applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks,
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
-    mergeEdits,
+    mergeEdits, setDone,
     syncDone, completeFull, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
     _ui: ui,
     _set: (s) => { state = s; },
