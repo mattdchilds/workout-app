@@ -72,6 +72,7 @@
  *     the history does not hold the same version twice in a row (once);
  *   - on a small phone (360 px) with a bar of its own at the bottom, no tab, card or row is wider than its place, also
  *     with a long word in a move's name, and the tabs keep their height (once);
+ *   - the Home button is on every tab, and asks before it leaves what is half typed (once);
  *   - each tab opens where he left it, one not seen yet at its top (once), and so does a new day.
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
@@ -511,6 +512,35 @@ function inPage() {
       if (high < 44) errs.push('a phone with a bar of its own at the bottom leaves the tabs ' + high + ' px');
       ui.adjustOpen = false;
       this.back(was);
+      return errs;
+    },
+    // The way back to Home: on every tab, and asked about when a question to the Coach is half typed.
+    homeWay() {
+      const errs = [];
+      const link = () => document.querySelector('#app-header .home-btn');
+      const tab = (view) => document.querySelector('[data-action="tab"][data-view="' + view + '"]').click();
+      const look = (where) => {
+        const box = link() && link().getBoundingClientRect();
+        if (!box || link().href !== 'http://localhost:8780/' || box.width < 44 || box.height < 44) errs.push('no Home button to press on ' + where);
+      };
+      ['today', 'daily', 'moves', 'settings', 'coach'].forEach((view) => { tab(view); look(view); });
+      const real = window.confirm;
+      let asked = 0;
+      window.confirm = () => { asked++; return false; };
+      // Does a press leave? It is stopped here either way.
+      const leaves = () => {
+        let left;
+        const stop = (e) => { left = !e.defaultPrevented; e.preventDefault(); };
+        window.addEventListener('click', stop, { once: true });
+        link().click();
+        return left;
+      };
+      if (!leaves() || asked) errs.push('Home asks something with nothing to lose');
+      ui.coach.draft = 'half a question';
+      if (leaves() || asked !== 1) errs.push('Home leaves a half-typed question without asking');
+      ui.coach.draft = '';
+      window.confirm = real;
+      this.tapTab();
       return errs;
     },
     // Off to other tabs and back.
@@ -1508,6 +1538,7 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
     check(await ev('__smoke.fits()'));
+    check(await ev('__smoke.homeWay()'));
     check(await ev('scrollTo(0, 0), __smoke.places()'));
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     await cdp.send('Emulation.clearDeviceMetricsOverride');

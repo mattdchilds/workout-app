@@ -110,7 +110,7 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
   the tab it concerns. A box gets back what was in it only if that is kept in `ui` (`coach.draft`, `newMove`, `keyDraft`,
   `routineDraft`), and `startNewRelease` waits for it: do the same for a new box.
 - All apps on mattdchilds.github.io share one localStorage and one set of caches. Touch only what is named
-  `tumbleTrainer.` or `tumble-trainer-`, and expect another app to delete the cache.
+  `tumbleTrainer.` or `tumble-trainer-` (and `home-page`, the way back to Home, which they share: `findHome`), and expect another app to delete the cache.
 - The page runs only its own files and reaches only itself and OpenAI (the policy in `index.html`): no `<script>` or `onclick=` in
   HTML, and a new address (a font, a picture, an API) goes in the policy too. All text and numbers out of `state` go through `escapeHtml`.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
@@ -210,3 +210,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.14.4: no number freezes the app: a ladder has 1000 steps at most (`LADDER_MAX`), a stored dose goes through `isDose`.
 - v4.14.5: whose rest clock it is goes by the moves of a card (`restsOn`, `endRest`), not by the card's name, which changes with the plan.
 - v4.14.6: the Coach's history says of a past day what was set for it (`coachDayMarks`; `stampDay` puts intent and dials on both logs).
+- v4.15.0: a Home button first in the header (`renderHome`); a new box whose text is only in memory goes in `unsaved`.

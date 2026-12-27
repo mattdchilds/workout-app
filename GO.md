@@ -53,6 +53,16 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-27, lead from Home (his to-do 0097): a Home button (v4.15.0).** True: there was no way back. Now a house stands first in the header of
+  every tab, from `I:/hub/home-button.html`, and opens Home in the same tab (SPEC v4.15).
+  Proof: the app at its public address (its files answered by the test, Home a stand-in page) in a hidden browser: a stranger and a visitor from another
+  site see no button; opened from Home it is there, still so when the app is opened by itself later, and a press lands on Home. Looked at
+  on all five tabs at 412 px and the Gym tab at 1600: 44 px, in the same place on each. `smoke.js` has the check (`homeWay`) and passes (3 days, seed 1).
+  Decided here: it asks "Leave? What you have not saved is lost." when text is half typed, the Coach is at work or its proposal is not
+  applied; a talk with the Coach that is only read goes without asking, as it does when the app is closed. No button on the two error screens.
+  `home-page` in localStorage has no `tumbleTrainer.` in front: all his apps at this address share it, on purpose.
+  Not covered: a real phone, the installed app there, and his real Home.
+
 - **2026-12-26, free time: the Coach reads past sessions right (v4.14.6).** From the Menu, there by reading only. On the real functions in Node with a
   faked clock, six days: a Short one, one with the knee at Skip, one at home, one the Coach changed. Its history named none of that, and every
   gym session ended in "note: Auto-completed (new day)", as each has since v4.8.9. Now "[knee skip, low energy]", "[intent Short]", "[at home]",

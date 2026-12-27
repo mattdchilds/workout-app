@@ -2562,3 +2562,13 @@ The cache is `tumble-trainer-v4.14.6`; no data-schema change. Nothing changes on
 - **No "note: Auto-completed (new day)" any more.** Every session ends that way since v4.8.9, so each line had it, as if the athlete had
   not done the work. It is no longer logged, and not passed on from older entries; a note of his own is.
 - `smoke.js` ends such a day and reads what the Coach is told.
+
+## v4.15 — A way back to Home
+
+The cache is `tumble-trainer-v4.15.0`; no data-schema change. His to-do 0097 ("Every app should have a home button").
+
+- **A house first in the header of every tab** opens Home, his front page of all apps, in the same tab (`renderHome`).
+- **On his PC always; elsewhere only once Home has opened an app there** (`findHome`: the page he came from is kept as `home-page`, one key
+  for all his apps at this address). Nobody else who opens the app sees it.
+- **Half-typed text, a Coach at work or a proposal not yet applied is asked about first** (`onHome`, `unsaved`).
+- `smoke.js` looks for it on each tab and presses it with a half-typed question.

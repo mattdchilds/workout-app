@@ -3524,29 +3524,49 @@ function renderDots() {
     (n ? '<b>' + n + '</b>' : '') + '</button>';
 }
 
+// v4.15: the way back to Home, Matthew's front page of all his apps (I:/hub/home-button.html, the same in each app). On this
+// PC always; elsewhere only once Home has opened an app there, so nobody else sees it. Every app at this address reads
+// and writes the same `home-page`. No address of his in here: the repo is public.
+let homePage = '';
+
+function findHome() {
+  const ok = /^(http:\/\/localhost:8780|https:\/\/[\w-]+\.[\w-]+\.ts\.net:8448)\/$/;      // on this PC, and on his phone
+  if (['localhost', '127.0.0.1'].includes(location.hostname)) homePage = 'http://localhost:8780/';
+  try {
+    if (ok.test(document.referrer)) localStorage.setItem('home-page', document.referrer);
+    const kept = localStorage.getItem('home-page');
+    if (!homePage && ok.test(kept)) homePage = kept;
+  } catch (e) { /* no storage: no button */ }
+}
+
+function renderHome() {
+  return homePage && '<a class="home-btn" href="' + escapeHtml(homePage) + '" aria-label="Home" title="Home">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg></a>';
+}
+
+// It opens in this tab, so what is only in memory would be gone.
+function onHome(e) {
+  if (e.target.closest('.home-btn') && (unsaved() || ui.coach.busy || ui.coach.pending) &&
+    !confirm('Leave? What you have not saved is lost.')) e.preventDefault();
+}
+
 function renderHeader(build, subtitleOrPreview) {
   const h = document.getElementById('app-header');
   if (state.view === 'daily') {
-    h.innerHTML = '<div class="head-row"><div class="title">Daily</div>' + renderDots() + '</div>';
-    return;
-  }
-  if (!build) {
-    h.innerHTML = '<div class="title">Tumble Trainer</div><div class="sub">' +
-      escapeHtml(subtitleOrPreview || 'Settings') + '</div>';
+    h.innerHTML = '<div class="head-row">' + renderHome() + '<div class="title">Daily</div>' + renderDots() + '</div>';
     return;
   }
   // Preview mode: session/day only, no live progress bar (read-only future peek).
-  if (subtitleOrPreview === true) {
-    h.innerHTML =
-      '<div class="title">Tumble Trainer</div>' +
-      '<div class="sub">Preview · Session ' + build.session + ' · Day ' + build.day + '</div>';
+  if (!build || subtitleOrPreview === true) {
+    h.innerHTML = '<div class="head-name">' + renderHome() + '<div><div class="title">Tumble Trainer</div><div class="sub">' +
+      (build ? 'Preview · Session ' + build.session + ' · Day ' + build.day : escapeHtml(subtitleOrPreview || 'Settings')) + '</div></div></div>';
     return;
   }
   const total = renderedExercises.length;
   const done = renderedExercises.filter((ex) => state.checks[ex.name]).length;
   const pct = total ? (done / total * 100) : 0;
   h.innerHTML =
-    '<div class="head-row"><div class="title">Day ' + build.day + '</div>' +
+    '<div class="head-row">' + renderHome() + '<div class="title">Day ' + build.day + '</div>' +
       '<div class="sub">' + done + '/' + total + '</div>' + renderDots() + '</div>' +
     '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>';
 }
@@ -6652,9 +6672,13 @@ function onResume() {
 // may not start for days. So onResume asks too, and the app starts anew on the first look of a new day,
 // when there is nothing to lose: no talk with the Coach, no half-filled form, nothing unsaved, and the files are there.
 function startNewRelease() {
-  if (!newRelease || saveError || ui.coach.draft || ui.coach.messages.length || Object.keys(ui.newMove.boxes).length ||
-    ui.keyDraft || ui.routineDraft) return;
+  if (!newRelease || unsaved() || ui.coach.messages.length) return;
   caches.match('index.html').then((hit) => { if (hit) location.reload(); });
+}
+
+// Is anything he typed, or a change that would not save, in memory only? A new box goes in here.
+function unsaved() {
+  return !!(saveError || ui.coach.draft || Object.keys(ui.newMove.boxes).length || ui.keyDraft || ui.routineDraft);
 }
 
 // The other open copy of the app saved something.
@@ -7157,8 +7181,10 @@ async function init() {
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   } catch (e) { /* storage API absent / blocked — app still works this session */ }
 
+  findHome();
   const app = document.getElementById('app');
   app.addEventListener('click', onClick);
+  app.addEventListener('click', onHome);
   app.addEventListener('change', onChange);
   app.addEventListener('input', (e) => {
     if (e.target.id === 'coach-input') ui.coach.draft = e.target.value;
