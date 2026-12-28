@@ -2780,12 +2780,24 @@ function warmupRotatePick(pool, R, n) {
   for (let i = 0; i < n; i++) out.push(pool[(start + i) % len]);
   return out;
 }
+// The moves module `m` shows today: those that `fits` lets through, or `pick` of them, the next in turn from R on.
+// v4.15.2: what does not fit gives its turn to the next one; it used to take it along, and the module was gone.
+// `done`: the block's completed entries. They count toward the pick, so no dial adds a move to a finished module. Pure.
+function moduleMoves(m, R, fits, done) {
+  const all = m.moves || [];
+  if (!(m.pick > 0 && m.pick < all.length)) return all.filter(fits);
+  const names = done.filter((e) => e.moves[0].group === m.name).map((e) => e.key);
+  const start = R % all.length;
+  let free = m.pick - names.length;
+  return all.slice(start).concat(all.slice(0, start))
+    .filter((mv) => names.includes(mv.name) || (fits(mv) && free-- > 0));
+}
 /*
  * Assemble the warm-up for `context` ('gym-impact'|'gym-lift'|'daily'). Pure given `st`.
  * v4.8.5: length comes from dailyMode(st.settings) when context === 'daily' (the unified Daily
  * tab drives warm-up + practice + cool-down from one toggle), else warmupMode(st.settings).
  * Steps: choose which eligible modules are IN (by mode + pinned + rotation), pick which moves
- * each `pick: n` module shows (same rotation), drop moves whose loads exceed today's readiness
+ * each `pick: n` module shows (same rotation, `moduleMoves`) of those within today's readiness
  * caps (potentiate dropped whole when back is light/skip), drop any module emptied by gating.
  * Output is a flat exercise list, each entry stamped `group` = module name and ordered
  * raise → care → mobilize → activate → potentiate (seed order within a role), so warmupGroups /
@@ -2840,16 +2852,12 @@ function buildWarmup(st, context) {
     warmupRotatePick(pool, R, 1).forEach(add);
   }
 
-  // Resolve each chosen module's moves (pick rotation → readiness gating → drop-if-empty),
+  // Resolve each chosen module's moves (readiness gating → pick rotation → drop-if-empty),
   // then emit flat, ordered by role then module seed order, moves in module order.
   const prepared = [];
   chosen.forEach((m) => {
     if (m.role === 'potentiate' && backEasy) return;   // back light/skip drops potentiate entirely
-    let moves = (m.moves || []).slice();
-    if (typeof m.pick === 'number' && m.pick > 0 && m.pick < moves.length) {
-      moves = warmupRotatePick(moves, R, m.pick);
-    }
-    moves = moves.filter((mv) => passesReadiness(mv, caps));  // drop moves whose loads exceed caps
+    const moves = moduleMoves(m, R, (mv) => passesReadiness(mv, caps), []);   // a completed card is put back whole (keepDone)
     if (!moves.length) return;                                // module emptied by gating falls out
     prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
   });
@@ -2890,8 +2898,8 @@ function cooldownModules(routine) {
  * v4.8.5: length comes from dailyMode(st.settings) when context === 'daily' (the unified Daily
  * tab drives warm-up + practice + cool-down from one toggle), else cooldownMode(st.settings).
  * Modes: short = pinned only; standard = pinned + ONE rotating non-pinned flex/care module + all
- * eligible downshift modules; long = every eligible module. Per chosen module: apply pick-n
- * rotation, then drop moves whose loads exceed readiness caps (module emptied by gating falls
+ * eligible downshift modules; long = every eligible module. Per chosen module: drop moves whose
+ * loads exceed readiness caps, then apply pick-n rotation (module emptied by gating falls
  * out). No back-easy special case (unlike the warm-up's potentiate). Output is a flat list
  * ordered flex → care → downshift (seed order within a role), each move stamped `group` = module
  * name so rendering stays per-move cards keyed by move name.
@@ -2925,19 +2933,16 @@ function buildCooldown(st, context) {
     if (isGym) eligible.filter((m) => m.role === 'downshift').forEach(add);
   }
 
-  // Resolve each chosen module's moves (pick rotation → readiness gating → drop-if-empty),
+  // Resolve each chosen module's moves (readiness gating → pick rotation → drop-if-empty),
   // then emit flat, ordered by role then module seed order, moves in module order.
+  const done = doneEntries(st, context === 'daily' ? 'daily' : 'gym', 'cooldown');
   const prepared = [];
   chosen.forEach((m) => {
-    let moves = (m.moves || []).slice();
-    if (typeof m.pick === 'number' && m.pick > 0 && m.pick < moves.length) {
-      moves = warmupRotatePick(moves, R, m.pick);
-    }
-    moves = moves.filter((mv) => passesReadiness(mv, caps));      // drop moves whose loads exceed caps
+    const moves = moduleMoves(m, R, (mv) => passesReadiness(mv, caps), done);
     if (!moves.length) return;                                    // module emptied by gating falls out
     prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
   });
-  keepDone(prepared, doneEntries(st, context === 'daily' ? 'daily' : 'gym', 'cooldown'), all, COOLDOWN_ROLE_ORDER);
+  keepDone(prepared, done, all, COOLDOWN_ROLE_ORDER);
 
   const out = [];
   COOLDOWN_ROLE_ORDER.forEach((role) => {
@@ -2997,9 +3002,9 @@ function dailyMovePassesGoals(move, routine) {
  * Modes: short = pinned only (the jump stim + shin armor); standard AND long = all eligible
  * modules (they are identical for the daily block — only 3 modules, no rotating slot — but both
  * modes are kept so the shared header toggle cycles uniformly with the warm-up / cool-down). Each
- * chosen module: pick-n rotation (for generality; the seed has no picks), then readiness gating,
- * then the v4.7 goal-weight filter (dailyMovePassesGoals — drop a move only when every training
- * goal it serves is switched off, care goals always keep it), dropping any module emptied by either.
+ * chosen module: readiness gating and the v4.7 goal-weight filter (dailyMovePassesGoals — drop a move
+ * only when every training goal it serves is switched off, care goals always keep it), then pick-n
+ * rotation (for generality; the seed has no picks), dropping any module emptied by either.
  * Output is flat, ordered stim → skill → armor (seed order within a role), each move stamped
  * `group` = module name. This goal filter is the ONLY goal-weight input to the daily block: the
  * moves-count, superset, weekly-classes, family/budget, and tag-priority machinery do NOT apply here.
@@ -3022,18 +3027,15 @@ function buildDaily(st) {
   eligible.forEach((m) => { if (warmupModulePinned(m, context)) add(m); });
   if (mode !== 'short') eligible.forEach(add);
 
+  const done = doneEntries(st, 'daily', 'daily');
   const prepared = [];
   chosen.forEach((m) => {
-    let moves = (m.moves || []).slice();
-    if (typeof m.pick === 'number' && m.pick > 0 && m.pick < moves.length) {
-      moves = warmupRotatePick(moves, R, m.pick);
-    }
-    moves = moves.filter((mv) => passesReadiness(mv, caps));      // drop moves whose loads exceed caps
-    moves = moves.filter((mv) => dailyMovePassesGoals(mv, st.routine)); // v4.7: drop moves whose only training goals are all weight 0 (see dailyMovePassesGoals)
+    // v4.7: a move whose only training goals are all at weight 0 is out as well (see dailyMovePassesGoals)
+    const moves = moduleMoves(m, R, (mv) => passesReadiness(mv, caps) && dailyMovePassesGoals(mv, st.routine), done);
     if (!moves.length) return;                                    // module emptied by gating (or the goal filter) falls out
     prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
   });
-  keepDone(prepared, doneEntries(st, 'daily', 'daily'), all, DAILY_ROLE_ORDER);
+  keepDone(prepared, done, all, DAILY_ROLE_ORDER);
 
   const out = [];
   DAILY_ROLE_ORDER.forEach((role) => {

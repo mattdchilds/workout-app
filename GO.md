@@ -46,6 +46,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-27, free time: every second session had no wind-down (v4.15.2).** Found by playing 240 sessions in a row on the real functions in Node.
+  With the knee at Skip or the intent Upper, each Day B ended without a wind-down: it was the turn of Child's pose, which loads the knee, and
+  "Legs up the wall" did not take its place. The Daily cool-down lost its hip stretch the same way. Now the next move that fits takes the turn (SPEC v4.15.2).
+  The PC crashed before the go that wrote this could save it; the next one found it in the folder, whole, checked it and sent it out.
+  Proof: old `app.js` against new, 24 sessions in each of the three lengths. No wind-down in 24 of 48 standard and long gym sessions before, in none after, with the knee at
+  Skip and with Upper; with no dial, the knee at Light or Low-impact every plan is the same. A wind-down done before the dial was set stays, with no second one.
+  `smoke.js` has the check (`turns`, in `broken`) and passes (3 days, seed 1); it was not run on the old `app.js`.
+  Not covered: a real phone.
+
 - **2026-12-27, free time: a damaged backup, and dots that stopped answering (v4.15.1).** Two from the Menu, there by reading, both seen on the real
   functions in Node. A backup whose `log` or `routineHistory` is no list, or with a session in it without a list of moves, passed Import and then could not be
   drawn: the good data was gone. Now it is refused before anything is asked or saved. And with three sets done of a dose now two, no dot did

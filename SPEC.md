@@ -2582,3 +2582,14 @@ The cache is `tumble-trainer-v4.15.1`; no data-schema change.
 - **More sets done than the card has dots** (three of four done, then ▼ down to a dose of two): a tap on the last dot takes one back
   (`setDone`). It did nothing, so only the box could end the move.
 - `smoke.js` tries both.
+
+## v4.15.2 — The wind-down stays when a dial takes its move
+
+The cache is `tumble-trainer-v4.15.2`; no data-schema change.
+
+- **A module that shows its moves in turn (`pick`) passes the turn on when a dial or the intent keeps a move out** (`moduleMoves`, one
+  function for warm-up, cool-down and Daily, in place of three copies). With the knee at Skip or the intent Upper, every second
+  session, all of them Day B, ended without a wind-down: it was the turn of Child's pose, which loads the knee, and "Legs up the wall"
+  did not take its place. The Daily cool-down lost its hip stretch the same way (Pigeon). Supersedes the order "pick, then gate" of v4.3 to v4.5.
+- **What is completed counts toward the number of moves**, so a dial set later adds no second one.
+- With no dial set nothing changes. `smoke.js` holds each plan against the rule (`broken`).

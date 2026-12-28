@@ -221,6 +221,14 @@ function inPage() {
     prep('daily', 'warmup', buildWarmup(st, 'daily'));
     prep('daily', 'daily', buildDaily(st));
     prep('daily', 'cooldown', buildCooldown(st, 'daily'));
+    // A module that shows some of its moves in turn shows as many as the dials allow; the wind-down is there but on Short.
+    const turns = (tab, moves, mode) => st.routine.blocks.cooldownModules.filter((m) => m.pick).forEach((m) => {
+      const shown = moves.filter((x) => x.group === m.name).length;
+      const most = Math.min(m.pick, m.moves.filter((x) => !over(x)).length);
+      if (shown < most && (shown || (tab === 'gym' && m.role === 'downshift' && mode !== 'short'))) errs.push(tab + ': the cool-down shows ' + shown + ' of "' + m.name + '", ' + most + ' would do');
+    });
+    turns('gym', of('cooldown'), st.settings.cooldownMode);
+    turns('daily', buildCooldown(st, 'daily'));
 
     const main = [].concat(...['floor', 'weights', 'machines'].map(of));
     const names = main.map((m) => m.name);
