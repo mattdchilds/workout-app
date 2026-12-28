@@ -2755,3 +2755,12 @@ The cache is `tumble-trainer-v4.18.4`; no data-schema change. Found by a check o
 Nothing looks or works otherwise. `migrateFromV1` read what the first app, one single file, kept under `tumbleTrainer.v1`. No version in this
 repo ever wrote that, and this address is younger than version 2, so no phone has it here. Old routines and backups of version 2 load as before.
 `smoke.js` now also makes a start fail, and presses both buttons of the page for data that cannot be read.
+
+## v4.18.5 — Fewer steps from old data to new
+
+The cache is `tumble-trainer-v4.18.5`; no data-schema change. Nothing looks or works otherwise.
+
+- **Of the 22 steps that bring an old routine up to date, 15 are left** (3, 4, 6, 8, 11, 12, 14 to 19, 21, 23, 24). Gone are those whose work a later step
+  undoes, or that took something from the seed it no longer has: the marks for strain on the joints (9, 10, 13) and the settings that went with them, `location`
+  (5), the Shoulders group (7), the texts on the structure before the last one (20, 22), and the rename of the "Feet" group.
+- They stand in one list, `MIGRATIONS`, and `updateRoutine` does for all of them what each did for itself: look at the version, copy, stamp the new one.

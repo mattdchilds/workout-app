@@ -15,7 +15,7 @@ only pick it up if the service-worker cache name was bumped.
 
 | File | Role |
 |---|---|
-| `app.js` | ALL logic, ~7.0k lines, single file. Section map below. |
+| `app.js` | ALL logic, ~6.6k lines, single file. Section map below. |
 | `routine-seed.json` | The data seed: goals, tags, families, main move pool, warm-up/cool-down/daily modules, prose `structure` notes that document the selection rules. Carries the data-schema `"version"`. |
 | `index.html` | Static shell only; app.js renders everything into it. Its Content-Security-Policy says what the page may run and reach. |
 | `styles.css` | All styling. |
@@ -31,12 +31,12 @@ only pick it up if the service-worker cache name was bumped.
 1. **Release version** — `sw.js` `CACHE` string. Bump on every shipped change or installed
    PWAs serve stale assets forever.
 2. **Data-schema version** — `routine-seed.json` `"version": N` plus a matching
-   `migrateRoutineVN(routine, seed)` in app.js, dispatched in `normalizeState`.
-   Each migration is version-gated and idempotent (`if ((routine.version||0) >= N) return`).
+   `migrateRoutineVN(r, seed)` in app.js, with its line in the list `MIGRATIONS`. It changes `r`, a copy;
+   `updateRoutine` runs it for older versions only and stamps the new one.
 
 ### Release checklist
 1. Edit `routine-seed.json` (bump `version` if data changed).
-2. Add `migrateRoutineV{N}` + dispatch line in `normalizeState` — seed edits do NOT reach
+2. Add `migrateRoutineV{N}` + its line in `MIGRATIONS` — seed edits do NOT reach
    existing installs otherwise (see gotchas).
 3. app.js feature work.
 4. Bump `sw.js` CACHE.
@@ -49,8 +49,8 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV7`…`V24` chain, then `normalizeState` (dispatch + settings
-  repair + `saveState`).
+- **Migrations**: `migrateRoutineV3`…`V24`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
+  repair). A step that a later one undoes goes out.
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
 - **Readiness engine**: `readinessCaps` (light → cap 1, skip → cap 0; back→lumbar; wrist
@@ -102,7 +102,7 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
 - **Seed modules are installed by migration, then never re-synced.** Editing
   warmup/cooldown/daily modules or move metadata in routine-seed.json only affects fresh
   installs; existing installs need a `migrateRoutineVN` stamping the same change (find
-  moves by name — see V13/V19 for the pattern).
+  moves by name — see V19/V21 for the pattern).
 - The `"Misc"` warm-up shoulder move is intentional (user's own entry) — not a bug.
 - A whole routine or state from outside (history, raw editor, backup) goes in through `normalizeState`, and is
   validated after it: `validateRoutine` knows only the current data version.

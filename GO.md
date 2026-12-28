@@ -58,6 +58,16 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-28, Check, simplify: the steps that bring old data up to date (v4.18.5).** Free time: the queue was empty. Not looked at before.
+  Seven of the 22 steps did nothing any more, as a later one undoes their work or the seed no longer has what they took from it: out. The other 15 stand in one list
+  with one function round them. `app.js` is some 460 lines shorter (SPEC v4.18.5).
+  Proof: the old `app.js` against the new one on each data version from 1 to 24, as in git and as each step left it, plain and with made-up changes (own
+  moves, doses, steps, tags, groups, deleted moves, old settings): 1,548 loaded, all the same but for the order of fields. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
+  The patch for the dials (For Matthew) no longer fitted: made anew for this version, and `smoke.js` passes on a copy with it (1 day, seed 2). The one for Settings fits as it was, also after it.
+  Left on purpose: the step for routines of version 1 (`migrateRoutine`): only the first day's commits had them, but a backup of that day would still load.
+  Looked at first, by reading, nothing found: the dates (summer time, the new year), how the data is kept on the phone.
+  Not covered: his own data, a real phone.
+
 - **2026-12-28, Check, design: the Settings tab (a question, no release).** Free time: the queue was empty. Not looked at before.
   Found, by running it at 412 and 360 x 840 with made-up contents (a key, 64 sessions, 7 old routines): 355 words and 2,940 px, most of it help and things used once a
   month; the help explains tag sliders that are not there; the key, the raw editor and Clear all data are always open; a slider's number stands still until the finger lifts.
@@ -224,11 +234,11 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
-- Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6).
+- Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6), the migrations 12-28 (above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
-- Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`.
+- Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: `smoke.js`.
 
 **Traps**
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may

@@ -254,7 +254,6 @@ function migrateMove(ex, seedMap) {
   if (seedEx) {
     if (seedEx.progression) ex.progression = deepClone(seedEx.progression);
     if (typeof seedEx.rest === 'number') ex.rest = seedEx.rest;
-    if (seedEx.group) ex.group = seedEx.group;
   }
   if (seedEx && Array.isArray(seedEx.goals)) {
     ex.goals = seedEx.goals.slice();
@@ -333,22 +332,9 @@ function insertSeedMove(routine, seed, name, blockPath) {
   target.push(deepClone(seedEx));
 }
 
-/*
- * v2.3 -> v2.4 migration (Feature: weights + splits goal). Runs on any stored
- * routine whose version is < 3 — including a v2.3 routine already stamped
- * version 2 — because seed edits alone never reach devices that persist their
- * own routine. Pure; returns a new routine object with version 3.
- *
- * Steps: adopt dose.weight + weightStep progression from the seed by name
- * (keeping any user sets/amount override), add the splits goal + its tags,
- * insert the three new seed moves, adopt the real warm-up block if the device
- * still has the old placeholder, and drop the slow-eccentric calf raise from
- * the machine pools (it lives in the warm-up now).
- */
-function migrateRoutineV3(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 3) return routine;
-  const r = deepClone(routine);
+// v2.4: the seed's dose for the moves it now loads, two new moves, and the old placeholder of a warm-up and the
+// slow calf raise among the machines out.
+function migrateRoutineV3(r, seed) {
   const seedMap = {};
   collectPools(seed).forEach((pool) => pool.forEach((ex) => {
     if (ex && ex.name) seedMap[ex.name] = ex;
@@ -367,37 +353,13 @@ function migrateRoutineV3(routine, seed) {
     }
   }));
 
-  // Add the splits goal if the device predates it.
-  const goals = r.goals || (r.goals = []);
-  if (!goals.some((g) => g && g.id === 'splits')) {
-    const seedSplits = (seed.goals || []).find((g) => g && g.id === 'splits');
-    if (seedSplits) goals.push(deepClone(seedSplits));
-  }
-
-  // Retag the two moves the seed now associates with splits (first id drives the
-  // card color, so splits leads on the splits routine).
-  const tagSplits = (name, first) => {
-    const ex = findExerciseByName(r, name);
-    if (!ex) return;
-    ex.goals = ex.goals || [];
-    if (!ex.goals.includes('splits')) { first ? ex.goals.unshift('splits') : ex.goals.push('splits'); }
-  };
-  tagSplits('Splits routine (incl. sciatic floss)', true);
-  tagSplits('Bulgarian split squat', false);
-
-  // Insert the three new seed moves into their pools if absent by name.
   insertSeedMove(r, seed, 'Cossack squat', ['skill', 'varietyPool']);
   insertSeedMove(r, seed, 'Leg extension', ['machinesA']);
 
-  // Adopt the real warm-up block if the device still shows the old placeholder
-  // (the pre-v2.3 single-card warmup). A customized new-style warmup (which has
-  // the Chin tucks staple) is left untouched.
+  // The old placeholder of one card goes. A real warm-up (it has the Chin tucks) stays.
   const b = r.blocks || (r.blocks = {});
   const warmup = b.warmup;
-  const hasNewWarmup = Array.isArray(warmup) && warmup.some((ex) => ex && ex.name === 'Chin tucks');
-  if (!hasNewWarmup && (!Array.isArray(warmup) || warmup.length <= 2)) {
-    b.warmup = deepClone((seed.blocks && seed.blocks.warmup) || []);
-  }
+  if (!Array.isArray(warmup) || (warmup.length <= 2 && !warmup.some((ex) => ex && ex.name === 'Chin tucks'))) b.warmup = [];
 
   // The slow-eccentric calf raise moved to the warm-up; drop any stale copy from
   // the machine pools (tolerant of minor naming variants).
@@ -408,29 +370,10 @@ function migrateRoutineV3(routine, seed) {
   ['machinesA', 'machinesB'].forEach((k) => {
     if (Array.isArray(b[k])) b[k] = b[k].filter((ex) => !isSlowCalf(ex));
   });
-
-  r.version = 3;
-  return r;
 }
 
-/*
- * v2.4 -> v2.5 migration (dose ranges removed, "Couch stretch" retired). Runs on
- * any stored routine whose version is < 4 — seed edits alone never reach devices
- * that persist their own routine. Pure; returns a new routine object with
- * version 4. Idempotent.
- *
- * Steps: drop the now-gone dose.range band from every move (moves rely on
- * explicit progression.max or the computed default instead); give the L-sit hold
- * an explicit progression preserving its old range ceiling if it lacks one;
- * remove the retired "Couch stretch" from the cooldown block; and adopt the new
- * Auto Superset fields (muscle / location / optional largeEquipment) onto stored
- * skill & core moves from the seed by name.
- */
-function migrateRoutineV4(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 4) return routine;
-  const r = deepClone(routine);
-
+// v2.5: no dose ranges, no "Couch stretch"; the L-sit hold keeps its ceiling, and floor moves get the `muscle` supersets go by.
+function migrateRoutineV4(r, seed) {
   // Strip the retired range band from every move in every block.
   collectPools(r).forEach((pool) => pool.forEach((ex) => {
     if (ex && ex.dose && 'range' in ex.dose) delete ex.dose.range;
@@ -450,55 +393,21 @@ function migrateRoutineV4(routine, seed) {
     b.cooldown = b.cooldown.filter((ex) => !(ex && ex.name === 'Couch stretch'));
   }
 
-  // v2.5 Auto Superset: adopt muscle / location (+ optional largeEquipment) onto
-  // stored skill & core moves from the seed by name. Only fills fields the stored
-  // move is missing, so a user's own value survives; idempotent.
-  if (seed && seed.blocks) {
-    const sMap = {};
-    collectPools(seed).forEach((pool) => pool.forEach((ex) => { if (ex && ex.name) sMap[ex.name] = ex; }));
-    ['skill', 'core'].forEach((bk) => {
-      const rb = b[bk];
-      if (!rb) return;
-      [].concat(rb.staples || [], rb.varietyPool || []).forEach((ex) => {
-        const s = ex && ex.name && sMap[ex.name];
-        if (!s) return;
-        if (s.muscle && ex.muscle == null) ex.muscle = s.muscle;
-        if (s.location && ex.location == null) ex.location = s.location;
-        if (s.largeEquipment && ex.largeEquipment == null) ex.largeEquipment = s.largeEquipment;
-      });
+  // Only where the stored move has none, so that one of his own stays.
+  ['skill', 'core'].forEach((bk) => {
+    const rb = b[bk];
+    if (!rb) return;
+    [].concat(rb.staples || [], rb.varietyPool || []).forEach((ex) => {
+      const s = ex && ex.name && findExerciseByName(seed, ex.name);
+      if (s && s.muscle && ex.muscle == null) ex.muscle = s.muscle;
     });
-  }
-
-  r.version = 4;
-  return r;
-}
-
-/*
- * v2.5.1 Auto Superset: the "wall" location is merged into "floor" so the three
- * wall-tagged skill/core moves (Handstand wall hold, Wall handstand shoulder
- * taps, Wall-sit hollow press) can superset with floor moves. Over every move in
- * every pool, rewrites location "wall" -> "floor". Idempotent; runs for any
- * routine.version < 5, including a routine already stamped version 4 (which is
- * where the loaded app currently sits, with location "wall" in localStorage).
- */
-function migrateRoutineV5(routine) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 5) return routine;
-  const r = deepClone(routine);
-
-  collectPools(r).forEach((pool) => pool.forEach((ex) => {
-    if (ex && ex.location === 'wall') ex.location = 'floor';
-  }));
-
-  r.version = 5;
-  return r;
+  });
 }
 
 /*
  * v2.5 -> v3.0 migration (goal-weighted generator). Runs for any stored routine
- * whose version is < 6. Pure; returns a NEW routine object stamped version 6.
- * Migrates GENERICALLY so user edits survive (the caller falls back to the seed
- * wholesale if this throws — see normalizeState).
+ * whose version is < 6. Returns a NEW routine object. Migrates GENERICALLY so
+ * user edits survive (if this throws, MIGRATIONS takes the seed wholesale).
  *
  *  - goals: rebuild as four training goals (flip/aerial/core/gym with 0–10
  *    weights) + the six care goals. Old "str" is dropped; "gym" is added.
@@ -512,7 +421,6 @@ function migrateRoutineV5(routine) {
  *    recovery) become `care`. A move known to the seed by name adopts the seed's
  *    hand-authored goalScores/care instead (so an untouched routine gets the real
  *    scoring matrix). Empty goalScores -> {gym:1}. `location` is removed.
- *  - structure: one { moves:[3,15], cool:[1,2] } slider set.
  */
 const TRAINING_WEIGHT_DEFAULTS = { flip: 8, core: 6, gym: 5, aerial: 0 };
 const CARE_GOAL_IDS = ['splits', 'plantar', 'cubital', 'posture', 'sciatic', 'recovery'];
@@ -520,11 +428,7 @@ const OLD_TAG_TO_SCORES = {
   flip: { flip: 3 }, aerial: { aerial: 3 }, core: { core: 2 }, str: { flip: 2, gym: 1 }
 };
 
-function migrateRoutineV6(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 6) return routine;
-  const src = deepClone(routine);
-
+function migrateRoutineV6(src, seed) {
   // Seed lookup by name for adopting hand-authored scores + the canonical goals.
   const seedByName = {};
   collectPools(seed).forEach((pool) => pool.forEach((ex) => {
@@ -618,56 +522,11 @@ function migrateRoutineV6(routine, seed) {
     cooldown: flatten(b.cooldown)
   };
 
-  const structure = Object.assign({}, src.structure);
-  structure.sliders = { moves: [3, 15], cool: [1, 2] };
-  if (seed.structure) {
-    if (seed.structure.selection) structure.selection = seed.structure.selection;
-    if (seed.structure.notes) structure.notes = deepClone(seed.structure.notes);
-  }
-  delete structure.varietySlotIndex;
-
-  return { version: 6, goals: goals, blocks: blocks, structure: structure };
+  return { goals: goals, blocks: blocks };
 }
 
-/*
- * v3.1 -> v3.2 migration: add the "Shoulders" warm-up group (Shoulder lifts +
- * Misc). Runs for any stored routine whose version is < 7 — seed edits alone never
- * reach devices that persist their own routine. Pure; returns a new routine object
- * stamped version 7. Idempotent (adds only the shoulder moves it is missing by
- * name), and places them after the existing "Circles" group to match the seed.
- */
-function migrateRoutineV7(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 7) return routine;
-  const r = deepClone(routine);
-  const b = r.blocks || (r.blocks = {});
-  const wu = Array.isArray(b.warmup) ? b.warmup : (b.warmup = []);
-  const seedWU = (seed && seed.blocks && seed.blocks.warmup) || [];
-  const shoulders = seedWU.filter((ex) => ex && ex.group === 'Shoulders');
-  const have = {};
-  wu.forEach((ex) => { if (ex && ex.name) have[ex.name] = true; });
-  const toAdd = shoulders.filter((ex) => !have[ex.name]).map((ex) => deepClone(ex));
-  if (toAdd.length) {
-    let at = -1;
-    wu.forEach((ex, i) => { if (ex && ex.group === 'Circles') at = i; });
-    if (at === -1) wu.push.apply(wu, toAdd);
-    else wu.splice.apply(wu, [at + 1, 0].concat(toAdd));
-  }
-  r.version = 7;
-  return r;
-}
-
-/*
- * v3.2 -> v3.3 migration: rescale goal scores from the old 0–3 band to the new
- * 0–10 band. Users have not hand-edited scores, so every seed-known move adopts the
- * seed's new goalScores wholesale by name; user-added moves (absent from the seed)
- * keep their own scores. Runs for any stored routine whose version is < 8. Pure;
- * returns a new routine stamped version 8. Idempotent.
- */
-function migrateRoutineV8(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 8) return routine;
-  const r = deepClone(routine);
+// v3.3: goal scores went from 0-3 to 0-10. A move the seed knows takes the seed's; one of his own keeps what it has.
+function migrateRoutineV8(r, seed) {
   const seedByName = {};
   ((seed && seed.blocks && seed.blocks.moves) || []).forEach((ex) => {
     if (ex && ex.name) seedByName[ex.name] = ex;
@@ -677,98 +536,11 @@ function migrateRoutineV8(routine, seed) {
     const s = m && m.name && seedByName[m.name];
     if (s && s.goalScores) m.goalScores = deepClone(s.goalScores);
   });
-  r.version = 8;
-  return r;
 }
 
-/*
- * v3.3 -> v3.4 migration: stamp the per-move `jointFriendly` boolean (added to the
- * schema in v3.4) onto stored routines. Every seed-known move adopts the seed's
- * hand-authored flag by name (only when the stored move lacks its own boolean, so a
- * user edit survives). User-added moves (absent from the seed) get NO flag — and a
- * move with no flag is ALLOWED by joint-friendly mode, so the feature never silently
- * hides a move the user created themselves; only an explicit jointFriendly:false is
- * filtered out. Runs for any stored routine whose version is < 9. Pure; returns a new
- * routine stamped version 9. Idempotent.
- */
-function migrateRoutineV9(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 9) return routine;
-  const r = deepClone(routine);
-  const seedByName = {};
-  ((seed && seed.blocks && seed.blocks.moves) || []).forEach((ex) => {
-    if (ex && ex.name) seedByName[ex.name] = ex;
-  });
-  const moves = (r.blocks && r.blocks.moves) || [];
-  moves.forEach((m) => {
-    const s = m && m.name && seedByName[m.name];
-    if (s && typeof s.jointFriendly === 'boolean' && typeof m.jointFriendly !== 'boolean') {
-      m.jointFriendly = s.jointFriendly;
-    }
-  });
-  r.version = 9;
-  return r;
-}
-
-/*
- * v3.4 -> v3.6 migration: split the per-move `jointFriendly` boolean into a
- * `jointStress` array (subset of ['legs','arms'] — legs = knees/ankles, arms =
- * shoulders/elbows/wrists; absent/empty = safe both ways). Seed-known moves adopt the
- * seed's hand-authored jointStress by name (unless the stored move already carries its
- * own — a user edit survives). A user-created move that was explicitly excluded before
- * (jointFriendly:false) but gets no seed jointStress migrates to ['legs','arms'] —
- * conservative: it was hidden under the old single toggle, so it stays hidden under
- * either new toggle. Moves with jointFriendly:true or no flag get no jointStress (safe).
- * The retired `jointFriendly` boolean is then removed from every move. Runs for any
- * stored routine whose version is < 10. Pure; returns a new routine stamped version 10.
- * Idempotent (once jointFriendly is gone there is nothing left to convert).
- */
-function migrateRoutineV10(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 10) return routine;
-  const r = deepClone(routine);
-  const seedByName = {};
-  ((seed && seed.blocks && seed.blocks.moves) || []).forEach((ex) => {
-    if (ex && ex.name) seedByName[ex.name] = ex;
-  });
-  const moves = (r.blocks && r.blocks.moves) || [];
-  moves.forEach((m) => {
-    if (!m) return;
-    const s = m.name && seedByName[m.name];
-    if (s && Array.isArray(s.jointStress) && !Array.isArray(m.jointStress)) {
-      m.jointStress = s.jointStress.slice();
-    }
-    if (!Array.isArray(m.jointStress) && m.jointFriendly === false) {
-      m.jointStress = ['legs', 'arms'];   // was excluded before → stays excluded
-    }
-    delete m.jointFriendly;               // the per-move boolean is retired in v3.6
-  });
-  r.version = 10;
-  return r;
-}
-
-/*
- * v3.6 -> v3.7 migration: convert the per-move `jointStress` array and `dayLock`
- * string into the generic `tags` system. The routine adopts the seed's tag catalog
- * (joint-stress-legs / joint-stress-arms / day-a / day-b, plus any the seed adds), and
- * every move in the stored routine — seed-known OR user-created — has its jointStress /
- * dayLock rewritten to the matching tag ids, after which the retired fields are removed:
- *   jointStress ['legs']  -> tag "joint-stress-legs"
- *   jointStress ['arms']  -> tag "joint-stress-arms"
- *   dayLock "A" / "B"     -> tag "day-a" / "day-b"
- * Runs for any stored routine whose version is < 11. Pure; returns a new routine stamped
- * version 11. Idempotent (once jointStress/dayLock are gone there is nothing to convert;
- * an existing tag id is never duplicated).
- *
- * NOTE the seed's routine version is 11 even though the previous migration already
- * stamped 10 — version 10 was taken by the jointStress split, so the tag conversion is
- * the next link (11). routineHistory snapshots are left untouched, matching every prior
- * migration (normalizeState never rewrites history snapshots).
- */
-function migrateRoutineV11(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 11) return routine;
-  const r = deepClone(routine);
+// v3.7: the tags. The seed's catalog comes in, and what kept a move to one day ("dayLock") becomes a tag. The two marks for
+// strain on the joints of v3.4 and v3.6 go: v4.6 retired them.
+function migrateRoutineV11(r, seed) {
   // Adopt the seed's tag catalog. Pre-v11 routines carry no tags; union defensively so a
   // routine that somehow already has tags keeps them (seed tags fill in what's missing).
   const seedTags = deepClone((seed && seed.tags) || []);
@@ -782,18 +554,13 @@ function migrateRoutineV11(routine, seed) {
     if (!m) return;
     const mtags = Array.isArray(m.tags) ? m.tags.slice() : [];
     const add = (id) => { if (mtags.indexOf(id) === -1) mtags.push(id); };
-    if (Array.isArray(m.jointStress)) {
-      if (m.jointStress.indexOf('legs') !== -1) add('joint-stress-legs');
-      if (m.jointStress.indexOf('arms') !== -1) add('joint-stress-arms');
-    }
     if (m.dayLock === 'A') add('day-a');
     else if (m.dayLock === 'B') add('day-b');
     if (mtags.length) m.tags = mtags;
+    delete m.jointFriendly;
     delete m.jointStress;
     delete m.dayLock;
   });
-  r.version = 11;
-  return r;
 }
 
 /*
@@ -813,11 +580,7 @@ function migrateRoutineV11(routine, seed) {
  *   - inserts the three home-friendly shin moves (tombstones filtered by normalizeState);
  *   - warm-up "Shin raises (back against wall)": add the shins goal if absent.
  */
-function migrateRoutineV12(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 12) return routine;
-  const r = deepClone(routine);
-
+function migrateRoutineV12(r, seed) {
   // 1. Add the shins training goal (copy from seed) if the install predates it.
   const goals = r.goals || (r.goals = []);
   if (!goals.some((g) => g && g.id === 'shins')) {
@@ -906,69 +669,18 @@ function migrateRoutineV12(routine, seed) {
     shinRaises.goals = shinRaises.goals || [];
     if (shinRaises.goals.indexOf('shins') === -1) shinRaises.goals.unshift('shins');
   }
-
-  r.version = 12;
-  return r;
 }
 
-/*
- * v3.8 -> v3.8.1 migration (moveset audit). Runs for any stored routine whose
- * version is < 13. Pure; returns a new routine stamped version 13. Idempotent.
- * The audit found two moves that load the arms heavily but were missing the
- * joint-stress-arms tag (their bodyweight peers — handstands, bridge push-ups —
- * already carry it): Overhead press (shoulder/elbow pressing) and L-sit or tuck
- * sit hold (full bodyweight through the wrists on floor). Stamped by NAME on
- * seed-known moves only, matching the v12 precedent; user-added moves untouched.
- */
-function migrateRoutineV13(routine) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 13) return routine;
-  const r = deepClone(routine);
-  const moves = (r.blocks && r.blocks.moves) || [];
-  ['Overhead press', 'L-sit or tuck sit hold'].forEach((name) => {
-    const ex = moves.find((m) => m && m.name === name);
-    if (!ex) return;
-    const t = Array.isArray(ex.tags) ? ex.tags : (ex.tags = []);
-    if (t.indexOf('joint-stress-arms') === -1) t.unshift('joint-stress-arms');
-  });
-  r.version = 13;
-  return r;
-}
-
-/*
- * v3.8.1 -> v3.9.1 migration (audit gap-fill). Runs for any stored routine whose
- * version is < 14. Pure; returns a new routine stamped version 14. Idempotent.
- * Inserts the seven researched moves that fill the audit's coverage gaps — home
- * pulling (posture), anti-rotation core, adductor strength, home hamstring/quad
- * eccentrics, lateral-plane plyo, one-leg hinge. insertSeedMove skips names
- * already present, and tombstoned (user-deleted) names are re-filtered by
- * normalizeState after all migrations, so nothing resurrects or duplicates.
- */
-function migrateRoutineV14(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 14) return routine;
-  const r = deepClone(routine);
+// v3.9.1: seven moves for what the audit found missing (home pulling, anti-rotation, adductors, hamstring and quad eccentrics,
+// a sideways jump, a one-leg hinge).
+function migrateRoutineV14(r, seed) {
   ['Prone Y-T-W raises', 'Copenhagen plank', 'Nordic hamstring curl',
     'Reverse Nordic curl', 'Lateral bound (stick landing)', 'Single-leg RDL',
     'Pallof press'].forEach((name) => insertSeedMove(r, seed, name, ['moves']));
-  r.version = 14;
-  return r;
 }
 
-/*
- * v3.9.5 -> v4.0 migration (Phase 1 — move metadata foundation). Runs for any stored
- * routine whose version is < 15. Pure; returns a new routine stamped version 15.
- * Idempotent. (a) copies the seed's `families` catalog onto the stored routine;
- * (b) for each stored move whose name matches a seed move, copies the functional
- * metadata (family/loads/fatigue/qualitySensitive) from the seed — but never
- * overwrites a field the stored move somehow already carries (a user/coach edit
- * survives); (c) stamps version 15. No generator behavior change — the fields are
- * data the Phase 2 pipeline will reason over. Uses the seed the same way V14 does.
- */
-function migrateRoutineV15(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 15) return routine;
-  const r = deepClone(routine);
+// v4.0: the seed's families, and for each move it knows what the planner goes by; what a move carries already stays.
+function migrateRoutineV15(r, seed) {
   if (seed && Array.isArray(seed.families)) r.families = deepClone(seed.families);
   const moves = (r.blocks && r.blocks.moves) || [];
   moves.forEach((ex) => {
@@ -978,8 +690,6 @@ function migrateRoutineV15(routine, seed) {
       if (k in seedEx && !(k in ex)) ex[k] = deepClone(seedEx[k]);
     });
   });
-  r.version = 15;
-  return r;
 }
 
 /*
@@ -1004,10 +714,7 @@ const WARMUP_GROUP_TO_MODULE = {
   'Circles': 'shoulders', 'Shoulders': 'shoulders', 'Standing': 'hips', 'Wrists': 'wrists',
   'Core warmup': 'core-activate'
 };
-function migrateRoutineV16(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 16) return routine;
-  const r = deepClone(routine);
+function migrateRoutineV16(r, seed) {
   const b = r.blocks || (r.blocks = {});
   const oldWarmup = Array.isArray(b.warmup) ? b.warmup : [];
   const modules = deepClone((seed && seed.blocks && seed.blocks.warmupModules) || []);
@@ -1049,8 +756,6 @@ function migrateRoutineV16(routine, seed) {
   });
   b.warmupModules = modules;
   delete b.warmup;
-  r.version = 16;
-  return r;
 }
 
 /*
@@ -1062,10 +767,7 @@ function migrateRoutineV16(routine, seed) {
  * (preserving today's always-present semantics), else eligible everywhere so it joins the
  * standard-mode rotation pool. The old `alwaysInShort` flag is stripped (superseded by pinnedIn).
  */
-function migrateRoutineV17(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 17) return routine;
-  const r = deepClone(routine);
+function migrateRoutineV17(r, seed) {
   const b = r.blocks || (r.blocks = {});
   const oldCooldown = Array.isArray(b.cooldown) ? b.cooldown : [];
   const modules = deepClone((seed && seed.blocks && seed.blocks.cooldownModules) || []);
@@ -1104,25 +806,12 @@ function migrateRoutineV17(routine, seed) {
   });
   b.cooldownModules = modules;
   delete b.cooldown;
-  r.version = 17;
-  return r;
 }
 
-/*
- * v4.4 -> v4.5 (Phase 7): daily practice engine. Gated (version < 18), idempotent. There is no
- * legacy block to carry (the old daily stim was a hardcoded app constant, DAILY_TUCK_JUMPS, never
- * in the routine), so this simply installs blocks.dailyModules from the v18 seed (deep-cloned).
- * The move name "Tuck jumps" is preserved verbatim in the seed, so the user's state.checks and any
- * ladder level keyed by that name survive.
- */
-function migrateRoutineV18(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 18) return routine;
-  const r = deepClone(routine);
+// v4.5: the daily practice. The name "Tuck jumps" is the one the app had before, so its ticks and ladder step stay.
+function migrateRoutineV18(r, seed) {
   const b = r.blocks || (r.blocks = {});
   b.dailyModules = deepClone((seed && seed.blocks && seed.blocks.dailyModules) || []);
-  r.version = 18;
-  return r;
 }
 
 /*
@@ -1138,10 +827,7 @@ function migrateRoutineV18(routine, seed) {
  *  - cool-down: rename "Figure-4 glute stretch" → "Pigeon stretch" (unit sec/side, knee:1 load
  *    so a knee skip drops it, reworded why). Doesn't use the seed but is gated on it like the rest.
  */
-function migrateRoutineV19(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 19) return routine;
-  const r = deepClone(routine);
+function migrateRoutineV19(r, seed) {
   const b = r.blocks || (r.blocks = {});
   const DEAD_TAGS = ['joint-stress-legs', 'joint-stress-arms'];
   // Remove the tag defs from the routine catalog.
@@ -1182,38 +868,10 @@ function migrateRoutineV19(routine, seed) {
     fig.loads = { knee: 1 };
     fig.why = 'Deep hip and glute opener after impact — ease the front knee in, back off if it complains';
   }
-  r.version = 19;
-  return r;
 }
 
-/*
- * v4.6 -> v4.7 migration. Gated (version < 20), idempotent. Prose-only: re-stamp routine.structure
- * (the generator DOCUMENTATION — frequency/selection/notes) from the seed so existing installs pick
- * up the v20 wording describing the At gym / At home location toggle (the gym-only tag is no longer a
- * priority slider). structure is docs, never user-edited, so copying it wholesale from the seed is
- * safe. No move/tag/goal data changes — the gym-only tag stays; it's just driven by settings.atGym
- * now, and settings (incl. atGym) are repaired separately in normalizeState, not by this migration.
- */
-function migrateRoutineV20(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 20) return routine;
-  const r = deepClone(routine);
-  if (seed && seed.structure) r.structure = deepClone(seed.structure);
-  r.version = 20;
-  return r;
-}
-
-/*
- * v4.7 -> v4.8 migration (readiness care promotion). Gated (version < 21), idempotent.
- * Stamps `helps` (the LOAD_KEY regions a move rebuilds at low load) onto the pool moves
- * by name, adds the wrist-forearm accessory family, inserts the two new wrist capacity
- * moves from the seed (insertSeedMove no-ops if present; deleted-move tombstones are
- * filtered after all migrations in normalizeState), and re-stamps structure prose.
- */
-function migrateRoutineV21(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 21) return routine;
-  const r = deepClone(routine);
+// v4.8: `helps`, the regions a move builds up again at a low load; the wrist family and its two moves.
+function migrateRoutineV21(r, seed) {
   if (!Array.isArray(r.families)) r.families = [];
   if (!r.families.some((f) => f && f.id === 'wrist-forearm')) {
     r.families.push({ id: 'wrist-forearm', name: 'Wrist / forearm', phase: 'accessory' });
@@ -1236,63 +894,40 @@ function migrateRoutineV21(routine, seed) {
   });
   insertSeedMove(r, seed, 'Kneeling wrist rocks (loaded)', ['moves']);   // seed copies carry helps
   insertSeedMove(r, seed, 'Wrist curls + reverse curls', ['moves']);
-  if (seed && seed.structure) r.structure = deepClone(seed.structure);
-  r.version = 21;
-  return r;
 }
 
-/*
- * v4.8 -> v4.9 migration. Gated (version < 22), idempotent. Prose-only: re-stamp
- * routine.structure from the seed so existing installs pick up the v22 wording — the slight
- * at-gym preference for gym-only (equipment) moves and the new per-move `enjoyment` rating.
- * NO data change: enjoyment is an optional field whose absence already means the neutral 3
- * (see moveEnjoyment), so nothing needs stamping onto the moves. structure is documentation
- * (also fed to the Coach with the routine JSON), never user-edited, so copying it wholesale
- * from the seed is safe — same pattern as migrateRoutineV20.
- */
-function migrateRoutineV22(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 22) return routine;
-  const r = deepClone(routine);
-  if (seed && seed.structure) r.structure = deepClone(seed.structure);
-  r.version = 22;
-  return r;
-}
-
-// v4.9.1 (schema 23): Tibialis raises gets a `muscle` so it can superset when it sits in the
-// Floor block (muscle-less moves never group). Never overwrites a muscle the user set.
-function migrateRoutineV23(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 23) return routine;
-  const r = deepClone(routine);
+// v4.9.1: Tibialis raises gets a `muscle`, so that it can superset on the Floor. One he set himself stays.
+function migrateRoutineV23(r, seed) {
   ((r.blocks && r.blocks.moves) || []).forEach((ex) => {
     if (ex && ex.name === 'Tibialis raises' && !ex.muscle) ex.muscle = 'shins';
   });
-  r.version = 23;
-  return r;
 }
 
-// v4.10 (schema 24): prose-only. Re-stamp routine.structure from the seed for the Always
-// enjoyment level (enjoyment: 6). No move data changes. Same pattern as migrateRoutineV22.
-function migrateRoutineV24(routine, seed) {
-  if (!routine || typeof routine !== 'object') return routine;
-  if (typeof routine.version === 'number' && routine.version >= 24) return routine;
-  const r = deepClone(routine);
+// `structure` is the text on how sessions are made, for the Coach, and never edited: the seed's, whole.
+function migrateRoutineV24(r, seed) {
   if (seed && seed.structure) r.structure = deepClone(seed.structure);
-  r.version = 24;
-  return r;
 }
 
-/*
- * v2.4.1 warm-up group rename. Applied UNCONDITIONALLY and idempotently in
- * normalizeState — gated on the group VALUE, not routine.version, because some
- * devices were already stamped version 3 before this rename existed. Mutates the
- * routine in place. "Feet" -> "Plantar fasciitis".
- */
-function renameWarmupGroups(routine) {
-  const wu = routine && routine.blocks && routine.blocks.warmup;
-  if (!Array.isArray(wu)) return;
-  wu.forEach((ex) => { if (ex && ex.group === 'Feet') ex.group = 'Plantar fasciitis'; });
+// What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.
+// Seed edits alone never reach an install that has its routine already. A number missing here had a step that changes nothing any more.
+const MIGRATIONS = [
+  [3, migrateRoutineV3], [4, migrateRoutineV4],
+  [6, (r, seed) => { try { return migrateRoutineV6(r, seed); } catch (e) { return deepClone(seed); } }],
+  [8, migrateRoutineV8], [11, migrateRoutineV11], [12, migrateRoutineV12], [14, migrateRoutineV14], [15, migrateRoutineV15],
+  [16, migrateRoutineV16], [17, migrateRoutineV17], [18, migrateRoutineV18], [19, migrateRoutineV19], [21, migrateRoutineV21],
+  [23, migrateRoutineV23], [24, migrateRoutineV24]
+];
+function updateRoutine(routine, seed) {
+  let r = routine;
+  const has = (v) => typeof r.version === 'number' && r.version >= v;
+  if (!r || typeof r !== 'object' || has(MIGRATIONS[MIGRATIONS.length - 1][0])) return r;
+  r = deepClone(r);
+  MIGRATIONS.forEach(([v, step]) => {
+    if (has(v)) return;
+    r = step(r, seed) || r;
+    if (!has(v)) r.version = v;
+  });
+  return r;
 }
 
 // Feature D migration: old { sets, amount } overrides -> ladder { level }.
@@ -1327,91 +962,12 @@ function normalizeState(obj) {
   const tombstones = (Array.isArray(obj.deletedMoves) ? obj.deletedMoves : []).filter((n) => held.indexOf(n) === -1);
   const legacy = isLegacyRoutine(routine);
   if (legacy && seed) routine = migrateRoutine(routine, seed, obj.settings);
-  // v2.3 -> v2.4: runs whenever the stored routine.version is < 3, so a routine
-  // already stamped version 2 by the v2.3 migration still picks up weights, the
-  // splits goal, the real warm-up block, and the calf-raise cleanup.
-  if (seed) routine = migrateRoutineV3(routine, seed);
-  // v2.4 -> v2.5: runs whenever the stored routine.version is < 4, so a routine
-  // already stamped version 3 still drops dose ranges and the retired
-  // "Couch stretch".
-  if (seed) routine = migrateRoutineV4(routine, seed);
-  // v2.5 -> v2.5.1: runs whenever the stored routine.version is < 5, so a routine
-  // already stamped version 4 (with location "wall" stored) merges wall into floor.
-  routine = migrateRoutineV5(routine);
-  // v2.5 -> v3.0: goal-weighted generator. Migrate generically so user edits
-  // survive; if anything about the stored shape trips the migration, fall back
-  // to the fresh seed wholesale (per spec).
-  if (seed) {
-    try { routine = migrateRoutineV6(routine, seed); }
-    catch (e) { routine = deepClone(seed); }
-  }
-  // v3.1 -> v3.2: add the "Shoulders" warm-up group (Shoulder lifts + Misc). Runs
-  // for any stored routine.version < 7 so existing users get the new section.
-  if (seed) routine = migrateRoutineV7(routine, seed);
-  // v3.2 -> v3.3: rescale goal scores 0–3 -> 0–10. Seed-known moves adopt the seed's
-  // new scores by name; user-added moves keep theirs. Runs for any version < 8.
-  if (seed) routine = migrateRoutineV8(routine, seed);
-  // v3.3 -> v3.4: stamp per-move jointFriendly from the seed by name (seed-known moves
-  // only; user-added moves stay flag-less and are allowed by joint-friendly mode).
-  if (seed) routine = migrateRoutineV9(routine, seed);
-  // v3.4 -> v3.6: split jointFriendly into a jointStress array (['legs','arms']). Stamp
-  // seed-known moves by name; a user move that was excluded before stays excluded. Runs
-  // for any stored routine.version < 10.
-  if (seed) routine = migrateRoutineV10(routine, seed);
-  // v3.6 -> v3.7: convert per-move jointStress arrays + dayLock into the generic tag
-  // system (routine gains a `tags` catalog; moves gain `tags` ids). Runs for any stored
-  // routine.version < 11. See migrateRoutineV11 for the field mapping.
-  if (seed) routine = migrateRoutineV11(routine, seed);
-  // v3.7 -> v3.8: coach data update (shins goal + shin moves, gym-only tag, arch rocks
-  // replaces wall-sit hollow press, hollow-rocks 3×12, lower-back rescoring, tibialis
-  // un-day-locked). Runs for any stored routine.version < 12. See migrateRoutineV12.
-  if (seed) routine = migrateRoutineV12(routine, seed);
-  // v3.8 -> v3.8.1: moveset audit — stamp joint-stress-arms on Overhead press and
-  // L-sit or tuck sit hold (seed-known, by name). Runs for any version < 13.
-  // Doesn't use the seed, but is gated on it like the others so a failed seed
-  // load can never stamp the version past the seed-dependent migrations above.
-  if (seed) routine = migrateRoutineV13(routine);
-  // v3.8.1 -> v3.9.1: audit gap-fill — insert the seven researched moves (home
-  // pull, anti-rotation, adductor, hamstring/quad eccentrics, lateral plyo,
-  // one-leg hinge). Runs for any version < 14. See migrateRoutineV14.
-  if (seed) routine = migrateRoutineV14(routine, seed);
-  // v3.9.5 -> v4.0: Phase 1 metadata foundation — copy the families catalog and stamp
-  // family/loads/fatigue/qualitySensitive onto seed-known moves by name (no overwrite of
-  // existing fields). Runs for any version < 15. See migrateRoutineV15.
-  if (seed) routine = migrateRoutineV15(routine, seed);
-  // v4.2 -> v4.3: Phase 5 warm-up engine — replace blocks.warmup with blocks.warmupModules,
-  // carrying user doses/progression by name and preserving any user-added warm-up moves.
-  // Runs for any version < 16. See migrateRoutineV16.
-  if (seed) routine = migrateRoutineV16(routine, seed);
-  // v4.3 -> v4.4: Phase 6 cool-down engine — replace blocks.cooldown with blocks.cooldownModules,
-  // carrying user doses/progression by name and preserving any user-added cool-down moves.
-  // Runs for any version < 17. See migrateRoutineV17.
-  if (seed) routine = migrateRoutineV17(routine, seed);
-  // v4.4 -> v4.5: Phase 7 daily practice engine — install blocks.dailyModules (no legacy block to
-  // carry; the old daily stim was a hardcoded constant). Runs for any version < 18. See migrateRoutineV18.
-  if (seed) routine = migrateRoutineV18(routine, seed);
-  // v4.5 -> v4.6: readiness overhaul data fixes — drop the retired joint-stress tags, give daily
-  // Tuck jumps full leg loads, retire two warm-up moves, rename Figure-4 → Pigeon. Version < 19.
-  if (seed) routine = migrateRoutineV19(routine, seed);
-  // v4.6 -> v4.7: re-stamp structure prose (At gym / At home location toggle replaces the gym-only
-  // slider). Prose-only, version < 20. See migrateRoutineV20.
-  if (seed) routine = migrateRoutineV20(routine, seed);
-  // v4.7 -> v4.8: readiness care promotion data — helps metadata on the pool, wrist-forearm
-  // family + two wrist capacity moves, structure prose. Version < 21. See migrateRoutineV21.
-  if (seed) routine = migrateRoutineV21(routine, seed);
-  // v4.8 -> v4.9: re-stamp structure prose (slight at-gym preference for gym-only moves, per-move
-  // enjoyment rating). Prose-only, version < 22. See migrateRoutineV22.
-  if (seed) routine = migrateRoutineV22(routine, seed);
-  // v4.9 -> v4.9.1: Tibialis raises gains muscle 'shins' (superset-eligible on the Floor). version < 23.
-  if (seed) routine = migrateRoutineV23(routine, seed);
-  // v4.9.1 -> v4.10: re-stamp structure prose (Always enjoyment level). Prose-only, version < 24.
-  if (seed) routine = migrateRoutineV24(routine, seed);
+  if (seed) routine = updateRoutine(routine, seed);
   // Move-viewer tombstones: a move the user deleted must never be resurrected by a
   // migration or a re-inserted seed move — filter deleted names after all migrations.
   if (tombstones.length && routine.blocks && Array.isArray(routine.blocks.moves)) {
     routine.blocks.moves = routine.blocks.moves.filter((m) => tombstones.indexOf(m && m.name) === -1);
   }
-  renameWarmupGroups(routine);   // v2.4.1 warm-up group rename (see below)
 
   const base = freshState(routine);
   const merged = Object.assign(base, obj, {
@@ -1453,27 +1009,11 @@ function normalizeState(obj) {
   ['skill', 'core', 'wts', 'mach'].forEach((k) => delete merged.settings[k]);
   if (typeof merged.settings.moves !== 'number') merged.settings.moves = base.settings.moves;
   merged.settings.moves = clamp(merged.settings.moves, 3, 15);
-  // v3.7: joint-friendly toggles are gone — map them onto the per-tag priority map.
-  // A recovering-region toggle that was ON (true) becomes priority 1 ("hard avoid") for
-  // that region's tag; OFF (or absent) becomes 3 ("no effect"). Then drop the retired
-  // keys. The old single v3.4 jointFriendly boolean, if still present, seeds BOTH.
-  // Read the STORED tagPriority (obj), not merged — merged already carries base's
-  // default-3 fill, which would otherwise pre-empt the toggle→priority mapping below.
+  // The stored priorities (obj), not merged: that has the default of 3 for each already.
   const storedTP = (obj.settings && obj.settings.tagPriority && typeof obj.settings.tagPriority === 'object' &&
     !Array.isArray(obj.settings.tagPriority)) ? obj.settings.tagPriority : {};
   const tp = Object.assign({}, storedTP);
-  const legacyBoth = merged.settings.jointFriendly === true;
-  if (('jointFriendlyLegs' in merged.settings || 'jointFriendly' in merged.settings) &&
-      tp['joint-stress-legs'] == null) {
-    tp['joint-stress-legs'] = (merged.settings.jointFriendlyLegs === true || legacyBoth) ? 1 : 3;
-  }
-  if (('jointFriendlyArms' in merged.settings || 'jointFriendly' in merged.settings) &&
-      tp['joint-stress-arms'] == null) {
-    tp['joint-stress-arms'] = (merged.settings.jointFriendlyArms === true || legacyBoth) ? 1 : 3;
-  }
-  delete merged.settings.jointFriendly;
-  delete merged.settings.jointFriendlyLegs;
-  delete merged.settings.jointFriendlyArms;
+  ['jointFriendly', 'jointFriendlyLegs', 'jointFriendlyArms'].forEach((k) => delete merged.settings[k]);   // retired in v3.7
   // Every non-auto tag gets a priority (default 3); existing entries clamp to int 1–5.
   // Auto (day) tags never appear here; orphaned/auto ids are dropped.
   const validTag = {};
@@ -7035,7 +6575,7 @@ if (typeof module !== 'undefined' && module.exports) {
     // v4.5 (Phase 7) — daily practice engine (pure)
     buildDaily, dailyMovePassesGoals, DAILY_ROLES,
     progressionParams, progressionLadder, currentLevel, restTarget,
-    migrateRoutine, migrateRoutineV3, migrateRoutineV4, migrateRoutineV5, migrateRoutineV6, migrateRoutineV7, migrateRoutineV8, migrateRoutineV9, migrateRoutineV10, migrateRoutineV11, migrateRoutineV12, migrateRoutineV13, migrateRoutineV14, migrateRoutineV15, migrateRoutineV16, migrateRoutineV17, migrateRoutineV18, migrateRoutineV19, migrateRoutineV20, migrateRoutineV21, migrateRoutineV22, migrateRoutineV23, migrateRoutineV24, insertSeedMove, renameWarmupGroups, warmupGroups, isLegacyRoutine, migrateIntensity, normalizeState,
+    warmupGroups, normalizeState,
     // v2.5 Auto Superset (pure grouping + plan); v3.5 adds the bias predicate; v4.0 shares supersetPairOk (above)
     groupSupersets, supersetPlan, supersetRestTarget, wouldSuperset, sessionMoveCost,
     // Phase 4 heuristics (pure — take log/state as args)
