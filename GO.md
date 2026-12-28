@@ -24,15 +24,14 @@ What waits on your eyes or a decision. Delete an entry once answered.
 
 Candidate free-time work, one line each.
 
-- With the seed's own settings, 12 of the 41 pool moves never come in 60 sessions at the gym, 5 at home (Copenhagen plank,
+- **Some moves never come up in any session.** With the seed's own settings 12 of the 41 pool moves in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
-- The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
-  a row show the same one. By reading. A change he would notice: a proposal.
-- The routine editor refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- The Coach is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
+- **On rest days in a row the Daily warm-up stays the same.** Its rotating part moves on only with a finished gym session (`warmupRotationIndex`). By reading. A change he would notice: a proposal.
+- **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
+- **Each question to the Coach carries tools it has twice.** It is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
-- The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
-- The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
+- **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, and field names out of the code ("also why", "goalScores"). A proposal.
+- **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
 - **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
   behind the dots, Settings would be five rows. Wait for his answer on the Settings tab first: a proposal.
 - **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
