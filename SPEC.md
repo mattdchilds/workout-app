@@ -2658,3 +2658,14 @@ The cache is `tumble-trainer-v4.15.8`; no data-schema change.
 - **A roll back of it gives each its own step again.** A deleted move whose name another took came back on the step of that other.
   `coachApplyPending` sets all steps at one time, through `setSteps`, so the history knows each one left; `renameMove` no longer copies any.
 - `smoke.js` does both, a name of a renamed move and of a deleted one, and rolls back (`nameTaken`).
+
+## v4.15.9 — A change for today goes along with a new name
+
+The cache is `tumble-trainer-v4.15.9`; no data-schema change.
+
+- **A move the Coach renames and changes for today in one go is changed under its new name** (`renameTweaks`, in the trial). The changes for
+  today kept the old names until Apply was done. A move with 2 × 5 for today, renamed and then set to 3 × 9, was proposed at 3 × 9 and shown
+  at 2 × 5; where another move took the old name, its dose for today went to the first one. And the Coach was refused a change to a renamed
+  move it had added for today, or could not add back one it had taken out.
+- **A deleted move takes its change for today with it:** a new move of that name was left out for the day when the old one was.
+- `smoke.js` renames two moves, the second to the old name of the first, with a dose for today for both (`todayRenamed`).

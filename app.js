@@ -5070,7 +5070,12 @@ function applyCoachTool(name, args, trial) {
       Object.keys(from || {}).forEach((k) => { if (from[k] === null) delete to[k]; });
     });
   };
-  const deleted = (n) => { addOnce(trial.deletedMoves, n); delete trial.stepOf[n]; };
+  // v4.15.9: nor is it changed for today: that would go to a new move of its name.
+  const deleted = (n) => {
+    addOnce(trial.deletedMoves, n);
+    delete trial.stepOf[n];
+    renameTweaks(trial.sessionTweaks, n, null);
+  };
   // Returns the line for the proposal.
   const patchMove = (mv, patch, what) => {
     let was;
@@ -5087,6 +5092,7 @@ function applyCoachTool(name, args, trial) {
       trial.renames.push([mv.name, patch.name]);
       if (trial.stepOf[mv.name]) trial.stepOf[patch.name] = trial.stepOf[mv.name];
       delete trial.stepOf[mv.name];
+      renameTweaks(trial.sessionTweaks, mv.name, patch.name);
       mv.was = loggedNames(mv);
     }
     patchOn(mv, patch);
@@ -5860,8 +5866,9 @@ function coachApplyPending() {
     forgetMove(name);
   });
   state.dismissed = {};                    // a routine change can invalidate per-session keys (mirrors rollback)
-  state.sessionTweaks = trial.sessionTweaks;   // v4.8.8: today-only tweaks (as they were when no tweak tool ran)
   trial.renames.forEach((r) => renameMove(r[0], r[1]));
+  // v4.8.8: today-only tweaks (as they were when no tweak tool ran). After the renames, as they have the new names already.
+  state.sessionTweaks = trial.sessionTweaks;
   completeFull();
   say('Applied — your routine is updated. (Undo via Settings → Routine history.)' +
     (misfits.length ? '\n\nLeft out, as it no longer fits your routine as it is now:\n' + misfits.join('\n') : ''));
@@ -6366,8 +6373,15 @@ function renameMove(from, to) {
     if (e.group) e.group = e.group.map(name);
     e.moves.forEach((m) => { m.name = name(m.name); });
   }));
-  const tw = state.sessionTweaks;
-  if (tw) { tw.drops = tw.drops.map(name); tw.adds = tw.adds.map(name); rekey(tw.doses); }
+  renameTweaks(state.sessionTweaks, from, to);
+}
+
+// What the Coach changed for today of the move `from` goes to the name `to`, or away when that is null.
+function renameTweaks(tw, from, to) {
+  if (!tw) return;
+  ['drops', 'adds'].forEach((k) => { tw[k] = tw[k].map((n) => (n === from ? to : n)).filter(Boolean); });
+  if (to && tw.doses[from]) tw.doses[to] = tw.doses[from];
+  delete tw.doses[from];
 }
 
 /* --- v4.8.1: calendar-day rollover --------------------------------------- *

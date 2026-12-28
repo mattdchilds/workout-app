@@ -22,10 +22,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
   body hold 3 × 30 sec" in place of the name alone it could say when to move up. Each question gets about 6 % longer, so
   that much dearer. Yes or no. (Half a minute.)
 
-- **Does your warm-up still list "Standing calf stretch"?** v4.6 took it out in July, as calf stretching is in the cool-down.
-  A phone that did not open the app between 00:13 and 15:26 on 13 July kept it, on the card Hips & knees. If it is there, tell the
-  Coach "delete it", or keep it if you like it. Not there: nothing to do. (Half a minute.)
-
 ## Menu
 
 Candidate free-time work, one line each.
@@ -60,6 +56,18 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-27, Check, bugs: the Coach's tools not tried before (v4.15.9).** Tag priorities, clearing today's changes, a new module and the Daily tools, mixed
+  with renames, deletions and changes for today: random batches on the real functions in Node, many on a day with a change for today already; applied, drawn, stored
+  and read again, rolled back, each move with a mark of its own. Those tools do what they say.
+  Found, by reading, then seen: a rename and a change for today in one go. A move at 2 × 5 for today, renamed and set to 3 × 9, was proposed at 3 × 9 and shown at 2 × 5; where
+  another move took the old name, its dose went to the first. The Coach was also refused a change to a renamed move it had added for today. Mended (SPEC v4.15.9).
+  Proof: five such cases before and after; 1,700 random batches before the mend did not reach this mix; 1,060 after it, 200 of them aimed at it: one wrong dose
+  on the old `app.js`, none on the new.
+  `smoke.js` has the check (`todayRenamed`) and passes (2 days, seed 1); on the old `app.js` that check fails.
+  Left: a tick lost at a roll back when another move took the name of one done that day, the same before and after (**In short**, Open).
+  Off "For Matthew", on a lead of the /gos, true: the question about "Standing calf stretch". Harmless either way, and he can delete the move himself.
+  Not covered: a real phone, the real OpenAI; whether the Coach ever does both in one go for him.
+
 - **2026-12-27, Check, bugs: do the Coach's edits land right, and does undo take them back (v4.15.8).** Random batches of 1 to 6 edits (18 of the
   Coach's tools) on the real functions in Node, on a day half done with moves up their ladders: applied, drawn, stored and read again, rolled back; each move followed by a mark of its own.
   Found: a move that takes the name another had until then. "Hollow rocks" on step 4 renamed, "Dead bug" on step 1 given its name in the same go: Dead bug
@@ -68,7 +76,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   name was used again gave no fault but what is meant: a move done as its dose was cut stays done after a roll back. `smoke.js` has the check (`nameTaken`)
   and passes (2 days, seed 1, beside it 1 day, seed 2); on the old `app.js` that check fails.
   Left, too rare: the ticks of such a day (**In short**, Open).
-  Not covered: a real phone, the real OpenAI; whether the Coach ever swaps names for him. Tools not tried: tag priorities, clearing today's changes, a new module.
+  Not covered: a real phone, the real OpenAI; whether the Coach ever swaps names for him.
 
 - **2026-12-27, free time: the notes each go reads, made short (no release).** This journal goes from 61 to 25 KB, `AGENT.md` from 18 to 14, and each go reads
   both whole. 39 entries up to 12-26 are folded into **In short** below; the design of the Moves tab stays, as it waits on him. In `AGENT.md`

@@ -62,6 +62,8 @@
  *     rolled back, and a superset stays one with a "|" in the new name (once);
  *   - a move that takes the name another had until then keeps its own ladder step, and a roll back gives each its own
  *     again (once);
+ *   - a move renamed and changed for today in one go is changed so under its new name, also when it was changed for
+ *     today before, and a move that takes the old name is not (once);
  *   - a dose the Coach sets is what the card then shows, also on a move up its ladder, a warm-up module it renames
  *     stays done today, and a roll back undoes both (once);
  *   - a card the Coach cuts to the sets already done is done, a superset too, and stays so (once);
@@ -1004,6 +1006,32 @@ function inPage() {
       tap('[data-action="rollback"]');
       return errs.concat(steps(was).map((n) => 'a name taken over and rolled back left "' + n + '" on the wrong step'));
     },
+    // In one go the Coach renames two moves, the second to the name the first had, and changes both for today. The first
+    // has a dose for today already.
+    todayRenamed() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const NEW = 'smoke today';
+      const plan = () => [].concat(...window.TumbleTrainer.buildSession().blocks.filter((b) => ['floor', 'weights', 'machines'].includes(b.key)).map((b) => b.exercises));
+      const [a, b] = plan().map((ex) => ex.name).filter((n) => !state().checks[n] && !state().setsDone[n] && state().routine.blocks.moves.some((m) => m.name === n));
+      if (!b) return ['no two moves left to do, so a rename with a change for today was not tried'];
+      const dose = (name, amount) => ({ name: 'tweak_today_dose', args: { name, dose: { sets: 2, amount, unit: 'reps', weight: null } }, summary: 'Dose' });
+      const rename = (from, to) => ({ name: 'update_move', args: { name: from, patch: { name: to } }, summary: 'Rename' });
+      const apply = (calls) => {
+        ui.coach.pending = { day: state().dayStamp, calls };
+        tap('[data-action="tab"][data-view="coach"]');
+        tap('[data-action="coach-apply"]');
+      };
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      apply([dose(a, 5)]);
+      apply([rename(a, NEW), dose(NEW, 7), rename(b, a), dose(a, 9)]);
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      const amount = (n) => ((plan().find((ex) => ex.name === n) || {}).tweakDose || {}).amount;
+      const errs = [[NEW, 7], [a, 9]].filter(([n, want]) => amount(n) !== want)
+        .map(([n, want]) => 'renamed and set to ' + want + ' for today in one go, "' + n + '" is at ' + amount(n));
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="rollback"]');
+      return errs;
+    },
     // The Coach gives a move that is up its ladder the dose of step 1, and another name to a warm-up module done today.
     coachDose() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -1882,6 +1910,9 @@ async function main() {
     check(await ev('__smoke.nameTaken()'));
     trail.push('(the Coach gave two moves the names of others, rolled back)');
     await whole('after names taken over were rolled back');
+    check(await ev('__smoke.todayRenamed()'));
+    trail.push('(the Coach renamed two moves and changed them for today, rolled back)');
+    await whole('after a rename with a change for today was rolled back');
     check(await ev('__smoke.coachDose()'));
     trail.push('(the Coach set a dose and renamed a module, rolled back)');
     await whole('after a dose was rolled back');
