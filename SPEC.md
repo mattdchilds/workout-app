@@ -2748,3 +2748,10 @@ The cache is `tumble-trainer-v4.18.3`; no data-schema change.
 Nothing looks or works otherwise. Out of `styles.css` went what no screen showed any more: the size and the padding of the length
 buttons (`.wu-mode`), which `.btn.small` sets after them; the font of the hearts, a line the browser refuses (`inherit` within `font`); the
 row layout of the tag boxes in the add-a-move form, which `.field label` overrules; and a few lines that said what already held.
+
+## v4.18.4 — The start from data of version 1 is gone
+
+The cache is `tumble-trainer-v4.18.4`; no data-schema change. Found by a check of what the test never runs.
+Nothing looks or works otherwise. `migrateFromV1` read what the first app, one single file, kept under `tumbleTrainer.v1`. No version in this
+repo ever wrote that, and this address is younger than version 2, so no phone has it here. Old routines and backups of version 2 load as before.
+`smoke.js` now also makes a start fail, and presses both buttons of the page for data that cannot be read.

@@ -44,12 +44,21 @@ Candidate free-time work, one line each.
   may be used to it: a proposal.
 - **Clear all data leaves the OpenAI key on the phone.** It asks "Erase all data", but only Remove key takes the key out. By reading. It may be handy
   when he only wants to start over, so either it goes too or the question says that it stays: a proposal.
-- **The test never runs two old corners of the app.** The start from data of version 1 (`migrateFromV1`) and the page that says the app could not
-  start (`initFailed`). By running, with the browser's count of functions run. A check of each in `smoke.js`.
+- **The page for a failed start speaks the code's language.** "seed fetch 404. Try reloading.", with no button to do so. Seen by running it. Plain words
+  and a button: a proposal. Rare, as the files are kept on the phone.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, tests: the start when things go wrong (v4.18.4).** Free time: the queue was empty. From the Menu: the two parts the test never ran.
+  The start from data of version 1 had two faults, by running: a short cool-down came out as Standard, and "Start empty" on the page for unreadable data
+  brought that old data back. But no phone can have such data here: no commit ever wrote it, and the address was first published on 07-10, a day after version 2
+  was made. So that code went out instead of being mended (SPEC v4.18.4).
+  The page that says the app could not start does its work: with the routine file missing (404), cut off or no network it shows, and the next start is good.
+  Proof: `smoke.js` now makes such a start fail (404) and looks that what is stored stays as it was; it also presses both buttons of the page for unreadable data, which
+  nothing did before: the file is the stored text as it is, "Start empty" is empty and leaves the OpenAI key. It passes (2 days, seed 1). The new checks were not tried on a broken copy.
+  Not covered: a real phone; the `file://` text of that page.
 
 - **2026-12-28, Check, simplify: what in the styles and the code is dead (v4.18.3).** Free time: the queue was empty. `styles.css` had not been looked at before.
   By running: each line of it was taken out in turn on some 25 screens in a hidden browser, to see if anything changed. Out went 14 lines that did nothing (SPEC v4.18.3).

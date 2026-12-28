@@ -19,7 +19,6 @@
 
 /* --- 1. Constants & tiny helpers ----------------------------------------- */
 
-const V1_KEY = 'tumbleTrainer.v1';
 const V2_KEY = 'tumbleTrainer.v2';
 // v3.9 Coach: the OpenAI API key lives in its OWN localStorage slot — NEVER inside
 // `state` — so export/import backups never carry the secret off-device.
@@ -235,25 +234,6 @@ function freshState(routine) {
     readiness: defaultReadiness(),
     deletedMoves: []              // Move viewer tombstones — deleted moves never return via a seed migration
   };
-}
-
-// One-time v1 -> v2 migration: carry session index, slider settings, aerial goal.
-function migrateFromV1(v1, routine) {
-  const s = freshState(routine);
-  if (v1 && typeof v1.session === 'number') s.session = v1.session;
-  if (v1 && typeof v1.cool === 'number') s.settings.cool = v1.cool;
-  // v3.0: collapse the old per-block counts into ONE "moves" total. v1 skill/core
-  // were VARIETY counts, so add 2 apiece (matching the historic +2 TOTAL rule).
-  const skill = (v1 && typeof v1.skill === 'number') ? v1.skill + 2 : 4;
-  const core = (v1 && typeof v1.core === 'number') ? v1.core + 2 : 4;
-  const wts = (v1 && typeof v1.wts === 'number') ? v1.wts : 2;
-  const mach = (v1 && typeof v1.mach === 'number') ? v1.mach : 1;
-  s.settings.moves = clamp(skill + core + wts + mach, 3, 15);
-  if (v1 && v1.aerial === true) {
-    const a = (s.routine.goals || []).find((g) => g && g.id === 'aerial');
-    if (a) a.weight = 10;                 // v3.0: aerial is a weighted training goal
-  }
-  return s;
 }
 
 // Detect a pre-v2.3 routine (v1 goals/categories/category tags).
@@ -6637,7 +6617,6 @@ function importFile(file) {
 async function clearData() {
   if (!confirm('Erase all data and reset to the default routine?')) return;
   localStorage.removeItem(V2_KEY);
-  localStorage.removeItem(V1_KEY);
   if (!SEED_ROUTINE) SEED_ROUTINE = await loadSeed();
   state = freshState(deepClone(SEED_ROUTINE));
   ui.routineDraft = null;
@@ -6948,13 +6927,7 @@ async function init() {
       state.routine = deepClone(SEED_ROUTINE);
     }
   } else {
-    const v1raw = localStorage.getItem(V1_KEY);
-    if (v1raw) {
-      try { state = migrateFromV1(JSON.parse(v1raw), deepClone(SEED_ROUTINE)); }
-      catch (e) { state = freshState(deepClone(SEED_ROUTINE)); }
-    } else {
-      state = freshState(deepClone(SEED_ROUTINE));
-    }
+    state = freshState(deepClone(SEED_ROUTINE));
     saveState();
   }
 
@@ -7037,7 +7010,7 @@ if (typeof window !== 'undefined') {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
     validateRoutine, formatDose, effectiveDose, buildSession, buildFutureSession,
-    migrateFromV1, freshState, currentDay,
+    freshState, currentDay,
     // v3.0 — goal-weighted generator (pure)
     goalActive, trainingGoals, scoreMove, selectMoves, topGoalId,
     // v4.0 (Phase 2) — generator v2 pure helpers (metadata accessors, budgets, coverage, ordering, pairing)

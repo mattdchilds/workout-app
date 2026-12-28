@@ -45,7 +45,7 @@ only pick it up if the service-worker cache name was bumped.
 
 ## app.js section map (search these identifiers; line numbers drift)
 
-- **Constants/state**: `V1_KEY`/`V2_KEY` (localStorage `tumbleTrainer.v2` holds everything;
+- **Constants/state**: `V2_KEY` (localStorage `tumbleTrainer.v2` holds everything;
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.

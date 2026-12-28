@@ -83,7 +83,9 @@
  *     that no tab could be drawn with, changes nothing (once);
  *   - the app open twice: neither copy undoes what the other saved, told of it at once or only when it
  *     comes back into view, and half-typed text stays (once);
- *   - a save that fails is said on screen, and a stored state that cannot be read or drawn is left alone (once);
+ *   - a save that fails is said on screen, and a stored state that cannot be read or drawn is left alone, saved to a file as
+ *     it is, or cleared by "Start empty", which leaves the OpenAI key (once);
+ *   - a start that fails, as the routine file does not come, is said on screen and changes nothing stored (once);
  *   - a new release reaches an app that is left open, on the next new day, and leaves the caches of other apps
  *     alone; with this app's cache deleted by another, it still opens without a network (once);
  *   - a roll back undoes all of that Apply, the tag priorities and a deleted move's ladder step too, and
@@ -117,7 +119,7 @@ function rng() {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-const net = { down: false, next: '' };    // no network; what the release name in sw.js gets behind it
+const net = { down: false, next: '', gone: '' };    // no network; what the release name in sw.js gets behind it; a file that is not there
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -125,7 +127,7 @@ function serve() {
     const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
     const file = path.join(ROOT, rel);
     if (rel === 'favicon.ico') { res.writeHead(204); res.end(); return; }
-    if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    if (rel === net.gone || !file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404); res.end(); return;
     }
     const body = rel === 'sw.js' ? fs.readFileSync(file, 'utf8').replace(/(const CACHE = '[^']+)/, '$1' + net.next) : fs.readFileSync(file);
@@ -1476,9 +1478,37 @@ function inPage() {
     spoiltKept() {
       const errs = localStorage.getItem('tumbleTrainer.v2') === sessionStorage.getItem('smoke.bad') && document.querySelector('#unreadable-save')
         ? [] : ['a stored state that cannot be read or drawn was written over, or there is no way to save it'];
-      localStorage.setItem('tumbleTrainer.v2', sessionStorage.getItem('smoke.whole'));
       return errs;
     },
+    // The two buttons of that page: the first gives the stored text as it is, the second starts empty, after a reload.
+    async spoiltSaved() {
+      const real = [URL.createObjectURL, HTMLAnchorElement.prototype.click];
+      let blob, name;
+      URL.createObjectURL = (b) => { blob = b; return 'blob:smoke'; };
+      HTMLAnchorElement.prototype.click = function () { name = this.download; };
+      document.querySelector('#unreadable-save').click();
+      [URL.createObjectURL, HTMLAnchorElement.prototype.click] = real;
+      return blob && /\.json$/.test(name) && await blob.text() === sessionStorage.getItem('smoke.bad') ? []
+        : ['"Save it to a file" does not give the stored text as it is'];
+    },
+    startEmpty() {
+      window.__old = true;
+      localStorage.setItem('tumbleTrainer.openaiKey', 'smoke-key');
+      document.querySelector('#unreadable-clear').click();
+    },
+    startedEmpty() {
+      const st = state();
+      const errs = st && st.session === 1 && !st.log.length && !document.querySelector('.init-error') ? [] : ['"Start empty" does not start empty'];
+      if (localStorage.getItem('tumbleTrainer.openaiKey') !== 'smoke-key') errs.push('"Start empty" took the OpenAI key away');
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      return errs;
+    },
+    unspoil: () => localStorage.setItem('tumbleTrainer.v2', sessionStorage.getItem('smoke.whole')),
+    stored: () => localStorage.getItem('tumbleTrainer.v2'),
+    // The start failed: the page says so, and what is stored stays as it was.
+    startFailed: (was) => (/Couldn’t start/.test((document.querySelector('.init-error') || document.body).textContent) ? []
+      : ['the routine file did not come and the app does not say that it could not start'])
+      .concat(localStorage.getItem('tumbleTrainer.v2') === was ? [] : ['a start that failed changed what is stored']),
     // Delete a move, then roll back to the routine that had it. Returns its name.
     undoDelete() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -2017,6 +2047,13 @@ async function main() {
       }
       throw new Error('the app did not draw within 30 s');
     };
+    const until = async (expr, err) => {
+      for (let i = 0; i < 200; i++) {
+        if (await ev(expr).catch(() => false)) return;
+        await new Promise((ok) => setTimeout(ok, 50));
+      }
+      throw new Error(err);
+    };
     const check = (errs) => {
       errs = errs.concat(problems.splice(0));
       if (errs.length) throw new Error(errs.join('\n'));
@@ -2190,9 +2227,29 @@ async function main() {
       await cdp.send('Page.reload');
       await ready();
       check(await ev('__smoke.spoiltKept()'));
+      check(await ev('__smoke.spoiltSaved()'));
+      if (!cut) {
+        await ev('__smoke.startEmpty()');
+        await until('!window.__old', '"Start empty" did not start the app anew');
+        await ready();
+        check(await ev('__smoke.startedEmpty()'));
+      }
+      await ev('__smoke.unspoil()');
       await cdp.send('Page.reload');
       await ready();
     }
+    trail.push('(the routine file does not come)');
+    const before = await ev('__smoke.stored()');
+    await ev('caches.open("' + cache + '").then((c) => c.delete("routine-seed.json")).then(() => 1)');
+    net.gone = 'routine-seed.json';
+    await cdp.send('Page.reload');
+    await ready();
+    problems.splice(0, problems.length, ...problems.filter((p) => !/404 .*routine-seed\.json$/.test(p)));   // the one meant to fail
+    check(await ev('__smoke.startFailed(' + JSON.stringify(before) + ')'));
+    net.gone = '';
+    await cdp.send('Page.reload');
+    await ready();
+    check(await ev('__smoke.stored()') === before && !(await ev('__smoke.snap()')).failed ? [] : ['after a start that failed, the next one does not have what was stored']);
     check(await ev('__smoke.importOld()'));
     trail.push('(imported an old backup)');
     for (let i = 0; i < 200 && !(await ev('__smoke.imported()')); i++) await new Promise((ok) => setTimeout(ok, 50));
@@ -2202,13 +2259,6 @@ async function main() {
     trail.push('(rolled back to an old routine)');
     await whole('after a roll back to an old routine');
     trail.push('(a new release, with the app left open)');
-    const until = async (expr, err) => {
-      for (let i = 0; i < 200; i++) {
-        if (await ev(expr).catch(() => false)) return;
-        await new Promise((ok) => setTimeout(ok, 50));
-      }
-      throw new Error(err);
-    };
     await ev('__smoke.tapTab(), window.__old = true, caches.open("another-app").then(() => 1)');
     net.next = '.next';
     await show(other, true);
