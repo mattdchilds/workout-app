@@ -2764,3 +2764,12 @@ The cache is `tumble-trainer-v4.18.5`; no data-schema change. Nothing looks or w
   undoes, or that took something from the seed it no longer has: the marks for strain on the joints (9, 10, 13) and the settings that went with them, `location`
   (5), the Shoulders group (7), the texts on the structure before the last one (20, 22), and the rename of the "Feet" group.
 - They stand in one list, `MIGRATIONS`, and `updateRoutine` does for all of them what each did for itself: look at the version, copy, stamp the new one.
+
+## v4.18.6 — The look ahead no longer copies the whole history
+
+The cache is `tumble-trainer-v4.18.6`; no data-schema change. Nothing looks or works otherwise. Found by timing taps on a store with one and three
+years of made-up sessions.
+
+- **`buildFutureSession` copies the state without the log, the Daily log and the old routines.** It did so for all of them at each drawing of a coming
+  session, and only the log is read.
+- **`selectMoves` looks for a move in the last six sessions only.** Further back counts the same as never, but a move never done was looked for in the whole log.

@@ -53,10 +53,21 @@ Candidate free-time work, one line each.
   when he only wants to start over, so either it goes too or the question says that it stays: a proposal.
 - **The page for a failed start speaks the code's language.** "seed fetch 404. Try reloading.", with no button to do so. Seen by running it. Plain words
   and a button: a proposal. Rare, as the files are kept on the phone.
+- **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick twice. With a year of sessions (0.7 MB) that is a third of the time of a tap, some 25 of 80 ms on
+  this PC at a quarter of its speed; after three years (2 MB) some 90 of 180. Mend: the two logs under a key of their own, written only when a day
+  is logged. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: how fast a tap answers after a year of sessions (v4.18.6).** The queue was empty. Never measured before.
+  The look ahead copied the whole history at each drawing, and the planner looked for a move never done in all of it, where only the last six sessions count. Both mended.
+  Proof: 240 sessions, today and 1 to 3 ahead, on 60 random states with 0 to 180 sessions behind them, old functions against new in Node: all the same, the state untouched.
+  A tap on Next session in a hidden browser at a quarter of this PC's speed, old and new in turns, the PC busy: with three years behind it 312 and 315 ms, now 123 and 137; with one year
+  160 and 168, now 99 and 216 (noise). `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
+  An ordinary tap (a set, a tick, a gauge) is no faster that could be measured: there the saving counts (Menu). To open the app takes under a second, also with three years.
+  Not covered: a real phone, his own data.
 
 - **2026-12-28, Check, simplify: the steps that bring old data up to date (v4.18.5).** Free time: the queue was empty. Not looked at before.
   Seven of the 22 steps did nothing any more, as a later one undoes their work or the seed no longer has what they took from it: out. The other 15 stand in one list
@@ -170,25 +181,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Left: a routine edit typed and undone by hand in Settings still counts as unsaved, but there Discard is on screen to say so.
   Not covered: a real phone.
 
-- **2026-12-28, his to-do 065f: the Moves tab at a glance (v4.17).** He approved the pictures of 12-25. The waiting patch went in as it was, but for one
-  mend: a screen reader called Always "Enjoyment 6".
-  Proof: in a hidden browser at 412 x 840 it looks like the pictures; hearts 5, 2 and Always and an Off set by taps are still there after a reload, a move
-  added by the form is in the list, no error in the console. With the seed's 41 moves the tab is 2,342 px high (was 8,396) and has 329 words (was 1,702).
-  `smoke.js` passes with its new checks (2 days, seed 1, beside it 1 day, seed 2); those checks were not run on the old `app.js`.
-  Not covered: a real phone.
-  Trap: `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
-
-- **2026-12-27, his to-do 88a8: Short really short, Harder in place of Progress (v4.16).** He approved both pictures. The waiting patch went in, with
-  the rule for the length in one place (`blockLength`) and a line for the Coach on what Short does.
-  Proof: 30 sessions in a row on the real functions in Node: a Short day has 21 moves, warm-up and cool-down counted, where it had 31 (at home 23, had 33);
-  a usual day is as before. In a hidden browser at 412 x 840: 22 cards become 14, with one ticked before that stays; after a reload the same; back at Default all 22.
-  `smoke.js` has the check (in `steers`) and passes (3 days, seed 1); the check was not run on the old `app.js`.
-  The patch for the Moves tab still passes `git apply --check` on this version, `sw.js` and `SPEC.md` left out.
-  Not covered: a real phone, the real OpenAI.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -241,6 +236,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: `smoke.js`.
 
 **Traps**
+- `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may
   take a minute to end. Two short runs side by side (2 days, 1 day) cover both ways a day turns. A stopped run leaves its browser behind: end that process tree.
 - `/tmp` and the scratch folder are shared by all gos: a folder of your own, named in full (`ls` on it takes minutes).

@@ -2078,7 +2078,7 @@ function selectMoves(st, forced) {
   });
   forced.forEach((m) => { if (!inPool[m.name]) { pool.push(m); tagMults.push(1); } });   // deleted since
   const goals = trainingGoals(st.routine);
-  const log = st.log || [];
+  const log = (st.log || []).slice(-6);   // sessionsSince counts no further back, and the whole log is long after a year
   // v4.1: intent 'short' trims the move budget (effectiveMoveBudget); otherwise settings.moves.
   const count = effectiveMoveBudget(st);
 
@@ -2553,8 +2553,9 @@ function simulatedLogEntry(sim, build) {
 function buildFutureSession(st, offset) {
   offset = Math.max(0, offset | 0);
   if (!offset) return buildSession(st);
-  const sim = deepClone(st);
-  sim.log = sim.log ? sim.log.slice() : [];
+  const history = { log: [], dailyLog: [], routineHistory: [] };           // long, and only the log is read: not copied
+  const sim = deepClone(Object.assign({}, st, history));
+  sim.log = (st.log || []).slice();
   for (let step = 0; step < offset; step++) {
     const build = buildSession(sim);
     sim.log.push(simulatedLogEntry(sim, build));
