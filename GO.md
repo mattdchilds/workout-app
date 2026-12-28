@@ -12,6 +12,10 @@ What waits on your eyes or a decision. Delete an entry once answered.
   pulse raiser takes their place; Light and Good stay as they are, and Upper loses the two jumps too. No: all stays. (Half a minute.)
   For the go that reads his answer: I:/go/data/shown/tumble-dials-20261228/change.patch (`git apply --ignore-whitespace`), then the release.
 
+- **A Settings tab with far fewer words?** 1. The help texts go, and the list of what is always covered, which has nothing to press (1b). 2. Coach, Backup, Routine
+  history and Routine editor become rows that open, each with how it stands: key set, 64 sessions, 7 (1b, 1c). 3. The number beside a slider moves along with your
+  finger, behind the dots too; now it waits until you let go. I:/go/data/shown/tumble-design-20261228. Yes, or which ones. (One minute.)
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -25,8 +29,8 @@ Candidate free-time work, one line each.
   characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - The Coach's proposal says "Add move: X" without its dose, and field names out of the code ("also why", "goalScores"). A proposal.
 - The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
-- **A slider's number stands still while you drag it.** It changes when the finger lifts (`onChange`; `input` does not handle sliders). By reading.
-  A change he would notice: a proposal.
+- **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
+  behind the dots, Settings would be five rows. Wait for his answer on the Settings tab first: a proposal.
 - **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
   names of the rest make each question longer: a proposal.
 - **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
@@ -53,6 +57,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, design: the Settings tab (a question, no release).** Free time: the queue was empty. Not looked at before.
+  Found, by running it at 412 and 360 x 840 with made-up contents (a key, 64 sessions, 7 old routines): 355 words and 2,940 px, most of it help and things used once a
+  month; the help explains tag sliders that are not there; the key, the raw editor and Clear all data are always open; a slider's number stands still until the finger lifts.
+  The mend is made and waits (For Matthew): 56 words and 1,172 px. A closed row that holds text not saved says so; the Coach's tab without a key opens the row of the key.
+  Proof, on a copy with it: `smoke.js` passes (2 days, seed 1) with its new checks in `settingsBoxes` (the rows open and a slider does not close them; the number goes along, the goal is
+  set only at the end); those were not run on the old `app.js`. A slider dragged with the mouse, in Settings and behind the dots: 6, then 14 on the way, set at the end.
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-design-20261228/change.patch`, then the release. It goes in before or after the
+  one for the dials (tried after it). Point 3 alone: `showSliderValue` and its line in the `input` listener.
+  Not covered: a real phone, his own data.
 
 - **2026-12-28, Check, bugs: does a dial at Skip keep out what loads that part (a question, no release).** Free time: the queue was empty. From the Menu.
   By running: 60 sessions a dial on the real functions in Node (30 at the gym, 30 at home, the seed's moves), each part at Skip. The main moves keep to it. The warm-up does not: jumping
@@ -162,31 +176,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   The patch for the Moves tab still passes `git apply --check` on this version, `sw.js` and `SPEC.md` left out.
   Not covered: a real phone, the real OpenAI.
 
-- **2026-12-27, Check, bugs: the Coach's tools not tried before (v4.15.9).** Tag priorities, clearing today's changes, a new module and the Daily tools, mixed
-  with renames, deletions and changes for today: random batches on the real functions in Node, many on a day with a change for today already; applied, drawn, stored
-  and read again, rolled back, each move with a mark of its own. Those tools do what they say.
-  Found, by reading, then seen: a rename and a change for today in one go. A move at 2 × 5 for today, renamed and set to 3 × 9, was proposed at 3 × 9 and shown at 2 × 5; where
-  another move took the old name, its dose went to the first. The Coach was also refused a change to a renamed move it had added for today. Mended (SPEC v4.15.9).
-  Proof: five such cases before and after; 1,700 random batches before the mend did not reach this mix; 1,060 after it, 200 of them aimed at it: one wrong dose
-  on the old `app.js`, none on the new.
-  `smoke.js` has the check (`todayRenamed`) and passes (2 days, seed 1); on the old `app.js` that check fails.
-  Left: a tick lost at a roll back when another move took the name of one done that day, the same before and after (**In short**, Open).
-  Off "For Matthew", on a lead of the /gos, true: the question about "Standing calf stretch". Harmless either way, and he can delete the move himself.
-  Not covered: a real phone, the real OpenAI; whether the Coach ever does both in one go for him.
-
-- **2026-12-27, Check, bugs: do the Coach's edits land right, and does undo take them back (v4.15.8).** Random batches of 1 to 6 edits (18 of the
-  Coach's tools) on the real functions in Node, on a day half done with moves up their ladders: applied, drawn, stored and read again, rolled back; each move followed by a mark of its own.
-  Found: a move that takes the name another had until then. "Hollow rocks" on step 4 renamed, "Dead bug" on step 1 given its name in the same go: Dead bug
-  was on step 4 at once. And a deleted move whose name another took came back from a roll back on the step of that other. Both mended (SPEC v4.15.8).
-  Proof: five such cases before and after; some 1,300 batches after it, two thirds of them with names used again on purpose, no wrong step. Before it, 874 batches in which no
-  name was used again gave no fault but what is meant: a move done as its dose was cut stays done after a roll back. `smoke.js` has the check (`nameTaken`)
-  and passes (2 days, seed 1, beside it 1 day, seed 2); on the old `app.js` that check fails.
-  Left, too rare: the ticks of such a day (**In short**, Open).
-  Not covered: a real phone, the real OpenAI; whether the Coach ever swaps names for him.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -231,10 +223,10 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Where the raw editor and a slider changed the same thing, the editor wins.
 
 **What the checks have looked at** (12-27: the entries above)
-- Bugs: storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
+- Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
 - Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
-- Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
+- Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`.
 
