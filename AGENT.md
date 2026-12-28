@@ -214,3 +214,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.15.1: Import takes no backup that no tab can be drawn with (`canDraw`); with more sets done than dots, the last dot takes one back (`setDone`).
 - v4.15.2: a move a dial keeps out of a `pick` module gives its turn to the next one (`moduleMoves`).
 - v4.15.3: Short is two moves fewer than the day has without it, no longer than the slider says (`effectiveMoveBudget`).
+- v4.15.4: ▲ / ▼ and the line under them go by the move in the routine, not by the card (`ladderMove`): a card may hold a dose for today only.

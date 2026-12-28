@@ -14,6 +14,7 @@
  *     without its migration fails here (`oldInstalls`);
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
+ *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
@@ -1489,6 +1490,27 @@ function fewerSets() {
   if (st.setsDone.x !== 2 || !st.checks.x) throw new Error('that dot tapped again does not complete the move');
 }
 
+// A dose of the Coach's for today only stays on the card when ▲ is tapped: the line under the buttons says what the step is.
+function todayOnly() {
+  const app = require('./app.js');
+  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+  app._set(st);
+  const errs = [];
+  st.routine.blocks.moves.forEach((move) => {
+    const today = Object.assign({}, move.dose, { amount: move.dose.amount + 1000 });
+    st.sessionTweaks = { session: st.session, drops: [], adds: [], doses: { [move.name]: today } };
+    const [ex] = app.applySessionTweaks(st, [move]);
+    st.log = [1, 2, 3, 4].map(() => ({ exercises: [{ name: move.name, done: true, dose: today }] }));
+    const ladder = app.progressionLadder(move);
+    if (ladder.length < 3) return;
+    st.intensity[move.name] = { level: 1 };
+    const html = app.renderProgression(ex, 0);
+    if (!html.includes('next time ' + app.formatDose(Object.assign({ unit: move.dose.unit }, ladder[1])))) errs.push('"' + move.name + '", with a dose for today, does not say what step 2 is');
+    if (html.includes('ready-pip')) errs.push('"' + move.name + '" is marked ready for more by a dose for one day');
+  });
+  if (errs.length) throw new Error(errs.join('\n'));
+}
+
 async function main() {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
@@ -1502,6 +1524,7 @@ async function main() {
   const versions = oldInstalls();
   wrongNumbers();
   fewerSets();
+  todayOnly();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

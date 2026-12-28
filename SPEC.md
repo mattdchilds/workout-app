@@ -2602,3 +2602,14 @@ The cache is `tumble-trainer-v4.15.3`; no data-schema change.
   v4.1). At home, or with a dial set, the moves that fit can run out before the slider does. With the slider at 12, Short then gave the very
   same session, at 10 nearly so. Where the session reaches the slider, as at the gym with no dial, nothing changes.
 - `smoke.js` holds each Short session against the same day without it (`broken`).
+
+## v4.15.4 — Easier and Progress with a dose for today only
+
+The cache is `tumble-trainer-v4.15.4`; no data-schema change.
+
+- **With a dose of the Coach's for today only on the card, the line under ▲ / ▼ says the dose of the step:** "Step 2 of 7 · next time 3 × 35 sec".
+  The card keeps today's dose whatever is tapped (v4.8.8), so the buttons seemed to do nothing. On a move with a weight the line even
+  gave today's dose as that of the step.
+- **The dot on ▲ (done 4 times at this dose) goes by the step he is on**, not by the dose for today.
+- **On a completed card the steps are those of the move as it is now** (`ladderMove`), also when its dose was changed after the tick.
+- `smoke.js` tries every move of the seed with a dose for today.

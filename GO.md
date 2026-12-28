@@ -29,8 +29,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
 
 Candidate free-time work, one line each.
 
-- ▲ / ▼ on a completed move the Coach gave a today-only dose changes nothing on the card but "Step X of Y"
-  (`tweakDose` hides the ladder); it could say "next time" too.
 - With the seed's own settings, 12 of the 41 pool moves never come in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - The rotating part of the Daily warm-up moves on only with a finished gym session (`warmupRotationIndex`), so rest days in
@@ -52,6 +50,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-27, free time: Easier and Progress with a dose for today only (v4.15.4).** From the Menu, and wider than it said: not only on a
+  completed move. On the real functions in Node, a today-only dose on each of the 40 pool moves with 3 steps or more: ▲ never said the new
+  dose (40 of 40), with a weight the line gave today's dose as the step's, and the dot "done 4 times" went by the dose for today (40 of 40).
+  Now the line says "Step 2 of 7 · next time 3 × 35 sec", and the steps are those of the move in the routine (`ladderMove`, SPEC v4.15.4).
+  Proof: that script before and after (0 and 0); pressed on an open giant set in a hidden browser at 412 x 840; `smoke.js` has the check
+  (`todayOnly`) and passes (3 days, seed 1). The check was not run on the old `app.js`.
+  Decided here: the card's own dose line stays as it was, today's dose alone; the next one stands only by the buttons.
+  Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check` on this version, `sw.js` and `SPEC.md` left out.
+  Not covered: a real phone, the real OpenAI.
 
 - **2026-12-27, Check, stranger: the Gym tab, its dots and the look ahead (v4.15.3).** The first check of this kind here. A copy with made-up training data and the health
   words reworded; one Claude (Explore) and Codex, a hidden phone browser each, the same five errands: sore knee, tick and undo a round, a move too easy, at home

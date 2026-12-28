@@ -3408,9 +3408,15 @@ function renderDose(ex, note) {
       (next.weight != null ? ' @ ' + next.weight + ' lb' : '')) + '</span>');
 }
 
+// The move whose ladder ▲ / ▼ climb: as it is in the routine now, not as a card holds it (completed, or with a dose of
+// the Coach's for today only, which has no ladder).
+function ladderMove(ex) {
+  return findExerciseByName(state.routine, ex.name) || Object.assign({}, ex, { tweakDose: null });
+}
+
 // Move up (dir +1 = harder) or down the ladder; level 0 clears the override.
 function stepLevel(ex, dir) {
-  const ladder = progressionLadder(ex);
+  const ladder = progressionLadder(ladderMove(ex));
   // Clamp the stored level first so a stale out-of-range override (from a
   // routine edit that shortened the ladder) doesn't swallow the first press.
   const cur = clamp(currentLevel(ex), 0, ladder.length - 1);
@@ -4191,11 +4197,12 @@ function renderRestClock(moves, target, setsLeft) {
 // Progression ladder controls (Feature D) — behind expand. Hidden for warm-up cards (their
 // ladder surfaces on the group card); v4.4 surfaces it on cool-down cards (splits 5→8 min).
 function renderProgression(ex, idx, memberIdx) {
-  const ladder = progressionLadder(ex);
+  const move = ladderMove(ex);
+  const ladder = progressionLadder(move);
   const level = clamp(currentLevel(ex), 0, ladder.length - 1);
   const atTop = level >= ladder.length - 1;
   const atBottom = level <= 0;
-  const ready = progressionReady(ex, effectiveDose(ex), state.log || []);
+  const ready = progressionReady(move, effectiveDose(move), state.log || []);
   const upReady = ready && !atTop;
   // On a superset card the buttons carry the member index so the shared prog/reset
   // handlers resolve the member off the card (members aren't in renderedExercises).
@@ -4212,12 +4219,13 @@ function renderProgression(ex, idx, memberIdx) {
   if (!atBottom) h += '<button class="btn small ghost reset" data-action="reset" data-idx="' + idx + '"' + mAttr + '>Reset</button>';
   h += '</div>';
   // For weighted moves, echo the effective dose so weight bumps are visible as
-  // you step (non-weighted keeps the plain "Step X of Y" position line).
-  const weighted = ex.dose && typeof ex.dose.weight === 'number';
+  // you step (non-weighted keeps the plain "Step X of Y" position line). v4.15.4: a dose for today only
+  // stays on the card whatever is tapped, so there the line says what the step is.
+  const weighted = move.dose && typeof move.dose.weight === 'number';
   h += '<div class="prog-pos">' + (atTop
     ? 'Ladder complete — ask Coach for the next move'
     : 'Step ' + (level + 1) + ' of ' + ladder.length +
-      (weighted ? ' · ' + escapeHtml(formatDose(effectiveDose(ex))) : '')) + '</div>';
+      (weighted || ex.tweakDose ? ' · ' + (ex.tweakDose ? 'next time ' : '') + escapeHtml(formatDose(effectiveDose(move))) : '')) + '</div>';
   return h + '</div>';
 }
 
@@ -7313,10 +7321,10 @@ if (typeof module !== 'undefined' && module.exports) {
     coachSystemPrompt, coachSessionContext, coachSettingsContext, coachWorkoutHistoryContext,
     // v4.8.8 today-only session tweaks: pure engine helpers + repair + finishSession
     // (Node-safe — no document). coachReviewSession/tweak-clear touch document via setView, so unexported.
-    applySessionTweaks, sessionTweaksActive, normalizeSessionTweaks,
+    sessionTweaksActive, normalizeSessionTweaks,
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
-    mergeEdits, setDone,
+    mergeEdits, setDone, stepLevel, applySessionTweaks, renderProgression,
     syncDone, completeFull, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
     _ui: ui,
     _set: (s) => { state = s; },
