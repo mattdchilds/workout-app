@@ -16,9 +16,10 @@ What waits on your eyes or a decision. Delete an entry once answered.
   history and Routine editor become rows that open, each with how it stands: key set, 64 sessions, 7 (1b, 1c). 3. The number beside a slider moves along with your
   finger, behind the dots too; now it waits until you let go. I:/go/data/shown/tumble-design-20261228. Yes, or which ones. (One minute.)
 
-- **Shall the Coach move to OpenAI's newer, cheaper model?** It runs on GPT-5.6 Sol. GPT-6.2 Sol costs $2 instead of $5 for a million tokens read and $10 instead of $30
-  written, so each question costs you less than half as much, if it thinks about as long. Yes: it moves. No: it stays; OpenAI has set no end date for the old one. (Half a minute.)
-  For the go that reads his answer: `OPENAI_MODEL` in `app.js`, the name in the comments beside it, then the release. By OpenAI's docs (12-28) it takes the same request; no key here to try it.
+- **Shall the Coach move to OpenAI's newer, cheaper model?** It runs on GPT-5.6 Sol. A question costs you some 14 to 30 cents there, and would cost some 6 to 10 on
+  GPT-6.2 Sol, if it thinks about as long (reckoned from OpenAI's prices, not from a bill). Yes: it moves. No: it stays; OpenAI has set no end date for the old one. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-coach-20261228/change.patch`, then the release. Not only the name in `OPENAI_MODEL`: the new
+  model charges the field `instructions` in full in every round, so the patch puts it in a first message. No key here to try it: should the Coach fail after it, look at that message first.
 
 - **May the old plan of July go out of the project?** `REDESIGN.md`, 562 lines, is the plan for version 4. Most of it is built, some of it you overruled later, and three ideas in it
   were never built: tricks as goals of their own kind, a strip with the week's impact, flexibility as a goal with a weight. Yes: the file goes, and git keeps it.
@@ -66,10 +67,23 @@ Candidate free-time work, one line each.
 - **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick twice. With a year of sessions (0.7 MB) that is a third of the time of a tap, some 25 of 80 ms on
   this PC at a quarter of its speed; after three years (2 MB) some 90 of 180. Mend: the two logs under a key of their own, written only when a day
   is logged. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
+- **The phone's Back button leaves the app from every tab.** So also out of the look ahead or a talk with the Coach, which is lost when the phone then ends the
+  app. By reading: nothing in `app.js` listens to it. Back could go to the Gym tab first. He would notice: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: what a question to the Coach costs (a question mended, no release).** The queue was empty. Never reckoned before.
+  With the seed and 12 made-up sessions a question carries some 19,000 tokens (counted with `tiktoken`): 15,000 of what the Coach is told, 4,000 of tools. At 800 to 2,500 tokens of answer
+  a round that is $0.14 to 0.19 for one round and $0.29 for three (a change to the routine) on GPT-5.6 Sol. From the second round on the start is read at a tenth of the price already: nothing to mend there.
+  Found: the question on GPT-6.2 Sol promised "less than half", but by OpenAI's docs that model charges the field `instructions` in full in every round: 45 % at two rounds, 52 % at three, 61 % at six.
+  With the same text in a first `developer` message it is some 35 % at any length. The mend is made and waits with that question (For Matthew), which now tells the cost in cents.
+  Proof, on a copy with it: `smoke.js` passes (2 days, seed 1), and its stand-in for OpenAI now refuses a question without that first message. Both other patches still fit, also after it.
+  Looked at with it: 60 sessions each at Standard and Long, at the gym and at home, on the real functions in Node: every warm-up, cool-down and Daily part gets its turn, but for the ones
+  known (Posture on a day with a jump, the handstand while aerials stand at 0) and what a module leaves out of the Daily tab. By reading, nothing found: the taps, the day's end, history and backup.
+  Not done: the parts that change (today, the log) behind the routine, with a mark for OpenAI to keep what stands before them. It would save a few cents when he asks again within half an hour;
+  not worth a try blind. Not covered: the real OpenAI (no key here), so neither a real bill nor how long the new model thinks.
 
 - **2026-12-28, Check, design: can all text be read, and all buttons be hit (v4.18.10).** Free time: the queue was empty. Never measured before.
   By running, at 412 px on ten screens (Gym plain, with every card open and with the dots open, look ahead, Daily, Moves with its form, Coach three ways, Settings): the contrast of
