@@ -6358,6 +6358,7 @@ function forgetMove(name) {
     delete state.setsDone[name];
   }
   ui.expanded.delete(name);
+  renameTweaks(state.sessionTweaks, name, null);     // v4.18.1
 }
 
 // v4.13.4: a move got another name. What is done or changed of it today goes along: else today's plan asks for it
@@ -6677,6 +6678,9 @@ function adoptRoutine(routine, tagPriority) {
   state = normalizeState(Object.assign({}, state, { routine: routine, settings: settings }));
   undoRenames(before);
   renameModules(before);
+  // v4.18.1: what the Coach changed for today of a move that is gone would go to a new move of its name.
+  const has = moveNames(state.routine);
+  moveNames(before).filter((n) => !has.includes(n)).forEach((n) => renameTweaks(state.sessionTweaks, n, null));
 }
 
 // v4.13.12: a module that has another name than in `before` is still the same one today. Its warm-up check and what is

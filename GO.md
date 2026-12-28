@@ -47,6 +47,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-28, free time: a deleted move kept the Coach's change for today (v4.18.1).** Another go had both to-dos of the queue. Found by reading the
+  Moves tab's mutations, then seen: a move with a dose for today only, deleted on the Moves tab or taken out in the raw editor. The mend of v4.15.9 was for the Coach's own
+  deletions only; now it holds for these two as well (SPEC v4.18.1).
+  Proof: on the real functions in Node, 8 moves each way, before: the "Coach tweaks" bar stayed 16 of 16, the session was logged as changed 16 of 16, a new move of that name
+  got the old dose 16 of 16; after: none. `smoke.js` has the check (`todayDeleted`) and passes (3 days, seed 1); that check was not run on the old `app.js`.
+  Looked at with it, nothing found: a superset with rounds done that loses a member this way (the others keep theirs, the move added again starts at 0).
+  By reading only: the add form, tags, sliders, sets and rounds.
+  Not covered: a real phone.
+
 - **2026-12-28, his to-dos 7835 and fcf8: a Daily day by any tick, and the Coach sees the doses (v4.18).** Both his yes to a question here.
   Proof: nine kinds of day on the real functions in Node (`dailyDay`): a warm-up or cool-down alone is a Daily day, a gym warm-up on a gym day is not. `smoke.js`
   passes with it (2 days, seed 1, on the joined version; 1 day, seed 2, before the join); on the old `app.js` its look at the end of a day fails, as it should.

@@ -50,6 +50,7 @@
  *   - with a readiness dial set, the look ahead to the next session shows what comes once today's is done (once);
  *   - fewer moves are offered after two sessions left undone, not when only the warm-up and cool-down were or the
  *     Coach had changed them, and not again right after the offer is taken (once);
+ *   - what the Coach changed for today of a move goes when the move is deleted, on the Moves tab or in the raw editor (once);
  *   - a deleted move that a roll back brings back is still there after a reload, and a backup and a
  *     history entry from before the warm-up modules load whole (once, at the end);
  *   - the Coach, with canned answers in place of OpenAI's: its card lists every change it proposes, a new
@@ -1037,6 +1038,48 @@ function inPage() {
       tap('[data-action="rollback"]');
       return errs;
     },
+    // A move the Coach changed for today is deleted, on the Moves tab and in the raw editor: the change goes with it.
+    todayDeleted() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const plan = () => [].concat(...window.TumbleTrainer.buildSession().blocks.filter((b) => ['floor', 'weights', 'machines'].includes(b.key)).map((b) => b.exercises));
+      const errs = [];
+      const ways = {
+        'on the Moves tab': (name) => {
+          tap('[data-action="tab"][data-view="moves"]');
+          const row = () => Array.from(document.querySelectorAll('[data-action="mv-open"]')).find((el) => renderedMoves[+el.dataset.idx].name === name);
+          if (!ui.openMoves.has(name)) row().click();
+          tap('[data-action="mv-delete"][data-idx="' + row().dataset.idx + '"]');
+        },
+        'in the raw editor': (name) => {
+          tap('[data-action="tab"][data-view="settings"]');
+          const box = document.getElementById('routine-json');
+          const routine = JSON.parse(box.value);
+          routine.blocks.moves = routine.blocks.moves.filter((m) => m.name !== name);
+          box.value = JSON.stringify(routine);
+          tap('[data-action="save-routine"]');
+        }
+      };
+      Object.keys(ways).forEach((where) => {
+        const move = plan().find((ex) => !state().checks[ex.name] && !state().setsDone[ex.name] && state().routine.blocks.moves.some((m) => m.name === ex.name));
+        if (!move) { errs.push('no move left to do, so deleting one changed for today was not tried'); return; }
+        tap('[data-action="tab"][data-view="settings"]');
+        state().sessionTweaks = null;
+        localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+        ui.coach.pending = { day: state().dayStamp, calls: [
+          { name: 'tweak_today_dose', args: { name: move.name, dose: { sets: 2, amount: 5, unit: 'reps', weight: null } }, summary: 'Dose' }] };
+        tap('[data-action="tab"][data-view="coach"]');
+        tap('[data-action="coach-apply"]');
+        localStorage.removeItem('tumbleTrainer.openaiKey');
+        if (!sessionTweaksActive(state())) errs.push('a dose for today only was not taken');
+        ways[where](move.name);
+        if (state().routine.blocks.moves.some((m) => m.name === move.name)) errs.push('"' + move.name + '" was not deleted ' + where);
+        if (sessionTweaksActive(state())) errs.push('"' + move.name + '" was deleted ' + where + ', and its change for today is still there');
+        tap('[data-action="tab"][data-view="settings"]');
+        tap('[data-action="rollback"]');
+        if (!state().routine.blocks.moves.some((m) => m.name === move.name)) errs.push('a roll back did not bring "' + move.name + '" back');
+      });
+      return errs;
+    },
     // The Coach gives a move that is up its ladder the dose of step 1, and another name to a warm-up module done today.
     coachDose() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -1997,6 +2040,7 @@ async function main() {
     trail.push('(the Coach gave two moves the names of others, rolled back)');
     await whole('after names taken over were rolled back');
     check(await ev('__smoke.todayRenamed()'));
+    check(await ev('__smoke.todayDeleted()'));
     trail.push('(the Coach renamed two moves and changed them for today, rolled back)');
     await whole('after a rename with a change for today was rolled back');
     check(await ev('__smoke.coachDose()'));

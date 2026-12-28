@@ -2722,3 +2722,12 @@ The cache is `tumble-trainer-v4.18.0`; no data-schema change. Both were question
 - **The Coach is told the dose each move of a past day was done at** (`coachWorkoutHistoryContext`), warm-up modules left out, as they have none.
 - Both logs name their cards through `loggedWarmup` and `loggedMove`. `smoke.js` has the check (`dailyDay`), and `dayEnded` holds the whole tab
   against the log.
+
+## v4.18.1 — A deleted move takes its change for today along
+
+The cache is `tumble-trainer-v4.18.1`; no data-schema change. Found by a check of the Moves tab.
+
+- **What the Coach changed for today of a move goes when the move is deleted on the Moves tab (`forgetMove`) or taken out in the raw editor
+  (`adoptRoutine`).** Only the Coach's own deletions did so (v4.15.9). "Coach tweaks active today" stayed on for a move that was gone, the
+  session was logged as changed by the Coach, so that it counted for no offer of a move more or fewer, and a new move of that name got the old dose.
+- `smoke.js` deletes such a move in both ways (`todayDeleted`).
