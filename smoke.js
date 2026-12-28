@@ -60,6 +60,8 @@
  *     answer leaves alone what he is typing on another tab (once);
  *   - a move the Coach renames keeps its ladder step and what is done of it today, also when the rename is
  *     rolled back, and a superset stays one with a "|" in the new name (once);
+ *   - a move that takes the name another had until then keeps its own ladder step, and a roll back gives each its own
+ *     again (once);
  *   - a dose the Coach sets is what the card then shows, also on a move up its ladder, a warm-up module it renames
  *     stays done today, and a roll back undoes both (once);
  *   - a card the Coach cuts to the sets already done is done, a superset too, and stays so (once);
@@ -982,6 +984,26 @@ function inPage() {
       if (!(state().routine.blocks.moves.find((m) => m.name === old).was || []).includes(NEW)) errs.push('a rename rolled back does not know what the log calls the move');
       return errs;
     },
+    // In one go the Coach gives a move the name another had until then: once that one is renamed, once deleted.
+    nameTaken() {
+      const tap = (sel) => document.querySelector(sel).click();
+      const [a, b, c, d] = state().routine.blocks.moves.map((m) => m.name).filter((n) => !state().checks[n] && !state().setsDone[n]);
+      if (!d) return ['no four moves left to do, so a name taken over was not tried'];
+      const steps = (want) => Object.keys(want).filter((n) => (state().intensity[n] || { level: 0 }).level !== want[n]);
+      const was = { [a]: 2, [b]: 0, [c]: 0, [d]: 1 };
+      Object.keys(was).forEach((n) => { if (was[n]) state().intensity[n] = { level: was[n] }; else delete state().intensity[n]; });
+      const rename = (from, to) => ({ name: 'update_move', args: { name: from, patch: { name: to } }, summary: 'Rename' });
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      ui.coach.pending = { day: state().dayStamp, calls: [rename(a, 'smoke third'), rename(b, a),
+        { name: 'delete_move', args: { name: c }, summary: 'Delete' }, rename(d, c)] };
+      tap('[data-action="tab"][data-view="coach"]');
+      tap('[data-action="coach-apply"]');
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      const errs = steps({ 'smoke third': 2, [a]: 0, [c]: 1 }).map((n) => 'a move took the name of another, and "' + n + '" is on the wrong step');
+      tap('[data-action="tab"][data-view="settings"]');
+      tap('[data-action="rollback"]');
+      return errs.concat(steps(was).map((n) => 'a name taken over and rolled back left "' + n + '" on the wrong step'));
+    },
     // The Coach gives a move that is up its ladder the dose of step 1, and another name to a warm-up module done today.
     coachDose() {
       const tap = (sel) => document.querySelector(sel).click();
@@ -1857,6 +1879,9 @@ async function main() {
     check(await ev('__smoke.rename()'));
     trail.push('(the Coach renamed a move, rolled back)');
     await whole('after a rename was rolled back');
+    check(await ev('__smoke.nameTaken()'));
+    trail.push('(the Coach gave two moves the names of others, rolled back)');
+    await whole('after names taken over were rolled back');
     check(await ev('__smoke.coachDose()'));
     trail.push('(the Coach set a dose and renamed a module, rolled back)');
     await whole('after a dose was rolled back');

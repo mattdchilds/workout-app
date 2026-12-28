@@ -2647,3 +2647,14 @@ The cache is `tumble-trainer-v4.15.7`; no data-schema change, nothing on screen 
 - **The settings logged are a copy of their own.** The tag priorities in it were the live ones, so a slider moved later changed them in
   the sessions logged since the app was started.
 - `smoke.js` logs a session, changes both and looks (`logsSettings`).
+
+## v4.15.8 — A move that takes another's name keeps its own step
+
+The cache is `tumble-trainer-v4.15.8`; no data-schema change.
+
+- **When the Coach gives a move the name another had until then, each keeps its own ladder step** (`stepOf` in `coachTrialBase`). Steps go
+  by name: with "Hollow rocks" on step 4 renamed and "Dead bug", on step 1, given its name in the same go, Dead bug was on step 4 at once.
+  A new move of that name starts at step 1.
+- **A roll back of it gives each its own step again.** A deleted move whose name another took came back on the step of that other.
+  `coachApplyPending` sets all steps at one time, through `setSteps`, so the history knows each one left; `renameMove` no longer copies any.
+- `smoke.js` does both, a name of a renamed move and of a deleted one, and rolls back (`nameTaken`).

@@ -4982,6 +4982,9 @@ function coachTrialBase() {
     settings: { tagPriority: deepClone(state.settings.tagPriority || {}) },
     deletedMoves: [],
     renames: [],                           // v4.13.4: [old name, new name] of each move given another name
+    // v4.15.8: whose ladder step each move has, by the name before these edits. A move that is new is not in it, also
+    // when it has the name of one deleted or renamed.
+    stepOf: Object.fromEntries(moveNames(state.routine).map((n) => [n, n])),
     dosed: [],                             // v4.13.12: the moves given a dose, by the name they have before these edits
     calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary }
     day: state.dayStamp,                   // the day the today-only tweaks are for
@@ -5067,20 +5070,23 @@ function applyCoachTool(name, args, trial) {
       Object.keys(from || {}).forEach((k) => { if (from[k] === null) delete to[k]; });
     });
   };
+  const deleted = (n) => { addOnce(trial.deletedMoves, n); delete trial.stepOf[n]; };
   // Returns the line for the proposal.
   const patchMove = (mv, patch, what) => {
     let was;
     if (patch.dose) {
       // The dose its card shows until then: the ladder step it is on goes by the name from before these edits.
-      const old = trial.renames.reduceRight((n, r) => (r[1] === n ? r[0] : n), mv.name);
+      const old = trial.stepOf[mv.name];
       if (mv.dose) {
         was = Object.assign({ tempoNote: mv.dose.tempoNote },
           trial.dosed.includes(old) ? mv.dose : effectiveDose(Object.assign({}, mv, { name: old })));
       }
-      trial.dosed.push(old);
+      if (old) trial.dosed.push(old);
     }
     if (patch.name && patch.name !== mv.name) {
       trial.renames.push([mv.name, patch.name]);
+      if (trial.stepOf[mv.name]) trial.stepOf[patch.name] = trial.stepOf[mv.name];
+      delete trial.stepOf[mv.name];
       mv.was = loggedNames(mv);
     }
     patchOn(mv, patch);
@@ -5153,7 +5159,7 @@ function applyCoachTool(name, args, trial) {
       const at = arr.findIndex((x) => x && x.name === args.name);
       if (at === -1) return err('no move named "' + args.name + '"');
       arr.splice(at, 1);
-      addOnce(trial.deletedMoves, args.name);
+      deleted(args.name);
       return ok('Delete move: ' + args.name);
     }
     case 'set_move_disabled': {
@@ -5268,7 +5274,7 @@ function applyCoachTool(name, args, trial) {
       if (mods.length <= 1) return err('each block must keep at least one module');
       const removed = mods.splice(at, 1)[0];
       (removed.moves || []).forEach((mv) => {
-        if (mv && mv.name) addOnce(trial.deletedMoves, mv.name);
+        if (mv && mv.name) deleted(mv.name);
       });
       return ok('Delete ' + args.block + ' module: ' + args.moduleId);
     }
@@ -5300,7 +5306,7 @@ function applyCoachTool(name, args, trial) {
       arr.splice(arr.indexOf(hit.mv), 1);
       // validateModuleList requires pick ≤ moves.length.
       if (Number.isInteger(hit.mod.pick) && hit.mod.pick > arr.length) hit.mod.pick = arr.length;
-      addOnce(trial.deletedMoves, args.name);
+      deleted(args.name);
       return ok('Delete ' + args.block + ' move: ' + args.name);
     }
     case 'tweak_today_remove': {
@@ -5839,10 +5845,13 @@ function coachApplyPending() {
   }
   pushHistory();
   const before = state.routine;
-  const held = moveNames(before).filter((n) => trial.deletedMoves.indexOf(n) === -1);
-  // Step 1 for a new move, and for one given a dose: that dose is what its card must show.
-  const first = moveNames(trial.routine).filter((n) => held.indexOf(n) === -1).concat(trial.dosed);
-  setSteps(Object.fromEntries(first.map((n) => [n, 0])));
+  // Step 1 for a new move, and for one given a dose: that dose is what its card must show. Any other keeps its own step.
+  const steps = Object.fromEntries(trial.dosed.map((n) => [n, 0]));
+  moveNames(trial.routine).forEach((n) => {
+    const old = trial.stepOf[n];
+    steps[n] = old && !trial.dosed.includes(old) ? currentLevel({ name: old }) : 0;
+  });
+  setSteps(steps);
   state.routine = trial.routine;
   renameModules(before);
   state.settings.tagPriority = trial.settings.tagPriority;
@@ -6338,11 +6347,10 @@ function forgetMove(name) {
   ui.expanded.delete(name);
 }
 
-// v4.13.4: a move got another name. Its ladder step goes along (and stays under the old name too, for a
-// roll back), and so does what is done or changed of it today: else today's plan asks for it once more.
+// v4.13.4: a move got another name. What is done or changed of it today goes along: else today's plan asks for it
+// once more. Its ladder step is for the caller to set (v4.15.8), and stays under the old name too, for a roll back.
 // The log keeps the name a move had when it was done, and is read with `loggedNames`.
 function renameMove(from, to) {
-  if (state.intensity[from]) state.intensity[to] = deepClone(state.intensity[from]);
   const name = (n) => (n === from ? to : n);
   const key = (k) => supersetKey(supersetNames(k).map(name)) || name(k);
   const rekey = (map) => Object.keys(map).forEach((k) => {
@@ -6686,7 +6694,8 @@ function undoRenames(before) {
     if (!back) return;
     const move = findExerciseByName(state.routine, back);
     move.was = Array.from(new Set(names.concat(move.was || []))).filter((n) => n !== back);
-    delete state.intensity[back];          // its step from before the rename
+    if (state.intensity[name]) state.intensity[back] = deepClone(state.intensity[name]);
+    else delete state.intensity[back];     // its step from before the rename
     renameMove(name, back);
   });
 }
@@ -6699,7 +6708,9 @@ function rollback(hidx) {
   const steps = Object.assign({}, ...state.routineHistory.slice(0, hidx + 1).map((h) => h.steps));
   // An entry from before v4.13.3 has no tag priorities: they stay as they are.
   adoptRoutine(deepClone(entry.routine), entry.tagPriority && deepClone(entry.tagPriority));
-  setSteps(steps);
+  // Not of a move this version does not have: its step stays, for a roll back to one that does.
+  const has = moveNames(state.routine);
+  setSteps(Object.fromEntries(Object.entries(steps).filter(([n]) => has.includes(n))));
   state.dismissed = {};                  // a routine change may invalidate dismissed keys
   state.sessionTweaks = null;            // v4.8.8: tweaks were staged against the replaced routine
   completeFull();

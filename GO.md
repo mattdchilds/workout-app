@@ -60,6 +60,16 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-27, Check, bugs: do the Coach's edits land right, and does undo take them back (v4.15.8).** Random batches of 1 to 6 edits (18 of the
+  Coach's tools) on the real functions in Node, on a day half done with moves up their ladders: applied, drawn, stored and read again, rolled back; each move followed by a mark of its own.
+  Found: a move that takes the name another had until then. "Hollow rocks" on step 4 renamed, "Dead bug" on step 1 given its name in the same go: Dead bug
+  was on step 4 at once. And a deleted move whose name another took came back from a roll back on the step of that other. Both mended (SPEC v4.15.8).
+  Proof: five such cases before and after; some 1,300 batches after it, two thirds of them with names used again on purpose, no wrong step. Before it, 874 batches in which no
+  name was used again gave no fault but what is meant: a move done as its dose was cut stays done after a roll back. `smoke.js` has the check (`nameTaken`)
+  and passes (2 days, seed 1, beside it 1 day, seed 2); on the old `app.js` that check fails.
+  Left, too rare: the ticks of such a day (**In short**, Open).
+  Not covered: a real phone, the real OpenAI; whether the Coach ever swaps names for him. Tools not tried: tag priorities, clearing today's changes, a new module.
+
 - **2026-12-27, free time: the notes each go reads, made short (no release).** This journal goes from 61 to 25 KB, `AGENT.md` from 18 to 14, and each go reads
   both whole. 39 entries up to 12-26 are folded into **In short** below; the design of the Moves tab stays, as it waits on him. In `AGENT.md`
   the list of releases, which `SPEC.md` has too, became the rules they left.
@@ -218,6 +228,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **Open, too rare to mend so far**
 - A move renamed in the raw editor is a new move. A module whose id and name the Coach changes in one go loses today's tick.
+- A move that takes the name of one done today shows as done for that day, and rolled back the same day such moves may lose a tick; so may one renamed
+  and deleted in one go. The steps are right (v4.15.8).
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
 - Where the raw editor and a slider changed the same thing, the editor wins.

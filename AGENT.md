@@ -160,6 +160,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 **The routine, its history and backups**
 - A routine comes in through `adoptRoutine`; what is about to be replaced goes to `pushHistory`, tag priorities too (v4.13.3), steps by `setSteps` (v4.13.12).
 - A move that gets another name: `renameMove`, and `undoRenames` for a roll back; a module: `renameModules`. A deleted one: `forgetMove`, which keeps its step.
+- A name is not a move: in one go of the Coach's one may take the name of another. Whose step a move has: `stepOf` in the trial (v4.15.8).
 - An edit in the raw editor is saved on top of what was changed since it was begun (`mergeEdits`, v4.13.10); the Coach's Apply makes its
   edits on the routine as it is by then (`coachReplay`, v4.13.1).
 - Refuse what no tab can be drawn with: `validateRoutine`, and `canDraw` for a backup. Names are checked in `moveErrors`, so that an old backup still loads.
