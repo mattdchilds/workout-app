@@ -12,6 +12,11 @@ What waits on your eyes or a decision. Delete an entry once answered.
   pulse raiser takes their place; Light and Good stay as they are, and Upper loses the two jumps too. No: all stays. (Half a minute.)
   For the go that reads his answer: I:/go/data/shown/tumble-dials-20261228/change.patch (`git apply --ignore-whitespace`), then the release.
 
+- **Shall the Daily tab change from one rest day to the next?** Now part of it moves on only after a gym session: on ten days without one you get the same shoulder
+  moves, the same two core moves and the same hip stretch ten times. Yes: those three take turns each day you do something there (shoulders, wrists, hips, ankles, upper
+  back), as long as now. The rest, and the Gym tab, stay as they are. No: all stays. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-daily-20261228/change.patch`, then the release. No data changes.
+
 - **Shall Harder go on where a move now ends?** Each move has a last step: the deadlift at 3 × 12 with 175 lb, V-ups at 4 × 18. In a made-up year 2 to 4 of ten
   moves you do had got there by the seventh month, and Harder then does nothing. 1. Weights go on, 5 or 10 lb at a time. 2. The other moves get a button there, Find a harder move,
   which asks the Coach (14 to 30 cents). 3. A button that does nothing looks dim. 4. The Moves tab shows the dose you are at, not the first one.
@@ -40,7 +45,6 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - **The goal tags on the cards are printed very small.** 10 and 11 px, where `I:/go/DESIGN.md` wants 12. At 12 a Gym tab of 32 lines of tags gets 3 more and is
   some 130 of 3,900 px longer (measured, the seed's moves). Fewer tags a card would pay for it. He would notice: a proposal.
-- **On rest days in a row the Daily warm-up stays the same.** Its rotating part moves on only with a finished gym session (`warmupRotationIndex`). By reading. A change he would notice: a proposal.
 - **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
 - **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, and field names out of the code ("also why", "goalScores"). A proposal.
 - **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
@@ -62,8 +66,11 @@ Candidate free-time work, one line each.
   of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
 - **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
-- **Daily and warm-up moves never get the dot on Harder.** It counts in the log of the gym sessions, where the Daily practice is not and a warm-up
-  group has no doses. By reading. The Daily tab is meant to stay light, so it may be right so: a proposal.
+- **Two Daily moves have harder steps that nothing reaches.** The wall tibialis raises and the handstand hold stand on the Daily tab only, which shows no Harder
+  on purpose (v4.8.5); the Coach alone can raise their doses. The steps could go, or Harder come back for those two: a proposal.
+- **Most warm-up moves have no Explain button.** It shows only where a warm-up card opens, for a move with harder steps on the Gym tab. Chin tucks or nerve glides
+  can only be asked of the Coach by typing. By reading. He would notice: a proposal.
+- **The dot on Harder never lights for warm-up moves.** It counts in the log of the gym sessions, where a warm-up group has no doses. By reading. It may be right so: a proposal.
 - **A block folded in the look ahead is folded today too.** Both go by one list of folds, though a fold is meant to be of its day. By reading. He
   may be used to it: a proposal.
 - **Clear all data leaves the OpenAI key on the phone.** It asks "Erase all data", but only Remove key takes the key out. By reading. It may be handy
@@ -79,6 +86,15 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: the Daily tab, day after day (a question, no release).** The queue was empty. From the Menu; the tab was never tried by itself.
+  By running, ten days on it alone in a hidden browser with the clock moved on: every card ticked, the count and the log of each day right, no error. But all ten days had the same cards.
+  The mend is made and waits (For Matthew): the Daily tab's turn also counts the Daily days since the last gym session (`dailyRotationIndex`). The Gym tab's does not, so on a day with
+  both the Core card can have other moves on each; ticked on one tab, it has the moves done there on the other too (`syncDone`).
+  Proof, on a copy with it: the same ten days again, all five moving parts and all four core moves in the first five; `smoke.js` passes (2 days, seed 1) with new checks in `steers`,
+  which were not run on the old `app.js`. All five patches under For Matthew go in together, this one first or last, and `smoke.js` passes with all in (1 day, seed 2).
+  Tried on paper and dropped: to count all Daily days there are. With gym and rest days in turns it moves on by two, and a part with two moves would always show the same one.
+  Not covered: his own modules; how often he has rest days in a row.
 
 - **2026-12-28, Check, bugs: a whole year of training, played through (a question, no release).** Free time: the queue was empty. So far 60 sessions at most were run.
   By running, on the real functions in Node with the seed: four made-up years of 365 days (some 140 gym sessions and 130 Daily days each): usual, often sore and half done, always at
@@ -269,7 +285,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
-- A year of training 12-28 (above).
+- A year of training, and ten days on the Daily tab alone: 12-28 (above).
 - Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).
 - Never tried: a real phone, the real OpenAI, his own data.
 
