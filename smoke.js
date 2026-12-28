@@ -18,6 +18,8 @@
  *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
  *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
+ *   - a tick anywhere on the Daily tab makes a Daily day, one that belongs to a gym session logged that day does not, and
+ *     the Coach is told the doses done (`dailyDay`);
  *   - what steers a session does: goal weights, hearts, tags, day A or B, what was done last and a helper for a region at
  *     Light; the warm-up and cool-down take turns, go by their length, the intent Short and the dials; only moves that may do so share a
  *     superset; ▲ is marked after four times (`steers`);
@@ -522,7 +524,7 @@ function inPage() {
       buildSession(st).blocks.concat({ exercises: buildDaily(st) }).forEach((b) => b.exercises.forEach((ex) => { st.checks[ex.name] = true; }));
       document.querySelector('[data-action="tab"][data-view="today"]').click();
       told(') [wrist light, intent Short, at home]: ', 'that a session was made another one on purpose');
-      told('Daily practice (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light, intent Short]: ', 'the same of a Daily day');
+      told('Daily tab (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light, intent Short]: ', 'the same of a Daily day');
       if (coachSystemPrompt().includes('Auto-completed')) errs.push('the Coach reads "Auto-completed" as a note of his');
       this.back(was);
       return errs;
@@ -701,7 +703,7 @@ function inPage() {
       log: state().log.slice(0, log), 'daily log': (state().dailyLog || []).slice(0, dailyLog) }),
     // Pretend the stored day is long past. What must be logged is kept for dayEnded.
     midnight() {
-      this.night = { gym: kept('gym').filter((e) => e.dose), daily: kept('daily').filter((e) => e.block === 'daily'),
+      this.night = { gym: kept('gym').filter((e) => e.dose), daily: kept('daily'),
         log: state().log.length, dailyLog: (state().dailyLog || []).length, session: state().session, stays: this.stays() };
       state().dayStamp = '2000-01-01';
     },
@@ -709,20 +711,21 @@ function inPage() {
     // The app must have logged the day and started a new one.
     dayEnded() {
       const gym = this.night.gym;
-      const daily = this.night.daily;
       const st = state();
       const errs = [];
+      const logged = st.log.length - this.night.log;
+      // With a gym session logged, a card both tabs show is of that session.
+      const daily = this.night.daily.filter((e) => !logged || !st.log[st.log.length - 1].exercises.some((x) => x.name === e.key.replace(/^warmup:/, '')));
       const look = (entry, e, where) => {
-        const got = entry.exercises.find((x) => x.name === e.key);
+        const got = entry.exercises.find((x) => x.name === e.key.replace(/^warmup:/, ''));
         if (!got || !got.done || !same(got.dose, e.dose)) {
           errs.push(where + ' log has ' + JSON.stringify(got) + ' for "' + e.key + '", completed at ' + JSON.stringify(e.dose));
         }
       };
-      const logged = st.log.length - this.night.log;
       const loggedDaily = (st.dailyLog || []).length - this.night.dailyLog;
       if (gym.some((e) => e.block === 'main') && logged !== 1) errs.push('main moves were completed but ' + logged + ' sessions were logged');
       if (logged === 1) gym.forEach((e) => look(st.log[st.log.length - 1], e, 'gym'));
-      if (daily.length && loggedDaily !== 1) errs.push('daily moves were completed but ' + loggedDaily + ' daily entries were logged');
+      if (loggedDaily !== (daily.length ? 1 : 0)) errs.push(daily.length + ' cards of the Daily tab alone were completed and ' + loggedDaily + ' daily entries were logged');
       if (loggedDaily === 1) daily.forEach((e) => look(st.dailyLog[st.dailyLog.length - 1], e, 'daily'));
       const now = this.stays(this.night.log, this.night.dailyLog);
       Object.keys(now).filter((k) => !same(now[k], this.night.stays[k])).forEach((k) => errs.push('the new day changed the ' + k));
@@ -1607,6 +1610,46 @@ function logsSettings() {
   if (st.settings.coachProfile !== 'smoke profile') throw new Error('logging a session took the athlete profile out of Settings');
 }
 
+// What makes a Daily day, and what the Coach is told of it. The gym and the Daily tab share the tick of a card both show.
+function dailyDay() {
+  const app = require('./app.js');
+  const errs = [];
+  const day = (tick, want) => {
+    const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+    app._set(st);
+    // So that the Daily tab has a warm-up card the gym has not.
+    st.sessionIntent = 'short';
+    st.settings.dailyMode = 'long';
+    const gym = app.buildSession(st).blocks;
+    const of = (key) => [].concat(...gym.filter((bl) => bl.key === key).map((bl) => bl.exercises));
+    const both = app.buildWarmup(st, 'daily').find((ex) => of('warmup').some((x) => x.group === ex.group));
+    const own = app.buildWarmup(st, 'daily').find((ex) => !of('warmup').some((x) => x.group === ex.group));
+    const main = of('floor')[0];
+    const cool = app.buildCooldown(st, 'daily')[0];
+    const names = { both: 'warmup:' + both.group, own: 'warmup:' + own.group, main: main.name, cool: cool.name, practice: app.buildDaily(st)[0].name };
+    tick.forEach((k) => { st.checks[names[k]] = true; });
+    app.syncDone();
+    st.dayStamp = '2000-01-01';
+    app.rolloverNewDay();
+    const got = [st.log, st.dailyLog].map((log) => log.map((e) => e.exercises.filter((ex) => ex.done).length).join()).join(' / ');
+    if (got !== want) errs.push('with ' + (tick.join(' and ') || 'nothing') + ' ticked, the gym / Daily log has "' + got + '" cards done, not "' + want + '"');
+    return { told: app.coachWorkoutHistoryContext('2000-01-02'), main: main, cool: cool };
+  };
+  day([], ' / ');
+  day(['both'], ' / 1');
+  day(['own'], ' / 1');
+  day(['practice', 'both'], ' / 2');
+  day(['main', 'both'], '2 / ');
+  day(['main', 'own'], '1 / 1');
+  day(['main', 'both', 'practice'], '2 / 1');
+  const cool = day(['cool'], ' / 1');
+  const main = day(['main'], '1 / ');
+  [[cool.told, cool.cool], [main.told, main.main]].forEach(([told, ex]) => {
+    if (!told.includes(ex.name + ' ' + app.formatDose(ex.dose))) errs.push('the Coach is not told at what dose "' + ex.name + '" was done');
+  });
+  if (errs.length) throw new Error(errs.join('\n'));
+}
+
 // One move more or fewer is offered only when it makes the session longer or shorter: at home the moves that fit run out
 // long before the slider does. At each number of moves, at the gym and at home, after all done and after little done.
 function offersCount() {
@@ -1790,6 +1833,7 @@ async function main() {
   todayOnly();
   offersCount();
   logsSettings();
+  dailyDay();
   steers();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour

@@ -5531,8 +5531,9 @@ function coachWorkoutHistoryContext(todayKey) {
     }
     const label = item.kind === 'Gym'
       ? 'Gym session #' + entry.session + ' (Day ' + entry.day + ')'
-      : 'Daily practice (' + (entry.mode || 'standard') + ')';
-    const names = done.map((ex) => nameNow(ex.name)).join(', ') || 'nothing completed';
+      : 'Daily tab (' + (entry.mode || 'standard') + ')';
+    // v4.18: at the dose it was done. A warm-up card has none, and an old backup may hold anything.
+    const names = done.map((ex) => nameNow(ex.name) + (isDose(ex.dose) ? ' ' + formatDose(ex.dose) : '')).join(', ') || 'nothing completed';
     // Up to v4.14.5 every session was logged with the note "Auto-completed (new day)", which is only how a day ends.
     const note = entry.note && entry.note !== 'Auto-completed (new day)' ? ' - note: ' + entry.note : '';
     out.push(date + ' - ' + label + coachDayMarks(entry) + ': ' + done.length + '/' + exercises.length + ' done - ' + names + note);
@@ -5664,7 +5665,8 @@ function coachSystemPrompt() {
     'The sets of a dose you give it include those n: with no more sets than n, it is done:',
     coachSessionContext(),
     '',
-    'RECENT WORKOUT HISTORY (completed Gym sessions and Daily practice; newest first). REST lines are',
+    'RECENT WORKOUT HISTORY (completed Gym sessions and days on the Daily tab; newest first), each move with the dose it',
+    'was done at; a warm-up module has none. Compare a move\'s doses over the days before you say to move it up or down. REST lines are',
     'calendar days with nothing logged — count them when judging recovery; never assume consecutive days.',
     'In [ ]: what the athlete had set for that day only, or that it was at home. The planner chose fewer or other moves for',
     'it, so what is missing there was left out on purpose, not skipped:',
@@ -6405,16 +6407,28 @@ function localDayKey() {
   return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
 }
 
-// Record the prior day's Daily-practice module when at least one of its moves was done.
+// How a log names what a block showed. A warm-up logs one entry per group card (name = group, no dose), as it
+// renders and checks (v2.4.1), an ungrouped move of it by itself.
+function loggedWarmup(exercises) {
+  return warmupGroups(exercises).map((item) => (item.kind === 'group'
+    ? { name: item.groupName, category: 'warmup', done: !!state.checks[item.card.name] }
+    : { name: item.ex.name, goals: (item.ex.goals || []).slice(), done: !!state.checks[item.ex.name] }));
+}
+function loggedMove(ex) {
+  return { name: ex.name, goals: (ex.goals || []).slice(), dose: loggedDose(ex), done: !!state.checks[ex.name] };
+}
+
+// Record the prior day's Daily tab when anything on it was ticked: warm-up, practice or cool-down (v4.18).
+// `gym` is the gym session that is logged for the same day, or null. The tabs share the tick of a card both show, so
+// what stands in that session is its work and is left out here: a gym warm-up makes no Daily day.
 // This stays separate from the gym session log so a Daily-only day does not advance the
 // A/B session index or distort generator recency/progression heuristics that consume state.log.
-function logDailyPractice() {
-  const exercises = buildDaily(state).map((ex) => ({
-    name: ex.name,
-    goals: (ex.goals || []).slice(),
-    dose: loggedDose(ex),
-    done: !!state.checks[ex.name]
-  }));
+function logDailyPractice(gym) {
+  const inGym = new Set([].concat(...(gym ? gym.blocks : []).map((bl) =>
+    (bl.key === 'warmup' ? loggedWarmup(bl.exercises) : bl.exercises).map((ex) => ex.name))));
+  const exercises = loggedWarmup(buildWarmup(state, 'daily'))
+    .concat(buildDaily(state).map(loggedMove), buildCooldown(state, 'daily').map(loggedMove))
+    .filter((ex) => !inGym.has(ex.name));
   if (!exercises.some((ex) => ex.done)) return null;
   const entry = {
     date: new Date().toISOString(),
@@ -6461,13 +6475,13 @@ function rolloverNewDay() {
   }
   // A new day has started. Any checked or partially completed MAIN gym move (not a warm-up/
   // cool-down move, which are shared with the Daily tab) means the session was under way.
-  // Daily practice has its own history and never advances the gym's A/B index. Log it first
-  // because finishSession clears all per-day checks.
-  logDailyPractice();
   const built = buildSession(state);
   const startedGym = (built.blocks || []).some((bl) =>
     bl && bl.key !== 'warmup' && bl.key !== 'cooldown' &&
     (bl.exercises || []).some((ex) => ex && (state.checks[ex.name] || (state.setsDone[ex.name] || 0) > 0)));
+  // The Daily tab has its own history and never advances the gym's A/B index. Log it first
+  // because finishSession clears all per-day checks.
+  logDailyPractice(startedGym ? built : null);
   if (startedGym) {
     finishSession();                                     // logs, advances A/B, resets per-day state + stamps dayStamp
   } else {
@@ -6530,26 +6544,10 @@ function finishSession() {
   };
   delete entry.settings.coachProfile;                       // his words, not of this day: they stay in one place
   built.blocks.forEach((bl) => {
-    // v2.4.1: the warm-up logs one entry per group card (name = group, no dose),
-    // matching how it now renders/checks. Ungrouped warm-up moves log per move.
-    if (bl.key === 'warmup') {
-      warmupGroups(bl.exercises).forEach((item) => {
-        if (item.kind === 'group') {
-          entry.exercises.push({ name: item.groupName, category: 'warmup', done: !!state.checks[item.card.name] });
-        } else {
-          entry.exercises.push({ name: item.ex.name, goals: (item.ex.goals || []).slice(), done: !!state.checks[item.ex.name] });
-        }
-      });
-      return;
-    }
+    if (bl.key === 'warmup') { entry.exercises.push(...loggedWarmup(bl.exercises)); return; }
     bl.exercises.forEach((ex) => {
-      const dose = loggedDose(ex);
-      const logged = {
-        name: ex.name,
-        goals: (ex.goals || []).slice(),
-        dose: dose,
-        done: !!state.checks[ex.name]
-      };
+      const logged = loggedMove(ex);
+      const dose = logged.dose;
       // v4.2: log contacts for impact families so weekly impact can be tallied against classes.
       // sets × reps ('reps'); doubled for 'reps/side'. Only when done and rep-based.
       const fam = moveFamilyId(ex);

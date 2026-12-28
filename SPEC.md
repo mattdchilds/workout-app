@@ -2710,3 +2710,15 @@ The cache is `tumble-trainer-v4.17.2`; no data-schema change. From the Menu of `
 - A session at the other dose counts as one there, ticked or not. A dose of the Coach's for one day only is no other step, and a step up and
   back again with no session in between leaves the count as it was.
 - `smoke.js` has these cases (`steers`).
+
+## v4.18 — Any tick on the Daily tab counts, and the Coach sees the doses
+
+The cache is `tumble-trainer-v4.18.0`; no data-schema change. Both were questions to Matthew, answered yes on 2026-12-27 (his to-dos 7835, fcf8).
+
+- **A day with only the Daily tab's warm-up or cool-down ticked is a Daily day** (`logDailyPractice`). Only a tick on the practice itself counted, so
+  such a day was missing from the count in Settings and the Coach was told it was a rest day. The entry now lists the whole tab.
+- **What stands in the gym session logged that day is left out of it:** both tabs share the tick of a card they both show, so a gym
+  warm-up makes no Daily day. With no main move begun there is no gym session, and a shared card ticked there counts for the Daily tab.
+- **The Coach is told the dose each move of a past day was done at** (`coachWorkoutHistoryContext`), warm-up modules left out, as they have none.
+- Both logs name their cards through `loggedWarmup` and `loggedMove`. `smoke.js` has the check (`dailyDay`), and `dayEnded` holds the whole tab
+  against the log.

@@ -7,13 +7,7 @@ entries, fold the oldest into **In short** (what still binds or saves a next go 
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **Should a day with only the Daily tab's warm-up or cool-down ticked count as a Daily day?** Today it leaves no
-  trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
-  the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
-
-- **Should the Coach see the doses you did?** Of past days it is told which moves you completed, not at what dose. With "Hollow
-  body hold 3 × 30 sec" in place of the name alone it could say when to move up. Each question gets about 6 % longer, so
-  that much dearer. Yes or no. (Half a minute.)
+Nothing now.
 
 ## Menu
 
@@ -30,8 +24,8 @@ Candidate free-time work, one line each.
 - The look ahead says "Preview, Session 2, Day B" twice, in the header and in the row under it. A proposal.
 - **A slider's number stands still while you drag it.** It changes when the finger lifts (`onChange`; `input` does not handle sliders). By reading.
   A change he would notice: a proposal.
-- **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names of the five. By reading. The
-  names of the rest make each question longer: goes with the question about doses above.
+- **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
+  names of the rest make each question longer: a proposal.
 - **Jumping jacks stay in with the knee at Skip.** The move has no `loads`, so no dial keeps it out; both strangers doubted it at Light. By reading. With loads, Upper
   would drop it too and leave no pulse raiser, so it needs one that spares the legs. Changes his warm-up: a proposal.
 - **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
@@ -46,10 +40,23 @@ Candidate free-time work, one line each.
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
 - **Daily and warm-up moves never get the dot on Harder.** It counts in the log of the gym sessions, where the Daily practice is not and a warm-up
   group has no doses. By reading. The Daily tab is meant to stay light, so it may be right so: a proposal.
+- **The test fails when it is run for no day at all.** `node smoke.js 0 20 2`: "cut by the Coach to the sets done already ... is not done", the same on v4.17.0.
+  With 1 day and more it passes, so most likely the test's own doing. Not looked into.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, his to-dos 7835 and fcf8: a Daily day by any tick, and the Coach sees the doses (v4.18).** Both his yes to a question here.
+  Proof: nine kinds of day on the real functions in Node (`dailyDay`): a warm-up or cool-down alone is a Daily day, a gym warm-up on a gym day is not. `smoke.js`
+  passes with it (2 days, seed 1, on the joined version; 1 day, seed 2, before the join); on the old `app.js` its look at the end of a day fails, as it should.
+  A question to the Coach gets 5 % longer (47.0 to 49.3 thousand characters, with 16 full days in it).
+  Decided here: with no main move begun, a warm-up card both tabs show counts for the Daily tab, whichever tab it was ticked on. Days gone by stay as they were logged.
+  Lead of Computer health (hidden Edge fills Windows' taskbar), not so for `smoke.js`: Explorer held 884 drawing objects before and after two runs of it, and
+  902 before and after a third. The count sees the leak: three pages of an Edge started by Playwright added 18. Edge stays.
+  Not covered: a real phone, the real OpenAI, what the Coach makes of the doses.
+  Trap: Playwright's own browsers do not do for `smoke.js`. The headless shell never hides a tab; Chromium 149 fails the last step (no network, cache deleted), where Edge
+  159 passes. Why was not looked into.
 
 - **2026-12-28, free time: the dot on Harder came back right after a step down (v4.17.2).** From the Menu; another go had both to-dos of the queue.
   Now it counts since the last session at another dose (`progressionReady`, SPEC v4.17.2).
@@ -197,30 +204,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   `smoke.js` has the check (`turns`, in `broken`) and passes (3 days, seed 1); it was not run on the old `app.js`.
   Not covered: a real phone.
 
-- **2026-12-27, free time: a damaged backup, and dots that stopped answering (v4.15.1).** Two from the Menu, there by reading, both seen on the real
-  functions in Node. A backup whose `log` or `routineHistory` is no list, or with a session in it without a list of moves, passed Import and then could not be
-  drawn: the good data was gone. Now it is refused before anything is asked or saved. And with three sets done of a dose now two, no dot did
-  anything; now the last one takes a set back (SPEC v4.15.1).
-  Proof: every top field of the stored data, and five of a logged session, each with eight wrong values, today and with an old day stamp; the dots on the old
-  `app.js` and the new. `smoke.js` has both checks (in `backup`, and `fewerSets`) and passes (3 days, seed 1); they were not run on the old `app.js`.
-  Decided here: a backup the Coach cannot be told of is refused too, as each question would fail.
-  Small: no ladder of the seed drops far enough for the dots to stop, only one with a `maxSets` set by the Coach or the editor.
-  Also off the Menu: the session cut in two at midnight. He settled that on 2026-12-23 (68cc).
-  Not covered: a real phone.
+## In short: 2026-12-19 to 12-27
 
-- **2026-12-27, lead from Home (his to-do 0097): a Home button (v4.15.0).** True: there was no way back. Now a house stands first in the header of
-  every tab, from `I:/hub/home-button.html`, and opens Home in the same tab (SPEC v4.15).
-  Proof: the app at its public address (its files answered by the test, Home a stand-in page) in a hidden browser: a stranger and a visitor from another
-  site see no button; opened from Home it is there, still so when the app is opened by itself later, and a press lands on Home. Looked at
-  on all five tabs at 412 px and the Gym tab at 1600: 44 px, in the same place on each. `smoke.js` has the check (`homeWay`) and passes (3 days, seed 1).
-  Decided here: it asks "Leave? What you have not saved is lost." when text is half typed, the Coach is at work or its proposal is not
-  applied; a talk with the Coach that is only read goes without asking, as it does when the app is closed. No button on the two error screens.
-  `home-page` in localStorage has no `tumbleTrainer.` in front: all his apps at this address share it, on purpose.
-  Not covered: a real phone, the installed app there, and his real Home.
-
-## In short: 2026-12-19 to 12-26
-
-39 entries, folded on 2026-12-27. In full: `git show 3cbfa1e:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -242,6 +228,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - A new release starts only on the first look of a new day, never while he trains. A fold is of its day.
 - A clock set back over midnight: the stored day becomes the earlier one.
 - A failed question to the Coach goes back into its box, so Send is the "try again".
+- A backup that no tab can be drawn with, or the Coach not be told of, is refused before anything is asked (v4.15.1).
+- Home asks first only when text is half typed, the Coach is at work or its proposal is not applied; none on the two error screens. `home-page` in localStorage is
+  shared by all his apps, on purpose (v4.15.0).
 - A routine or backup that has a move without a name, or two of one name, still loads; only new edits are refused.
 
 **Dead ends, and what looks like a fault and is none**
