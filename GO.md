@@ -48,10 +48,25 @@ Candidate free-time work, one line each.
 - **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
 - **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
   the gym at about 12.5, and nothing on screen says so. Measured in Node on the seed; his own hearts and moves may differ. A line under the slider: a proposal.
+- **Progress is marked ready again right after a step back.** The dot on it counts all the times a dose was ever done, so back at the easier step (done 4 times
+  before) it is on at once: 40 of 40 moves on the real functions in Node. Counting only since the last step down would mend it. He would notice: a proposal.
+- **Old sessions still hold copies of the athlete profile.** Since v4.15.7 no new ones are made; those logged before keep theirs, in the store and in each
+  backup. Nothing reads them, but to take them out deletes data of his: ask him, or do it with another question.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-27, Check, bugs: what a finished session writes into the log (v4.15.7).** Found by reading `finishSession`. It logged all the settings, the athlete
+  profile with them, so each session kept a copy of that text: what he takes out of the profile stayed in the store and in every backup. And the tag
+  priorities in it were the live ones: a slider moved later changed them in the sessions logged since the app was started. Both mended (SPEC v4.15.7).
+  Proof: 216 sessions (a year) on the real functions in Node, before and after: 216 copies, now none; an old session said 5 after the slider was moved, now
+  the 3 it was done with. With a profile of 2,000 characters that log goes from 1.01 to 0.57 million characters, with the short one of the seed from 0.62 to 0.57.
+  `smoke.js` has the check (`logsSettings`) and passes (3 days, seed 1); the check was not run on the old `app.js`.
+  Decided here: sessions logged before keep their copy (Menu).
+  Read with it, nothing found: the module engine, the ladder, ticking and supersets, import, roll back, the service worker; no dead class in `styles.css`.
+  Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check`, `sw.js` and `SPEC.md` left out.
+  Not covered: a real phone; how long his own profile is.
 
 - **2026-12-27, Check, simplify: the warm-up, cool-down and Daily builders, their buttons, the offer of a move more or fewer (v4.15.6).**
   `app.js` is 294 lines shorter (7,343 to 7,049). The three builders held the same engine three times, so the fault of v4.15.2 had to be mended

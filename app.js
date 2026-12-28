@@ -6499,9 +6499,10 @@ function finishSession() {
     date: new Date().toISOString(),
     calendarDay: state.dayStamp || localDayKey(),
     day: built.day,
-    settings: Object.assign({}, state.settings),
+    settings: deepClone(state.settings),                    // a later change leaves the log alone (v4.15.7)
     exercises: []
   };
+  delete entry.settings.coachProfile;                       // his words, not of this day: they stay in one place
   built.blocks.forEach((bl) => {
     // v2.4.1: the warm-up logs one entry per group card (name = group, no dose),
     // matching how it now renders/checks. Ungrouped warm-up moves log per move.

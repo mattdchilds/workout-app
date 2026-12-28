@@ -15,6 +15,8 @@
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
+ *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
+ *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
@@ -1512,6 +1514,21 @@ function todayOnly() {
   if (errs.length) throw new Error(errs.join('\n'));
 }
 
+// What a session logs of the settings is a copy of its own, without the athlete profile.
+function logsSettings() {
+  const app = require('./app.js');
+  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+  app._set(st);
+  st.settings.coachProfile = 'smoke profile';
+  st.settings.tagPriority.smoke = 2;
+  app.finishSession();
+  st.settings.tagPriority.smoke = 5;
+  const logged = st.log[0].settings;
+  if (logged.moves !== st.settings.moves || logged.tagPriority.smoke !== 2) throw new Error('a logged session has not the settings it was done with');
+  if (JSON.stringify(st.log).includes('smoke profile')) throw new Error('a logged session has a copy of the athlete profile');
+  if (st.settings.coachProfile !== 'smoke profile') throw new Error('logging a session took the athlete profile out of Settings');
+}
+
 // One move more or fewer is offered only when it makes the session longer or shorter: at home the moves that fit run out
 // long before the slider does. At each number of moves, at the gym and at home, after all done and after little done.
 function offersCount() {
@@ -1556,6 +1573,7 @@ async function main() {
   fewerSets();
   todayOnly();
   offersCount();
+  logsSettings();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

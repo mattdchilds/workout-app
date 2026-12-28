@@ -218,3 +218,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.15.4: ▲ / ▼ and the line under them go by the move in the routine, not by the card (`ladderMove`): a card may hold a dose for today only.
 - v4.15.5: one move more or fewer is offered only when it changes how long a normal day is (`changesLength`).
 - v4.15.6: warm-up, cool-down and daily practice share one engine (`assembleModules`); no change on screen.
+- v4.15.7: a logged session has its own copy of the settings, without the athlete profile (`finishSession`).

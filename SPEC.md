@@ -2636,3 +2636,14 @@ The cache is `tumble-trainer-v4.15.6`; no data-schema change, nothing on screen 
   an unknown warm-up role names the roles in that order too.
 - `volumeNudge` speaks of the one slider there is since v4.4, not of "knobs"; its rules are the same.
 - The superset bias, hidden since v4.8.5, stays as it is.
+
+## v4.15.7 — A logged session keeps its settings, not the profile
+
+The cache is `tumble-trainer-v4.15.7`; no data-schema change, nothing on screen changes.
+
+- **A logged session no longer has a copy of the athlete profile** (`finishSession`). Each one had the whole text, so what was taken out of
+  the profile lived on in the store and in every backup, and a long profile took more room than the training itself. Nothing reads it there.
+  The copies in sessions logged before this stay as they are.
+- **The settings logged are a copy of their own.** The tag priorities in it were the live ones, so a slider moved later changed them in
+  the sessions logged since the app was started.
+- `smoke.js` logs a session, changes both and looks (`logsSettings`).
