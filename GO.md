@@ -40,12 +40,20 @@ Candidate free-time work, one line each.
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
 - **Daily and warm-up moves never get the dot on Harder.** It counts in the log of the gym sessions, where the Daily practice is not and a warm-up
   group has no doses. By reading. The Daily tab is meant to stay light, so it may be right so: a proposal.
-- **The test fails when it is run for no day at all.** `node smoke.js 0 20 2`: "cut by the Coach to the sets done already ... is not done", the same on v4.17.0.
-  With 1 day and more it passes, so most likely the test's own doing. Not looked into.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: the test runs without Edge, and for no day at all (`smoke.js`, no release).** From the Menu, and from the trap an earlier go left.
+  In Playwright's Chromium 149 the last step failed (no network, this app's cache deleted). It could have been a fault on his phone; it is none: with an ETag, which GitHub
+  sends, the app opened in 8 of 8 such reloads, its files fresh or old. The server in `smoke.js` sent none, and Chromium then drops an old file as soon as it asks for a new
+  one. Now it sends one. `smoke.js` takes Playwright's Chromium first, then Chrome, Edge last.
+  With 0 days it failed by its own doing: the Coach's cut to the sets done gave a move of 2 sets 3, so its card was rightly open. Mended.
+  Proof: passes with 0 days (seed 2), 1 day (seed 2) and 2 days (seed 1), side by side, in 16 to 23 s; with the way out for no network taken from a copy of `sw.js` it fails at that step.
+  No app file changed. Not covered: a real phone; Edge with the new server.
+  Trap: Playwright starts Chromium with some features off, and there this fault does not show: use the flags of `smoke.js`. A `fetch` from the page to see what is in
+  the browser's cache fills the app's own cache again. `wait_for_function` is refused by the page's policy: poll with `evaluate`.
 
 - **2026-12-28, free time: a deleted move kept the Coach's change for today (v4.18.1).** Another go had both to-dos of the queue. Found by reading the
   Moves tab's mutations, then seen: a move with a dose for today only, deleted on the Moves tab or taken out in the raw editor. The mend of v4.15.9 was for the Coach's own
@@ -61,11 +69,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   passes with it (2 days, seed 1, on the joined version; 1 day, seed 2, before the join); on the old `app.js` its look at the end of a day fails, as it should.
   A question to the Coach gets 5 % longer (47.0 to 49.3 thousand characters, with 16 full days in it).
   Decided here: with no main move begun, a warm-up card both tabs show counts for the Daily tab, whichever tab it was ticked on. Days gone by stay as they were logged.
-  Lead of Computer health (hidden Edge fills Windows' taskbar), not so for `smoke.js`: Explorer held 884 drawing objects before and after two runs of it, and
-  902 before and after a third. The count sees the leak: three pages of an Edge started by Playwright added 18. Edge stays.
+  Lead of Computer health: a hidden Edge fills Windows' taskbar. `smoke.js` was not seen to do it; since later that day it uses no Edge any more (above).
   Not covered: a real phone, the real OpenAI, what the Coach makes of the doses.
-  Trap: Playwright's own browsers do not do for `smoke.js`. The headless shell never hides a tab; Chromium 149 fails the last step (no network, cache deleted), where Edge
-  159 passes. Why was not looked into.
 
 - **2026-12-28, free time: the dot on Harder came back right after a step down (v4.17.2).** From the Menu; another go had both to-dos of the queue.
   Now it counts since the last session at another dose (`progressionReady`, SPEC v4.17.2).
@@ -185,37 +190,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check` on this version, `sw.js` and `SPEC.md` left out.
   Not covered: a real phone, the real OpenAI.
 
-- **2026-12-27, Check, stranger: the Gym tab, its dots and the look ahead (v4.15.3).** The first check of this kind here. A copy with made-up training data and the health
-  words reworded; one Claude (Explore) and Codex, a hidden phone browser each, the same five errands: sore knee, tick and undo a round, a move too easy, at home
-  with little time, next session and back. Both did all five; neither lost a tick.
-  Mended: both pressed Short and saw nothing change. On the real functions in Node, 30 sessions in a row: at home with the slider at 12, 30 of 30 were the same
-  with Short as without, at 10 five were, as the moves that fit run out before the slider does. Now Short is two fewer than that day has (SPEC v4.15.3):
-  43 sets become 35 at both. At the gym at 6, 8, 10 and 12 the averages are as before.
-  Proof: that script before and after; 616 ticks in Short sessions with the knee at each level, none changed the plan; `smoke.js` has the check (`broken`) and
-  passes (3 days, seed 1). The check was not run on the old `app.js`.
-  Presented: Harder, and Short for warm-up and cool-down (above). `change.patch` applies on v4.15.3, and `smoke.js` passes on the copy; the release is still to do.
-  Both stumbled on: Progress, no word that it lasts beyond today, no minutes, jumping jacks with a sore knee, the numbers on the tags, the bars over Knee.
-  Only Claude's: the house taken for "I am at home", At home still set in the next session. Only Codex: Giant set, the circles beside the square box; it also told of a step
-  that did not move, but its own picture shows step 2.
-  Left alone: the house, the gauges, the tags' numbers and the dots are his picks, and he knows them.
-  Claude's stranger had seen the app's name and that it is for workouts, so what it took the screen for is no fair test.
-  Also looked at, before: 60 sessions in a row in 12 settings, each warm-up and cool-down move gets its turn (Doorway pec stretch only on days without impact, as
-  meant); `node smoke.js 6 200 41` passes; no key in the repo's history.
-  Not covered: a real phone.
-  Trap: a page of your own that puts the data in needs `<meta charset="utf-8">`, or the arrows in it are garbled.
-
-- **2026-12-27, free time: every second session had no wind-down (v4.15.2).** Found by playing 240 sessions in a row on the real functions in Node.
-  With the knee at Skip or the intent Upper, each Day B ended without a wind-down: it was the turn of Child's pose, which loads the knee, and
-  "Legs up the wall" did not take its place. The Daily cool-down lost its hip stretch the same way. Now the next move that fits takes the turn (SPEC v4.15.2).
-  The PC crashed before the go that wrote this could save it; the next one found it in the folder, whole, checked it and sent it out.
-  Proof: old `app.js` against new, 24 sessions in each of the three lengths. No wind-down in 24 of 48 standard and long gym sessions before, in none after, with the knee at
-  Skip and with Upper; with no dial, the knee at Light or Low-impact every plan is the same. A wind-down done before the dial was set stays, with no second one.
-  `smoke.js` has the check (`turns`, in `broken`) and passes (3 days, seed 1); it was not run on the old `app.js`.
-  Not covered: a real phone.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, and two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -261,17 +238,19 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
+- Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`, `styles.css`.
 
 **Traps**
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may
-  take a minute to end. Two short runs side by side (2 days, 1 day) cover both ways a day turns. A stopped run leaves its Edge behind: end that process tree.
+  take a minute to end. Two short runs side by side (2 days, 1 day) cover both ways a day turns. A stopped run leaves its browser behind: end that process tree.
 - `/tmp` and the scratch folder are shared by all gos: a folder of your own, named in full (`ls` on it takes minutes).
 - `app.js` and `SPEC.md` may lie here with CRLF, `smoke.js` and `sw.js` with LF: a script that edits them keeps each as it is.
 - Python reads a script from a heredoc as cp1252: a file, and `PYTHONUTF8=1`.
 - `smoke.js` in a copy without git: `GIT_DIR="I:/Workout App/.git" node smoke.js`. Its `serve` wants the folder with backslashes, or each file is a 404.
 - GitHub sends `max-age=600`: serve with `max-age=0` to see a fault of the cache. Edge sends a POST again when a kept connection drops.
+- A page of your own that puts data in needs `<meta charset="utf-8">`, or the arrows in it are garbled.
 - `eval` in DevTools' `Runtime.evaluate` runs whatever the page's policy says. `frame-src 'none'` breaks `smoke.js`.
 - The seed has no tag of its own but `gym-only`, and its moves have a `max`: a test of tag priorities or of huge doses adds its own.

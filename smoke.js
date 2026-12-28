@@ -1,9 +1,9 @@
 /*
- * smoke.js: boots the real app in headless Edge and clicks through it. Not part of the app.
+ * smoke.js: boots the real app in a headless browser and clicks through it. Not part of the app.
  *
  *   node smoke.js [days=3] [clicks=120] [seed=1]
  *
- * Needs Node 22+ (built-in fetch and WebSocket) and Edge or Chrome (BROWSER=path overrides).
+ * Needs Node 22+ (built-in fetch and WebSocket) and Playwright's Chromium, else Chrome or Edge (BROWSER=path overrides).
  * It serves this folder itself, on a free port, with a throwaway browser profile.
  *
  * What it proves:
@@ -93,6 +93,7 @@
  * A failure prints the seed and the last clicks, which replay it exactly.
  */
 'use strict';
+const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
 const os = require('os');
@@ -125,23 +126,31 @@ function serve() {
     if (!file.startsWith(ROOT + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404); res.end(); return;
     }
-    // max-age=0: old at once, as GitHub's files are after 10 minutes.
-    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream', 'Cache-Control': 'max-age=0' });
-    if (rel === 'sw.js') res.end(fs.readFileSync(file, 'utf8').replace(/(const CACHE = '[^']+)/, '$1' + net.next));
-    else fs.createReadStream(file).pipe(res);
+    const body = rel === 'sw.js' ? fs.readFileSync(file, 'utf8').replace(/(const CACHE = '[^']+)/, '$1' + net.next) : fs.readFileSync(file);
+    // max-age=0: old at once, as GitHub's files are after 10 minutes. The ETag is GitHub's too: without one Chromium
+    // throws an old file away as soon as it asks for a new one, and the app has nothing left to open from offline.
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).slice(1)] || 'application/octet-stream', 'Cache-Control': 'max-age=0',
+      ETag: '"' + crypto.createHash('sha1').update(body).digest('hex') + '"' });
+    res.end(body);
   });
   return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
 }
 
 function findBrowser() {
   const pf = [process.env['ProgramFiles(x86)'], process.env.ProgramFiles].filter(Boolean);
+  // The newest Chromium that Playwright has here. Not its headless shell, which never hides a tab. Edge last: on
+  // Matthew's PC a hidden one can leave icons behind in the taskbar.
+  const own = path.join(process.env.LOCALAPPDATA || '', 'ms-playwright');
+  const builds = (fs.existsSync(own) ? fs.readdirSync(own) : []).filter((n) => /^chromium-\d+$/.test(n))
+    .sort((a, b) => b.slice(9) - a.slice(9));
   const found = [process.env.BROWSER]
-    .concat(pf.map((d) => path.join(d, 'Microsoft/Edge/Application/msedge.exe')))
+    .concat(builds.map((n) => path.join(own, n, 'chrome-win64/chrome.exe')))
     .concat(pf.map((d) => path.join(d, 'Google/Chrome/Application/chrome.exe')))
+    .concat(pf.map((d) => path.join(d, 'Microsoft/Edge/Application/msedge.exe')))
     .concat(['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/microsoft-edge',
       '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'])
     .find((p) => p && fs.existsSync(p));
-  if (!found) throw new Error('no Edge or Chrome found: set BROWSER to its path');
+  if (!found) throw new Error('no Chromium, Chrome or Edge found: set BROWSER to its path');
   return found;
 }
 
@@ -184,7 +193,12 @@ async function launch(profile) {
     clearTimeout(w.timer);
     if (msg.error) w.fail(new Error(w.method + ': ' + msg.error.message)); else w.ok(msg.result);
   };
-  const page = (await send('Target.getTargets')).targetInfos.find((t) => t.type === 'page');
+  let page;                              // Chromium may still be opening its first tab
+  for (let i = 0; i < 600 && !page; i++) {
+    page = (await send('Target.getTargets')).targetInfos.find((t) => t.type === 'page');
+    if (!page) await new Promise((ok) => setTimeout(ok, 50));
+  }
+  if (!page) throw new Error('the browser opened no tab within 30 s');
   sessionId = (await send('Target.attachToTarget', { targetId: page.targetId, flatten: true })).sessionId;
   // End exactly the process tree started here. Not Browser.close, and no waiting for the exit:
   // on this PC a finished Edge takes some 20 s to report it, holding its profile folder meanwhile.
@@ -1142,7 +1156,7 @@ function inPage() {
         const plan = [].concat(...window.TumbleTrainer.buildSession().blocks.map((b) => b.exercises));
         which.forEach((name) => {
           const d = plan.find((ex) => ex.name === name).dose;
-          calls.push({ name: 'tweak_today_dose', summary: 'Cut', args: { name, dose: Object.assign({}, d, { sets: all.length - 1 }) } });
+          calls.push({ name: 'tweak_today_dose', summary: 'Cut', args: { name, dose: Object.assign({}, d, { sets: Math.min(d.sets, all.length - 1) }) } });   // one with fewer sets than the card has rounds keeps them
         });
         return { card, which, early: card().classList.contains('is-done') };
       });
@@ -1912,7 +1926,8 @@ async function main() {
     };
     cdp.on('Runtime.exceptionThrown', (p) => problems.push('exception: ' + (p.exceptionDetails.exception || {}).description));
     cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') problems.push('console.error: ' + p.args.map((a) => a.value || a.description).join(' ')); });
-    cdp.on('Log.entryAdded', (p) => { if (p.entry.level === 'error') problems.push('browser: ' + p.entry.text + ' ' + (p.entry.url || '')); });
+    // favicon.ico is the browser's own wish, no file of the app: Chromium asks for it offline too.
+    cdp.on('Log.entryAdded', (p) => { if (p.entry.level === 'error' && !/\/favicon\.ico$/.test(p.entry.url || '')) problems.push('browser: ' + p.entry.text + ' ' + (p.entry.url || '')); });
     cdp.on('Page.javascriptDialogOpening', () => cdp.send('Page.handleJavaScriptDialog', { accept: yes || rng() < 0.5 }));
     for (const domain of ['Page', 'Runtime', 'Log']) await cdp.send(domain + '.enable');
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + inPage + ')()' });

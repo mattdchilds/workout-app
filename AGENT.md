@@ -127,7 +127,7 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
 
 ```
 node --check app.js        # syntax
-node smoke.js              # the real app in headless Edge: 3 days of seeded random clicks, 1 to 3 min on a busy PC
+node smoke.js              # the real app in a hidden Chromium (Playwright's; Edge last): 3 days of seeded random clicks, about half a minute
 node smoke.js 10 200 7     # more: days, clicks per day, seed
 ```
 `smoke.js` serves the folder itself on a free port, with a throwaway browser profile; its header lists what
