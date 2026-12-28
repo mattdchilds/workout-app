@@ -2225,9 +2225,13 @@ function moveHelps(move, key) {
 }
 // Effective move-count budget for the session: intent 'short' trims two moves (floor 3);
 // every other intent leaves settings.moves untouched. Pure given state.
+// v4.15.3: two fewer than the session has without 'short', not than the slider says. At home, or with a dial
+// set, the moves that fit may run out before the slider does, and two off the slider then took nothing off.
 function effectiveMoveBudget(st) {
   const moves = Math.max((st && st.settings && st.settings.moves) || 0, 0);
-  return sessionIntent(st) === 'short' ? Math.max(3, moves - 2) : moves;
+  if (sessionIntent(st) !== 'short') return moves;
+  const usual = selectMoves(Object.assign({}, st, { sessionIntent: 'default' }));
+  return Math.max(3, Math.ceil(Math.min(moves, sessionMoveCost(usual, st.autoSuperset !== false, st.routine))) - 2);
 }
 // This session's load budgets. Accepts EITHER a full state (applies readiness/intent
 // modifiers) or a bare settings object (Phase-2 callers: base budgets only). Modifiers
@@ -2571,7 +2575,7 @@ function selectMoves(st, forced) {
   forced.forEach((m) => { if (!inPool[m.name]) { pool.push(m); tagMults.push(1); } });   // deleted since
   const goals = ((st.routine && st.routine.goals) || []).filter((g) => g && g.kind === 'training');
   const log = st.log || [];
-  // v4.1: intent 'short' trims the move budget by two (floor 3); otherwise settings.moves.
+  // v4.1: intent 'short' trims the move budget (effectiveMoveBudget); otherwise settings.moves.
   const count = effectiveMoveBudget(st);
 
   const scored = [];

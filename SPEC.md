@@ -2593,3 +2593,12 @@ The cache is `tumble-trainer-v4.15.2`; no data-schema change.
   did not take its place. The Daily cool-down lost its hip stretch the same way (Pigeon). Supersedes the order "pick, then gate" of v4.3 to v4.5.
 - **What is completed counts toward the number of moves**, so a dial set later adds no second one.
 - With no dial set nothing changes. `smoke.js` holds each plan against the rule (`broken`).
+
+## v4.15.3 — Short is shorter at home too
+
+The cache is `tumble-trainer-v4.15.3`; no data-schema change.
+
+- **The intent Short takes two moves off the session the day would have, not off the slider** (`effectiveMoveBudget`; supersedes `slider − 2` of
+  v4.1). At home, or with a dial set, the moves that fit can run out before the slider does. With the slider at 12, Short then gave the very
+  same session, at 10 nearly so. Where the session reaches the slider, as at the gym with no dial, nothing changes.
+- `smoke.js` holds each Short session against the same day without it (`broken`).

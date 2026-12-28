@@ -19,7 +19,8 @@
  *     error or failed request;
  *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
  *     built by: nothing over a dial, off, at home without the gym for it, or twice; the load budgets, one move a
- *     family, the number of moves, and every Always move that nothing keeps out (written out in `broken`);
+ *     family, the number of moves (Short: two fewer than that day has without it), and every Always move that
+ *     nothing keeps out (written out in `broken`);
  *   - each readiness dial, Upper, At home (also for a move the Coach added today) and a move's Off do on screen what
  *     they say, on the Gym and the Daily tab;
  *     a set starts the rest clock, which says Go, and the last set ends it, as does taking the set back; a superset
@@ -266,9 +267,19 @@ function inPage() {
     if (missed.length && !st.sessionTweaks) errs.push('the session leaves out an Always move: ' + missed.map((m) => m.name));
     if (!size) return errs;
 
-    const cards = Array.from(document.querySelectorAll('.card')).map((card) => card.querySelectorAll('.ss-move').length / 2 ||
-      +names.includes(title(card.querySelector('.card-name')))).reduce((a, b) => a + b, 0);
-    const want = intent === 'short' ? Math.max(3, st.settings.moves - 2) : st.settings.moves;
+    const long = (list) => Array.from(document.querySelectorAll('.card')).map((card) => card.querySelectorAll('.ss-move').length / 2 ||
+      +list.includes(title(card.querySelector('.card-name')))).reduce((a, b) => a + b, 0);
+    const cards = long(names);
+    let want = st.settings.moves;
+    if (intent === 'short') {
+      // Two fewer than the same day has without it, which can be less than the slider says.
+      const tap = () => document.querySelector('[data-action="tab"][data-view="today"]').click();
+      st.sessionIntent = 'default';
+      tap();
+      want = Math.max(3, Math.ceil(Math.min(want, long(st.routine.blocks.moves.map((m) => m.name)))) - 2);
+      st.sessionIntent = 'short';
+      tap();
+    }
     if (cards > want && !main.every(always)) errs.push('the session is ' + cards + ' moves long, the slider says ' + want);
     const fits = left.filter((m) => limits.every((l) => !l[1](m) || sum(l) + l[1](m) <= l[2]));
     if (cards <= want - 1 && fits.length) errs.push('the session is ' + cards + ' moves long, the slider says ' + want + ' and there was room for ' + fits.map((m) => m.name));
