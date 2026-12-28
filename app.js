@@ -11,14 +11,8 @@
  *   6. Rendering  (Today view, Settings view, header, tabs)
  *   7. Event handling & mutations  (checks, steppers, finish, settings, editor)
  *   8. Import / export / clear / history  (Phase 2 & 3)
- *  10. Heuristics  (Phase 4 — volume nudge, progression hint; skip-swap removed v4.8.1;
- *                   variety guarantee is in section 4's selectVariety)
+ *  10. Heuristics  (Phase 4 — volume nudge, progression hint; skip-swap removed v4.8.1)
  *   9. Service worker + init
- *
- * Phase 4 implementers: the two clean seams are
- *   - selectVariety()  — swap in "least-recently-completed" logic from state.log
- *   - validateRoutine() — the routine schema validator
- * Both are exposed on window.TumbleTrainer at the bottom of this file.
  * ==========================================================================*/
 
 'use strict';
@@ -47,9 +41,8 @@ const GOAL_COLORS = ['purple', 'teal', 'coral', 'pink', 'gray', 'green', 'amber'
 // Amount units the app understands. "sec/side" behaves like "sec".
 const UNITS = ['sec', 'sec/side', 'reps', 'reps/side', 'min', 'steps'];
 
-// Fallback slider ranges if the routine omits structure.sliders (v3.0: one
-// unified "moves" slider replaces the four per-block sliders).
-const DEFAULT_RANGES = { moves: [3, 15] };   // v4.4: the `cool` slider retired for cooldownMode
+// The range of the "moves" slider if the routine omits structure.sliders.
+const DEFAULT_MOVES_RANGE = [3, 15];
 
 // v1 category id -> new goal id(s), for migrating LLM-added / hand-edited moves
 // that don't match a seed move by name (Feature A migration, step 2).
@@ -1626,20 +1619,16 @@ const LOAD_KEYS = ['impact', 'shin', 'knee', 'foot', 'wrist', 'elbow', 'lumbar']
 // v4.3 (Phase 5): warm-up engine. Modules carry a role and are eligible in a subset of the
 // three delivery contexts; buildWarmup assembles them by context + mode + rotation + readiness.
 const WARMUP_CONTEXTS = ['gym-impact', 'gym-lift', 'daily'];
-const WARMUP_ROLES = ['care', 'raise', 'mobilize', 'activate', 'potentiate'];
+// The roles of a list stand in the order the assembled block shows them in.
+const WARMUP_ROLES = ['raise', 'care', 'mobilize', 'activate', 'potentiate'];
 const WARMUP_MODES = ['short', 'standard', 'long'];
-// Output ordering of assembled warm-up moves: raise → care → mobilize → activate → potentiate.
-const WARMUP_ROLE_ORDER = ['raise', 'care', 'mobilize', 'activate', 'potentiate'];
 // v4.4 (Phase 6): cool-down engine. Modules reuse the warm-up module shape/contexts; roles are
-// flex → care → downshift, which is also the assembled output order. (Two consts for symmetry
-// with WARMUP_ROLES / WARMUP_ROLE_ORDER even though they're currently equal.)
+// flex → care → downshift.
 const COOLDOWN_ROLES = ['flex', 'care', 'downshift'];
-const COOLDOWN_ROLE_ORDER = ['flex', 'care', 'downshift'];
 // v4.5 (Phase 7): daily practice engine. Modules reuse the warm-up module shape; roles are
-// stim → skill → armor, which is also the assembled output order. Daily history is separate — its loads
+// stim → skill → armor. Daily history is separate — its loads
 // gate on readiness only (like the cool-down); they never feed recency or region-status decay.
 const DAILY_ROLES = ['stim', 'skill', 'armor'];
-const DAILY_ROLE_ORDER = ['stim', 'skill', 'armor'];
 
 function validateRoutine(routine) {
   const errors = [];
@@ -2004,13 +1993,9 @@ function validateRoutine(routine) {
   // blocks.warmupModules (replaces blocks.warmup), blocks.dailyModules (replaces the hardcoded
   // daily stim) and blocks.cooldownModules (replaces blocks.cooldown). The old flat blocks.warmup
   // / blocks.cooldown are no longer required or validated.
-  function validateWarmupModules() { validateModuleList(blocks.warmupModules, 'warmupModules', WARMUP_ROLES); }
-  function validateDailyModules() { validateModuleList(blocks.dailyModules, 'dailyModules', DAILY_ROLES); }
-  function validateCooldownModules() { validateModuleList(blocks.cooldownModules, 'cooldownModules', COOLDOWN_ROLES); }
-
-  validateWarmupModules();
-  validateDailyModules();
-  validateCooldownModules();
+  validateModuleList(blocks.warmupModules, 'warmupModules', WARMUP_ROLES);
+  validateModuleList(blocks.dailyModules, 'dailyModules', DAILY_ROLES);
+  validateModuleList(blocks.cooldownModules, 'cooldownModules', COOLDOWN_ROLES);
 
   if (!Array.isArray(blocks.moves)) {
     errors.push('blocks.moves must be an array');
@@ -2043,11 +2028,9 @@ function goalActive(id) {
   return g.kind === 'care' ? true : (typeof g.weight === 'number' && g.weight > 0);
 }
 
-// The routine's training goals (kind === "training"). Reads state.routine to
-// stay consistent with buildSession(state); tests inject state via _set.
-function trainingGoals() {
-  return ((state && state.routine && state.routine.goals) || [])
-    .filter((g) => g && g.kind === 'training');
+// The routine's training goals (kind === "training"). Pure.
+function trainingGoals(routine) {
+  return ((routine && routine.goals) || []).filter((g) => g && g.kind === 'training');
 }
 
 // Index of a goal id within routine.goals (stable tie-break for chips/top-goal).
@@ -2573,7 +2556,7 @@ function selectMoves(st, forced) {
     tagMults.push(f.mult);
   });
   forced.forEach((m) => { if (!inPool[m.name]) { pool.push(m); tagMults.push(1); } });   // deleted since
-  const goals = ((st.routine && st.routine.goals) || []).filter((g) => g && g.kind === 'training');
+  const goals = trainingGoals(st.routine);
   const log = st.log || [];
   // v4.1: intent 'short' trims the move budget (effectiveMoveBudget); otherwise settings.moves.
   const count = effectiveMoveBudget(st);
@@ -2745,19 +2728,19 @@ function selectToday(st) {
   }
 }
 
-/* --- v4.3 (Phase 5): warm-up engine ---------------------------------------- *
- * buildWarmup assembles the warm-up from blocks.warmupModules — pure & deterministic,
- * same contract as the generator (no RNG, no Date; all state via `st`). See REDESIGN §6.
+/* --- The module engine: warm-up, cool-down, daily practice ----------------- *
+ * buildWarmup (v4.3), buildCooldown (v4.4) and buildDaily (v4.5) assemble their block from
+ * blocks.warmupModules / cooldownModules / dailyModules, all three through assembleModules. Pure &
+ * deterministic, same contract as the generator (no RNG, no Date; all state via `st`). See REDESIGN §6-§8.
  */
-// The active warm-up length. Unknown/garbage → 'standard'. Accepts a settings object.
-function warmupMode(settings) {
-  const m = settings && settings.warmupMode;
+// The length set by a block's button: `key` is 'warmupMode', 'cooldownMode' or 'dailyMode'. Unknown/garbage → 'standard'.
+function lengthMode(settings, key) {
+  const m = settings && settings[key];
   return WARMUP_MODES.indexOf(m) >= 0 ? m : 'standard';
 }
-// The warm-up modules on a routine (never null). Pure.
-function warmupModules(routine) {
-  return (routine && routine.blocks && Array.isArray(routine.blocks.warmupModules))
-    ? routine.blocks.warmupModules : [];
+// A module list of a routine, never null: `key` is 'warmupModules', 'cooldownModules' or 'dailyModules'. Pure.
+function moduleList(routine, key) {
+  return (routine && routine.blocks && Array.isArray(routine.blocks[key])) ? routine.blocks[key] : [];
 }
 // Deterministic rotation index — the count of FINISHED sessions, derived from state exactly
 // as the A/B day alternation counts them (currentDay reads st.session; session starts at 1 and
@@ -2797,83 +2780,66 @@ function moduleMoves(m, R, fits, done) {
     .filter((mv) => names.includes(mv.name) || (fits(mv) && free-- > 0));
 }
 /*
- * Assemble the warm-up for `context` ('gym-impact'|'gym-lift'|'daily'). Pure given `st`.
- * v4.8.5: length comes from dailyMode(st.settings) when context === 'daily' (the unified Daily
- * tab drives warm-up + practice + cool-down from one toggle), else warmupMode(st.settings).
- * Steps: choose which eligible modules are IN (by mode + pinned + rotation), pick which moves
- * each `pick: n` module shows (same rotation, `moduleMoves`) of those within today's readiness
- * caps (potentiate dropped whole when back is light/skip), drop any module emptied by gating.
- * Output is a flat exercise list, each entry stamped `group` = module name and ordered
- * raise → care → mobilize → activate → potentiate (seed order within a role), so warmupGroups /
- * renderWarmupGroupCard, 'warmup:'+group checks, and per-group logging keep working unchanged.
+ * One block's moves out of its modules `all` for `context` ('gym-impact'|'gym-lift'|'daily'). Pure given `st`.
+ *   In are the modules pinned in this context, in every length, and what `choose` takes of the other eligible
+ *   ones (given them in seed order, and the rotation index). Of each, the moves that `fits(move, module)` lets
+ *   through, `pick: n` of them in turn (moduleMoves); a module left without a move falls out.
+ *   Completed cards are put back as they were (keepDone).
+ * Returns a flat list ordered by `roles`, seed order within a role, each move stamped `group` = module name, so
+ * warmupGroups / renderWarmupGroupCard, the 'warmup:'+group checks and the logging per group go by it.
  */
-function buildWarmup(st, context) {
-  const r = st.routine;
-  const all = warmupModules(r);
-  const mode = context === 'daily' ? dailyMode(st.settings) : warmupMode(st.settings);
-  const caps = readinessCaps(st);
+function assembleModules(st, context, block, all, roles, choose, fits) {
   const R = warmupRotationIndex(st);
-  const isGym = context === 'gym-impact' || context === 'gym-lift';
-  const backEasy = !!(st.readiness && st.readiness.back && st.readiness.back !== 'good');
-  const moduleIndex = {};
-  all.forEach((m, i) => { if (m && m.id) moduleIndex[m.id] = i; });
+  const done = doneEntries(st, context === 'daily' ? 'daily' : 'gym', block);
   const eligible = all.filter((m) => m && warmupModuleEligible(m, context));
+  const pinned = eligible.filter((m) => warmupModulePinned(m, context));
+  const chosen = new Set(pinned.concat(choose(eligible.filter((m) => !pinned.includes(m)), R)));
 
-  const chosen = [];
-  const seenId = {};
-  const add = (m) => { if (m && m.id && !seenId[m.id]) { seenId[m.id] = true; chosen.push(m); } };
-
-  // Pinned modules are always in (in every mode).
-  eligible.forEach((m) => { if (warmupModulePinned(m, context)) add(m); });
-
-  // v4.8: a region at 'light' pins its prep module (wrists / ankles & feet) — a light
-  // day preps the tender region, not just avoids it. ('skip' does NOT pin: rest means rest.)
-  const lightKeys = readinessLightKeys(st);
-  if (lightKeys.length) {
-    eligible.forEach((m) => {
-      const regions = m && m.id && READINESS_CARE_MODULES[m.id];
-      if (regions && regions.some((k) => lightKeys.indexOf(k) >= 0)) add(m);
-    });
-  }
-
-  if (mode === 'long') {
-    eligible.forEach(add);                                   // every eligible module (potentiate still gated below)
-  } else if (isGym) {
-    eligible.filter((m) => m.role === 'raise').forEach(add); // short & standard: pinned care + raise (+ core-activate, pinned)
-    if (mode === 'standard') {
-      // 2 rotating mobilize slots. The pool is the non-pinned mobilize modules PLUS the posture
-      // module (pinned only on daily, so it joins the mobilize rotation on gym days), in seed order.
-      const pool = eligible.filter((m) => !warmupModulePinned(m, context) &&
-        (m.role === 'mobilize' || m.id === 'posture'));
-      warmupRotatePick(pool, R, 2).forEach(add);
-      // glutes + potentiate where eligible (non-pinned activate/potentiate — impact days only).
-      eligible.filter((m) => !warmupModulePinned(m, context) &&
-        (m.role === 'activate' || m.role === 'potentiate')).forEach(add);
-    }
-  } else if (mode === 'standard') {
-    // Daily standard: pinned-in-daily + 1 rotating mobilize slot. (short daily = pinned only.)
-    const pool = eligible.filter((m) => !warmupModulePinned(m, context) && m.role === 'mobilize');
-    warmupRotatePick(pool, R, 1).forEach(add);
-  }
-
-  // Resolve each chosen module's moves (readiness gating → pick rotation → drop-if-empty),
-  // then emit flat, ordered by role then module seed order, moves in module order.
   const prepared = [];
   chosen.forEach((m) => {
-    if (m.role === 'potentiate' && backEasy) return;   // back light/skip drops potentiate entirely
-    const moves = moduleMoves(m, R, (mv) => passesReadiness(mv, caps), []);   // a completed card is put back whole (keepDone)
-    if (!moves.length) return;                                // module emptied by gating falls out
-    prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
+    // A completed warm-up card is a whole module, put back below: its entry says nothing of single moves.
+    const moves = moduleMoves(m, R, (mv) => fits(mv, m), block === 'warmup' ? [] : done);
+    if (moves.length) prepared.push({ role: m.role, name: m.name, mi: all.indexOf(m), moves });
   });
-  keepDone(prepared, doneEntries(st, context === 'daily' ? 'daily' : 'gym', 'warmup'), all, WARMUP_ROLE_ORDER);
+  keepDone(prepared, done, all, roles);
 
   const out = [];
-  WARMUP_ROLE_ORDER.forEach((role) => {
+  roles.forEach((role) => {
     prepared.filter((p) => p.role === role).sort((a, b) => a.mi - b.mi).forEach((p) => {
       p.moves.forEach((mv) => out.push(Object.assign({}, mv, { group: p.name })));
     });
   });
   return out;
+}
+/*
+ * The warm-up. v4.8.5: on the Daily tab its length is the tab's one (dailyMode), else warmupMode.
+ *   short: pinned, and at the gym the raise modules; standard: also rotating mobilize slots (two at the gym,
+ *   one on the Daily tab), and at the gym glutes + potentiate where eligible (impact days only); long: all.
+ */
+function buildWarmup(st, context) {
+  const mode = lengthMode(st.settings, context === 'daily' ? 'dailyMode' : 'warmupMode');
+  const caps = readinessCaps(st);
+  const isGym = context !== 'daily';
+  const backEasy = !!(st.readiness && st.readiness.back && st.readiness.back !== 'good');
+  // v4.8: a region at 'light' brings in its prep module (wrists / ankles & feet) — a light
+  // day preps the tender region, not just avoids it. ('skip' does NOT: rest means rest.)
+  const lightKeys = readinessLightKeys(st);
+  const choose = (rest, R) => {
+    if (mode === 'long') return rest;
+    const is = (...roles) => rest.filter((m) => roles.includes(m.role));
+    const picked = rest.filter((m) => (READINESS_CARE_MODULES[m.id] || []).some((k) => lightKeys.includes(k)));
+    if (isGym) picked.push(...is('raise'));
+    if (mode === 'standard') {
+      // The posture module is pinned only on the Daily tab, so at the gym it joins the mobilize rotation.
+      const slots = rest.filter((m) => m.role === 'mobilize' || (isGym && m.id === 'posture'));
+      picked.push(...warmupRotatePick(slots, R, isGym ? 2 : 1));
+      if (isGym) picked.push(...is('activate', 'potentiate'));
+    }
+    return picked;
+  };
+  // Back at light / skip drops potentiate entirely.
+  return assembleModules(st, context, 'warmup', moduleList(st.routine, 'warmupModules'), WARMUP_ROLES, choose,
+    (mv, m) => passesReadiness(mv, caps) && !(backEasy && m.role === 'potentiate'));
 }
 
 // Delivery context for the assembled warm-up given the session's selected moves: 'gym-impact'
@@ -2882,97 +2848,23 @@ function warmupContext(selected) {
   return (selected || []).some((m) => moveLoad(m, 'impact') >= 1) ? 'gym-impact' : 'gym-lift';
 }
 
-/* --- v4.4 (Phase 6): cool-down engine -------------------------------------- *
- * buildCooldown mirrors buildWarmup, reusing the same generic module helpers
- * (warmupModuleEligible / warmupModulePinned / warmupRotatePick / warmupRotationIndex /
- * readinessCaps / passesReadiness). Pure & deterministic. See REDESIGN §7.
- */
-// The active cool-down length. Unknown/garbage → 'standard'. Reuses WARMUP_MODES. Pure.
-function cooldownMode(settings) {
-  const m = settings && settings.cooldownMode;
-  return WARMUP_MODES.indexOf(m) >= 0 ? m : 'standard';
-}
-// The cool-down modules on a routine (never null). Pure.
-function cooldownModules(routine) {
-  return (routine && routine.blocks && Array.isArray(routine.blocks.cooldownModules))
-    ? routine.blocks.cooldownModules : [];
-}
 /*
- * Assemble the cool-down for `context` ('gym-impact'|'gym-lift'|'daily'). Pure given `st`.
- * v4.8.5: length comes from dailyMode(st.settings) when context === 'daily' (the unified Daily
- * tab drives warm-up + practice + cool-down from one toggle), else cooldownMode(st.settings).
- * Modes: short = pinned only; standard = pinned + ONE rotating non-pinned flex/care module + all
- * eligible downshift modules; long = every eligible module. Per chosen module: drop moves whose
- * loads exceed readiness caps, then apply pick-n rotation (module emptied by gating falls
- * out). No back-easy special case (unlike the warm-up's potentiate). Output is a flat list
- * ordered flex → care → downshift (seed order within a role), each move stamped `group` = module
- * name so rendering stays per-move cards keyed by move name.
+ * The cool-down. v4.8.5: on the Daily tab its length is the tab's one (dailyMode), else cooldownMode.
+ *   short: pinned only (the splits routine is, in every context); standard: also ONE rotating flex/care module
+ *   and, at the gym, the downshift modules; long: all.
  */
 function buildCooldown(st, context) {
-  const r = st.routine;
-  const all = cooldownModules(r);
-  const mode = context === 'daily' ? dailyMode(st.settings) : cooldownMode(st.settings);
+  const mode = lengthMode(st.settings, context === 'daily' ? 'dailyMode' : 'cooldownMode');
   const caps = readinessCaps(st);
-  const R = warmupRotationIndex(st);
-  const isGym = context === 'gym-impact' || context === 'gym-lift';
-  const moduleIndex = {};
-  all.forEach((m, i) => { if (m && m.id) moduleIndex[m.id] = i; });
-  const eligible = all.filter((m) => m && warmupModuleEligible(m, context));
-
-  const chosen = [];
-  const seenId = {};
-  const add = (m) => { if (m && m.id && !seenId[m.id]) { seenId[m.id] = true; chosen.push(m); } };
-
-  // Pinned modules are always in (every mode) — includes the splits routine in every context.
-  eligible.forEach((m) => { if (warmupModulePinned(m, context)) add(m); });
-
-  if (mode === 'long') {
-    eligible.forEach(add);                                        // every eligible module (still gated below)
-  } else if (mode === 'standard') {
-    // One rotating slot from the non-pinned eligible flex/care pool (seed order), then every
-    // eligible downshift module (gym days). short = pinned only (nothing added here).
-    const pool = eligible.filter((m) => !warmupModulePinned(m, context) &&
-      (m.role === 'flex' || m.role === 'care'));
-    warmupRotatePick(pool, R, 1).forEach(add);
-    if (isGym) eligible.filter((m) => m.role === 'downshift').forEach(add);
-  }
-
-  // Resolve each chosen module's moves (readiness gating → pick rotation → drop-if-empty),
-  // then emit flat, ordered by role then module seed order, moves in module order.
-  const done = doneEntries(st, context === 'daily' ? 'daily' : 'gym', 'cooldown');
-  const prepared = [];
-  chosen.forEach((m) => {
-    const moves = moduleMoves(m, R, (mv) => passesReadiness(mv, caps), done);
-    if (!moves.length) return;                                    // module emptied by gating falls out
-    prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
-  });
-  keepDone(prepared, done, all, COOLDOWN_ROLE_ORDER);
-
-  const out = [];
-  COOLDOWN_ROLE_ORDER.forEach((role) => {
-    prepared.filter((p) => p.role === role).sort((a, b) => a.mi - b.mi).forEach((p) => {
-      p.moves.forEach((mv) => out.push(Object.assign({}, mv, { group: p.name })));
-    });
-  });
-  return out;
+  const choose = (rest, R) => {
+    if (mode !== 'standard') return mode === 'long' ? rest : [];
+    return warmupRotatePick(rest.filter((m) => m.role === 'flex' || m.role === 'care'), R, 1)
+      .concat(context === 'daily' ? [] : rest.filter((m) => m.role === 'downshift'));
+  };
+  return assembleModules(st, context, 'cooldown', moduleList(st.routine, 'cooldownModules'), COOLDOWN_ROLES, choose,
+    (mv) => passesReadiness(mv, caps));
 }
 
-/* --- v4.5 (Phase 7): daily practice engine --------------------------------- *
- * buildDaily is a simpler cousin of buildCooldown — always the 'daily' context, no rotating slot
- * (just 3 modules). Pure & deterministic, reusing the same generic module helpers. The Daily tab
- * is logged separately at day rollover: loads on daily moves gate on readiness ONLY (like the
- * cool-down) and never feed gym-session recency or progression. See REDESIGN §8.
- */
-// The active daily-practice length. Unknown/garbage → 'standard'. Reuses WARMUP_MODES. Pure.
-function dailyMode(settings) {
-  const m = settings && settings.dailyMode;
-  return WARMUP_MODES.indexOf(m) >= 0 ? m : 'standard';
-}
-// The daily modules on a routine (never null). Pure.
-function dailyModules(routine) {
-  return (routine && routine.blocks && Array.isArray(routine.blocks.dailyModules))
-    ? routine.blocks.dailyModules : [];
-}
 /*
  * v4.7: the ONE goal-weight rule the Daily tab honours (buildDaily's only tie to goal weights —
  * moves-count, supersets, tag priorities, families, budgets etc. do NOT apply to the daily block).
@@ -3002,52 +2894,16 @@ function dailyMovePassesGoals(move, routine) {
   return anyTrainingActive;                                   // keep only while some training goal is on
 }
 /*
- * Assemble the Daily-tab practice block (always context 'daily'). Pure given `st`.
- * Modes: short = pinned only (the jump stim + shin armor); standard AND long = all eligible
- * modules (they are identical for the daily block — only 3 modules, no rotating slot — but both
- * modes are kept so the shared header toggle cycles uniformly with the warm-up / cool-down). Each
- * chosen module: readiness gating and the v4.7 goal-weight filter (dailyMovePassesGoals — drop a move
- * only when every training goal it serves is switched off, care goals always keep it), then pick-n
- * rotation (for generality; the seed has no picks), dropping any module emptied by either.
- * Output is flat, ordered stim → skill → armor (seed order within a role), each move stamped
- * `group` = module name. This goal filter is the ONLY goal-weight input to the daily block: the
- * moves-count, superset, weekly-classes, family/budget, and tag-priority machinery do NOT apply here.
+ * The Daily tab's practice block (always context 'daily'). short: pinned only (the jump stim + shin armor);
+ * standard and long, the same here as nothing rotates: all. The tab is logged separately at day rollover: loads
+ * on daily moves gate on readiness ONLY (like the cool-down) and never feed gym-session recency or progression.
  */
 function buildDaily(st) {
-  const context = 'daily';
-  const all = dailyModules(st.routine);
-  const mode = dailyMode(st.settings);
+  const mode = lengthMode(st.settings, 'dailyMode');
   const caps = readinessCaps(st);
-  const R = warmupRotationIndex(st);
-  const moduleIndex = {};
-  all.forEach((m, i) => { if (m && m.id) moduleIndex[m.id] = i; });
-  const eligible = all.filter((m) => m && warmupModuleEligible(m, context));
-
-  const chosen = [];
-  const seenId = {};
-  const add = (m) => { if (m && m.id && !seenId[m.id]) { seenId[m.id] = true; chosen.push(m); } };
-
-  // Pinned modules are always in (every mode). standard/long add every remaining eligible module.
-  eligible.forEach((m) => { if (warmupModulePinned(m, context)) add(m); });
-  if (mode !== 'short') eligible.forEach(add);
-
-  const done = doneEntries(st, 'daily', 'daily');
-  const prepared = [];
-  chosen.forEach((m) => {
-    // v4.7: a move whose only training goals are all at weight 0 is out as well (see dailyMovePassesGoals)
-    const moves = moduleMoves(m, R, (mv) => passesReadiness(mv, caps) && dailyMovePassesGoals(mv, st.routine), done);
-    if (!moves.length) return;                                    // module emptied by gating (or the goal filter) falls out
-    prepared.push({ role: m.role, name: m.name, mi: (m.id in moduleIndex) ? moduleIndex[m.id] : 999, moves });
-  });
-  keepDone(prepared, done, all, DAILY_ROLE_ORDER);
-
-  const out = [];
-  DAILY_ROLE_ORDER.forEach((role) => {
-    prepared.filter((p) => p.role === role).sort((a, b) => a.mi - b.mi).forEach((p) => {
-      p.moves.forEach((mv) => out.push(Object.assign({}, mv, { group: p.name })));
-    });
-  });
-  return out;
+  return assembleModules(st, 'daily', 'daily', moduleList(st.routine, 'dailyModules'), DAILY_ROLES,
+    (rest) => (mode === 'short' ? [] : rest),
+    (mv) => passesReadiness(mv, caps) && dailyMovePassesGoals(mv, st.routine));
 }
 
 // Section -> block title. Order here is the on-page order of the move blocks.
@@ -3619,7 +3475,7 @@ function renderAdjustPanel() {
       seg(!soon, 'readiness-classsoon', 'data-val="0"', 'No') + seg(soon, 'readiness-classsoon', 'data-val="1"', 'Yes') + '</span></div>' +
     '<div class="seg-row seg-row-intent"><span class="seg-label">Session intent</span><span class="seg-btns">' +
       SESSION_INTENTS.map((v) => seg(sessionIntent(state) === v, 'readiness-intent', 'data-intent="' + v + '"', INTENT_LABELS[v])).join('') + '</span></div>' +
-    renderSettingSlider('moves', 'Number of moves') +
+    renderMovesSlider() +
     renderWeeklyClassesField() +
     renderTagPriorityFields() +
     renderAtGymField() +
@@ -3685,34 +3541,24 @@ function renderBlock(key, title, inner, units, headerExtra) {
     '<div class="block-cards">' + inner + '</div></section>';
 }
 
-// v4.3: small warm-up-length toggle on the warm-up block header (Gym tab only). Cycles
-// Short → Standard → Long, persisting settings.warmupMode. Its own data-action means a tap
-// cycles the mode without also firing the header's collapse toggle (closest-match wins).
-function renderWarmupModeToggle() {
-  const mode = warmupMode(state.settings);
-  const label = { short: 'Short', standard: 'Standard', long: 'Long' }[mode];
-  return ' <button class="btn small ghost wu-mode" data-action="warmup-mode" ' +
-    'aria-label="Warm-up length: ' + label + ' (tap to change)">' + escapeHtml(label) + '</button>';
+// The length button on a block's header (Short → Standard → Long): `action` is its own data-action, so that a
+// tap does not also fold the block (closest-match wins); `key` the setting it turns, `name` what it is the length of.
+function renderLengthToggle(action, key, name) {
+  const label = { short: 'Short', standard: 'Standard', long: 'Long' }[lengthMode(state.settings, key)];
+  return ' <button class="btn small ghost wu-mode" data-action="' + action + '" ' +
+    'aria-label="' + name + ' length: ' + label + ' (tap to change)">' + escapeHtml(label) + '</button>';
 }
 
-// v4.4: the cool-down length toggle on the cool-down block header (Gym tab only). Cycles
-// Short → Standard → Long, persisting settings.cooldownMode. Reuses the warm-up toggle's .wu-mode
-// style; its own data-action means a tap cycles the mode without firing the header's collapse.
-function renderCooldownModeToggle() {
-  const mode = cooldownMode(state.settings);
-  const label = { short: 'Short', standard: 'Standard', long: 'Long' }[mode];
-  return ' <button class="btn small ghost wu-mode" data-action="cooldown-mode" ' +
-    'aria-label="Cool-down length: ' + label + ' (tap to change)">' + escapeHtml(label) + '</button>';
+// Draw one card and list what it shows in renderedExercises, where its buttons find it by number.
+function putCard(render, item, blockKey) {
+  renderedExercises.push(item);
+  return render(item, renderedExercises.length - 1, blockKey);
 }
-
-// v4.5: the daily-practice length toggle on the Daily-tab practice block header. Cycles Short →
-// Standard → Long, persisting settings.dailyMode. Reuses the .wu-mode style; its own data-action
-// means a tap cycles the mode without firing the header's collapse.
-function renderDailyModeToggle() {
-  const mode = dailyMode(state.settings);
-  const label = { short: 'Short', standard: 'Standard', long: 'Long' }[mode];
-  return ' <button class="btn small ghost wu-mode" data-action="daily-mode" ' +
-    'aria-label="Daily practice length: ' + label + ' (tap to change)">' + escapeHtml(label) + '</button>';
+// v2.4.1: the warm-up is drawn as one card per contiguous group (the moves still live individually in the
+// routine). A move with no group is a card of its own.
+function renderWarmupCards(exercises) {
+  return warmupGroups(exercises).map((item) => item.kind === 'group'
+    ? putCard(renderWarmupGroupCard, item.card) : putCard(renderCard, item.ex, 'warmup')).join('');
 }
 
 function renderToday(build) {
@@ -3720,7 +3566,7 @@ function renderToday(build) {
   const preview = inPreview();
   // What can be pressed for today is not there on a look ahead.
   let html = preview ? renderPreviewBar(build)
-    : renderGauges() + renderAdjustPanel() + renderSuggestions(build) + renderTweaksBar();
+    : renderGauges() + renderAdjustPanel() + renderSuggestions() + renderTweaksBar();
 
   // v3.0 safety note: warn when goal weights leave no scored moves to select.
   const hasMoves = build.blocks.some((bl) =>
@@ -3739,41 +3585,14 @@ function renderToday(build) {
     const startIdx = renderedExercises.length;   // v3.6: this block's slice, for the collapsed count
     let inner = '';
     if (bl.key === 'warmup') {
-      // v2.4.1: collapse the warm-up block's RENDERING to one card per contiguous
-      // group (data model is untouched — moves still live individually in the
-      // routine). A move with no group renders as its own card, unchanged.
-      warmupGroups(bl.exercises).forEach((item) => {
-        const idx = renderedExercises.length;
-        if (item.kind === 'group') {
-          renderedExercises.push(item.card);
-          inner += renderWarmupGroupCard(item.card, idx);
-        } else {
-          renderedExercises.push(item.ex);
-          inner += renderCard(item.ex, idx, bl.key);
-        }
-      });
-    } else if (ssMap && bl.key === 'floor') {
-      // v2.5: grouped moves collapse into one superset card at the anchor
-      // (members[0]); non-anchor members are skipped here (rendered at the
-      // anchor's block). Ungrouped moves render as normal individual cards.
-      bl.exercises.forEach((ex) => {
-        const card = ssMap.get(ex);
-        if (card) {
-          if (card.members[0].ex !== ex) return;      // already rendered at the anchor
-          const idx = renderedExercises.length;
-          renderedExercises.push(card);
-          inner += renderSupersetCard(card, idx);
-        } else {
-          const idx = renderedExercises.length;
-          renderedExercises.push(ex);
-          inner += renderCard(ex, idx, bl.key);
-        }
-      });
+      inner = renderWarmupCards(bl.exercises);
     } else {
+      // v2.5: grouped Floor moves collapse into one superset card at the anchor (members[0]); the
+      // other members are skipped. Everything else is a card of its own.
       bl.exercises.forEach((ex) => {
-        const idx = renderedExercises.length;
-        renderedExercises.push(ex);
-        inner += renderCard(ex, idx, bl.key);
+        const card = ssMap && ssMap.get(ex);
+        if (!card) inner += putCard(renderCard, ex, bl.key);
+        else if (card.members[0].ex === ex) inner += putCard(renderSupersetCard, card);
       });
     }
     if (!inner) return;   // every move here was absorbed into a superset anchored elsewhere
@@ -3781,8 +3600,8 @@ function renderToday(build) {
     // not in preview).
     let headerExtra = '';
     if (!preview) {
-      if (bl.key === 'warmup') headerExtra = renderWarmupModeToggle();
-      else if (bl.key === 'cooldown') headerExtra = renderCooldownModeToggle();
+      if (bl.key === 'warmup') headerExtra = renderLengthToggle('warmup-mode', 'warmupMode', 'Warm-up');
+      else if (bl.key === 'cooldown') headerExtra = renderLengthToggle('cooldown-mode', 'cooldownMode', 'Cool-down');
     }
     html += renderBlock(bl.key, bl.title, inner, renderedExercises.slice(startIdx), headerExtra);
   });
@@ -4246,8 +4065,8 @@ function renderTweaksBar() {
 }
 
 // Render the suggestion banners (Phase 4) on the Today view.
-function renderSuggestions(build) {
-  renderedSuggestions = computeSuggestions(state, build);
+function renderSuggestions() {
+  renderedSuggestions = computeSuggestions(state);
   if (!renderedSuggestions.length) return '';
   return '<div class="suggests">' + renderedSuggestions.map((s, i) =>
     '<div class="suggest suggest-' + escapeHtml(s.kind) + '">' +
@@ -4281,39 +4100,21 @@ function renderDaily() {
   // Warm-up — same grouped-card rendering / check-off as the Gym view. v4.3: the Daily tab uses
   // the 'daily' context (pinned care + posture + core; standard/long add a rotating slot). v4.8.5:
   // its length now comes from the single daily-mode toggle (buildWarmup reads dailyMode for 'daily').
-  const warmup = buildWarmup(state, 'daily');
-  warmupGroups(warmup).forEach((item) => {
-    const idx = renderedExercises.length;
-    if (item.kind === 'group') {
-      renderedExercises.push(item.card);
-      inner += renderWarmupGroupCard(item.card, idx);
-    } else {
-      renderedExercises.push(item.ex);
-      inner += renderCard(item.ex, idx, 'warmup');
-    }
-  });
+  inner += renderWarmupCards(buildWarmup(state, 'daily'));
 
   // v4.5: the daily practice moves — assembled by buildDaily (pinned jump stim + shin armor;
   // standard/long add the handstand touch). Flat per-move cards keyed by move name (so "Tuck
   // jumps" stays checked across sessions). Keeps the 'daily' blockKey.
-  buildDaily(state).forEach((ex) => {
-    const idx = renderedExercises.length;
-    renderedExercises.push(ex);
-    inner += renderCard(ex, idx, 'daily');
-  });
+  buildDaily(state).forEach((ex) => { inner += putCard(renderCard, ex, 'daily'); });
 
   // Cool-down — v4.4: assembled by buildCooldown in the 'daily' context (pinned splits + calf/
   // plantar + pec/thoracic; standard/long add a rotating flex/care slot). v4.8.5: its length now
   // comes from the single daily-mode toggle too. Keeps the 'cooldown' blockKey.
-  buildCooldown(state, 'daily').forEach((ex) => {
-    const idx = renderedExercises.length;
-    renderedExercises.push(ex);
-    inner += renderCard(ex, idx, 'cooldown');
-  });
+  buildCooldown(state, 'daily').forEach((ex) => { inner += putCard(renderCard, ex, 'cooldown'); });
 
   // v4.8.5: ONE block wraps the whole tab, with the single daily-length toggle on its header.
   if (inner) {
-    html += renderBlock('daily', 'Daily', inner, renderedExercises.slice(startIdx), renderDailyModeToggle());
+    html += renderBlock('daily', 'Daily', inner, renderedExercises.slice(startIdx), renderLengthToggle('daily-mode', 'dailyMode', 'Daily practice'));
   }
 
   return html;
@@ -4326,7 +4127,7 @@ function renderDaily() {
 // seed migration can't resurrect it; adding pushes straight into routine.blocks.moves.
 function renderMoves() {
   renderedMoves = [];
-  const training = (state.routine.goals || []).filter((g) => g && g.kind === 'training');
+  const training = trainingGoals(state.routine);
   const moves = (state.routine.blocks && state.routine.blocks.moves) || [];
   let html = '<div class="moves-viewer">';
 
@@ -4564,7 +4365,7 @@ function addMove() {
   }
   if (tags.length) move.tags = tags;
 
-  (state.routine.goals || []).filter((x) => x && x.kind === 'training').forEach((gg) => {
+  trainingGoals(state.routine).forEach((gg) => {
     const el = g('mv-score-' + gg.id);
     const v = el ? Math.round(+el.value) : 0;
     if (v > 0) move.goalScores[gg.id] = clamp(v, 0, 10);
@@ -4625,21 +4426,23 @@ function addTag() {
  * markup so both stay in sync. All read live state and carry the same data-action
  * hooks, so onChange's existing handlers re-generate the session either place. */
 
-// One session slider (moves). Range comes from routine.structure.sliders.
-function renderSettingSlider(key, label) {
-  const ranges = (state.routine.structure && state.routine.structure.sliders) || DEFAULT_RANGES;
-  const [lo, hi] = ranges[key] || DEFAULT_RANGES[key];
-  const val = clamp(state.settings[key], lo, hi);
+// The slider for the number of moves, and its range.
+function movesRange(routine) {
+  const sliders = routine && routine.structure && routine.structure.sliders;
+  return (sliders && sliders.moves) || DEFAULT_MOVES_RANGE;
+}
+function renderMovesSlider() {
+  const [lo, hi] = movesRange(state.routine);
+  const val = clamp(state.settings.moves, lo, hi);
   return '<div class="field">' +
-    '<label>' + escapeHtml(label) + ' <span class="val">' + val + '</span></label>' +
-    '<input type="range" data-action="setting" data-key="' + escapeHtml(key) + '" min="' + lo + '" max="' + hi + '" step="1" value="' + val + '">' +
+    '<label>Number of moves <span class="val">' + val + '</span></label>' +
+    '<input type="range" data-action="setting" data-key="moves" min="' + lo + '" max="' + hi + '" step="1" value="' + val + '">' +
     '</div>';
 }
 
 // A 0–10 weight slider per TRAINING goal (0 = off).
 function renderGoalWeightSliders() {
-  const training = (state.routine.goals || []).filter((g) => g && g.kind === 'training');
-  return training.map((g) => {
+  return trainingGoals(state.routine).map((g) => {
     const w = clamp(typeof g.weight === 'number' ? g.weight : 0, 0, 10);
     return '<div class="field">' +
       '<label>' +
@@ -4727,7 +4530,7 @@ function renderSettings() {
   // Session knobs (v3.0: one unified "moves" slider + cool-down; v3.4 adds the
   // joint-friendly toggle beside auto superset).
   html += '<section class="panel"><h3>Session</h3>' +
-    renderSettingSlider('moves', 'Number of moves') +
+    renderMovesSlider() +
     renderWeeklyClassesField() +
     renderTagPriorityFields() +
     renderAtGymField() +
@@ -5207,7 +5010,7 @@ function deleteGoal(routine, ident) {
   const key = String(ident == null ? '' : ident);
   const g = goals.find((x) => x && (x.id === key || x.name === key));
   if (!g) return { ok: false, error: 'no goal with id or name "' + key + '"' };
-  if (g.kind === 'training' && goals.filter((x) => x && x.kind === 'training').length <= 1) {
+  if (g.kind === 'training' && trainingGoals(routine).length <= 1) {
     return { ok: false, error: 'cannot delete "' + g.name + '" — it is the last training goal, and the ' +
       'session generator needs at least one training goal to select moves' };
   }
@@ -5583,7 +5386,7 @@ function coachReplay(pending) {
 
 // Compact human-readable settings snapshot for the system prompt.
 function coachSettingsContext() {
-  const training = (state.routine.goals || []).filter((g) => g && g.kind === 'training')
+  const training = trainingGoals(state.routine)
     .map((g) => g.id + '=' + (typeof g.weight === 'number' ? g.weight : 0));
   const tp = state.settings.tagPriority || {};
   // v4.7: gym-only is excluded from the priority list — it's the At gym / At home location toggle.
@@ -5776,7 +5579,7 @@ function coachSystemPrompt() {
     'WARM-UP / COOL-DOWN / DAILY MODULES (editable):',
     '- Warm-up, cool-down and Daily are assembled from their blocks.*Modules arrays. Their module',
     '  structure (ids, names, roles, contexts, pinning, pick counts) and contained moves are editable.',
-    '- The Daily modules now: ' + dailyModules(state.routine).map((m) => '"' + m.id + '" (' + m.role +
+    '- The Daily modules now: ' + moduleList(state.routine, 'dailyModules').map((m) => '"' + m.id + '" (' + m.role +
       (warmupModulePinned(m, 'daily') ? ', pinned' : '') + ')').join(', ') + '. Pinned modules appear',
     '  EVERY day; the others only show in standard/long daily mode.',
     '- The daily block is done EVERY day and is logged at the calendar-day rollover. Doses must stay light and sub-maximal:',
@@ -6168,9 +5971,9 @@ function onClick(e) {
     case 'prev-day': setPreviewOffset(previewOffset - 1); break;
     case 'next-day': setPreviewOffset(previewOffset + 1); break;
     case 'back-to-today': setPreviewOffset(0); break;
-    case 'warmup-mode': cycleWarmupMode(); break;   // v4.3 warm-up length toggle
-    case 'cooldown-mode': cycleCooldownMode(); break;   // v4.4 cool-down length toggle
-    case 'daily-mode': cycleDailyMode(); break;   // v4.5 daily-practice length toggle
+    case 'warmup-mode': cycleLength('warmupMode'); break;
+    case 'cooldown-mode': cycleLength('cooldownMode'); break;
+    case 'daily-mode': cycleLength('dailyMode'); break;
     case 'toggle-adjust': ui.adjustOpen = !ui.adjustOpen; render(); scrollTo(0, 0); break;   // v4.14 the dots
     case 'toggle-at-gym': state.settings.atGym = !(state.settings.atGym !== false); saveState(); render(); break;   // v4.7 At gym / At home
     case 'gauge': turnGauge(el.dataset.region); break;   // v4.14 the check-in
@@ -6463,24 +6266,10 @@ function setSessionIntent(intent) {
   saveState();
   render();
 }
-// v4.3: cycle the warm-up length Short → Standard → Long and re-generate live.
-function cycleWarmupMode() {
-  const cur = warmupMode(state.settings);
-  state.settings.warmupMode = WARMUP_MODES[(WARMUP_MODES.indexOf(cur) + 1) % WARMUP_MODES.length];
-  saveState();
-  render();
-}
-// v4.4: cycle the cool-down length Short → Standard → Long and re-generate live.
-function cycleCooldownMode() {
-  const cur = cooldownMode(state.settings);
-  state.settings.cooldownMode = WARMUP_MODES[(WARMUP_MODES.indexOf(cur) + 1) % WARMUP_MODES.length];
-  saveState();
-  render();
-}
-// v4.5: cycle the daily-practice length Short → Standard → Long and re-generate live.
-function cycleDailyMode() {
-  const cur = dailyMode(state.settings);
-  state.settings.dailyMode = WARMUP_MODES[(WARMUP_MODES.indexOf(cur) + 1) % WARMUP_MODES.length];
+// Turn a block's length Short → Standard → Long and re-generate live (`key` as in lengthMode).
+function cycleLength(key) {
+  const cur = lengthMode(state.settings, key);
+  state.settings[key] = WARMUP_MODES[(WARMUP_MODES.indexOf(cur) + 1) % WARMUP_MODES.length];
   saveState();
   render();
 }
@@ -6604,7 +6393,7 @@ function logDailyPractice() {
   const entry = {
     date: new Date().toISOString(),
     day: state.dayStamp || localDayKey(),
-    mode: dailyMode(state.settings),
+    mode: lengthMode(state.settings, 'dailyMode'),
     exercises: exercises
   };
   stampDay(entry);
@@ -6973,55 +6762,23 @@ function saveRoutineFromEditor() {
 /* --- 10. Heuristics (Phase 4 — deterministic, offline, no LLM) ------------ *
  * All suggestions, never silent changes. Every function here is pure (takes
  * log/state as args) so the smoke test can exercise them directly.
- * Heuristic #3 (variety guarantee) lives in section 4 (selectVariety).
  *
  * Dismissal / re-show policy: dismissing a suggestion records the current
  * session index in state.dismissed[key]. The SAME key stays suppressed until
  * DISMISS_COOLDOWN more sessions have been finished (session index advances by
  * one per finish). If the underlying condition changes the key itself changes
- * (keys embed the target knob/value or the skipped name), so a genuinely new
+ * (keys embed the target value), so a genuinely new
  * suggestion always shows immediately regardless of cooldown.
  */
 
 const DISMISS_COOLDOWN = 3;                    // sessions to suppress an identical dismissed key
 const PARTLY_DONE = 0.6;                       // below this fraction a session, or a block, was left undone
-// v4.4: the cool-down length is now a mode toggle (settings.cooldownMode), not a volume-nudge
-// knob — only the unified moves count remains.
-const ALL_KNOBS = ['moves'];
-const RAISE_KNOBS = ['moves'];
-const KNOB_LABEL = { moves: 'number of moves' };
-
-function sliderRanges(routine) {
-  return (routine && routine.structure && routine.structure.sliders) || DEFAULT_RANGES;
-}
 
 // Fraction (0..1) of an entry's exercises marked done. Empty entry => 0.
 function sessionCompletion(entry) {
   const ex = (entry && entry.exercises) || [];
   if (!ex.length) return 0;
   return ex.filter((e) => e.done).length / ex.length;
-}
-
-// name -> knob map, derived from the routine so old logs still resolve. v3.0:
-// every selectable move maps to the single "moves" knob. v4.4: cool-down moves no longer map to
-// a knob (the cool-down is engine-assembled, length set by cooldownMode); warm-up never did.
-function buildKnobMap(routine) {
-  const b = (routine && routine.blocks) || {};
-  const map = {};
-  const add = (arr, knob) => (arr || []).forEach((ex) => {
-    if (ex && ex.name) loggedNames(ex).forEach((name) => { map[name] = knob; });
-  });
-  add(b.moves, 'moves');
-  // Tolerate pre-v3.0 logs whose names still live under the old block shape.
-  if (b.skill) { add(b.skill.staples, 'moves'); add(b.skill.varietyPool, 'moves'); }
-  if (b.core) { add(b.core.staples, 'moves'); add(b.core.varietyPool, 'moves'); }
-  add(b.weightsA, 'moves'); add(b.weightsB, 'moves');
-  add(b.machinesA, 'moves'); add(b.machinesB, 'moves');
-  return map;
-}
-
-function sameKnobs(a, b, keys) {
-  return !!a && !!b && keys.every((k) => a[k] === b[k]);
 }
 
 // v4.1: a session finished under a non-default intent or readiness, or changed for the day by the
@@ -7031,33 +6788,12 @@ function unmodifiedEntry(e) {
   return !!e && !e.intent && !e.readiness && !e.tweaked;
 }
 
-// Lowest-value raisable knob (most room to grow); tie-break by RAISE_KNOBS order.
-function pickRaiseKnob(settings, ranges) {
-  const cands = RAISE_KNOBS.filter((k) => settings[k] < (ranges[k] || DEFAULT_RANGES[k])[1]);
-  if (!cands.length) return null;
-  cands.sort((x, y) => (settings[x] - settings[y]) || (RAISE_KNOBS.indexOf(x) - RAISE_KNOBS.indexOf(y)));
-  return cands[0];
-}
-
-// Least-completed lowerable block's knob across the given entries; tie-break by ALL_KNOBS order. Only a
-// block that was itself left undone: a skipped warm-up or cool-down is no reason for fewer moves.
-function pickLowerKnob(entries, routine, settings, ranges) {
-  const knobMap = buildKnobMap(routine);
-  const agg = {};   // knob -> { done, total }
-  entries.forEach((e) => (e.exercises || []).forEach((ex) => {
-    const knob = knobMap[ex.name];
-    if (!knob) return;
-    agg[knob] = agg[knob] || { done: 0, total: 0 };
-    agg[knob].total++;
-    if (ex.done) agg[knob].done++;
-  }));
-  const cands = Object.keys(agg).filter((k) => settings[k] > (ranges[k] || DEFAULT_RANGES[k])[0] &&
-    agg[k].done / agg[k].total < PARTLY_DONE);
-  if (!cands.length) return null;
-  cands.sort((x, y) =>
-    (agg[x].done / agg[x].total) - (agg[y].done / agg[y].total) ||
-    (ALL_KNOBS.indexOf(x) - ALL_KNOBS.indexOf(y)));
-  return cands[0];
+// Were the main moves themselves left undone over these sessions? A skipped warm-up or cool-down is no
+// reason for fewer moves.
+function mainLeftUndone(entries, routine) {
+  const names = new Set([].concat(...((routine.blocks && routine.blocks.moves) || []).map(loggedNames)));
+  const main = [].concat(...entries.map((e) => e.exercises || [])).filter((ex) => names.has(ex.name));
+  return main.length > 0 && main.filter((ex) => ex.done).length / main.length < PARTLY_DONE;
 }
 
 // Would a normal day (no dial, no intent) be longer or shorter with the slider at `target`? v4.15.5: the moves that fit
@@ -7070,54 +6806,27 @@ function changesLength(st, target) {
 }
 
 /*
- * Heuristic #1 — volume nudge. Returns a suggestion object or null.
- *   RAISE: last 3 logged sessions all 100% AND all logged at the CURRENT slider
- *          values (so the streak really reflects today's load) -> raise a knob.
- *   LOWER: last 2 logged sessions both < 60% complete, at the CURRENT slider
- *          values too (else the banner is back the moment it is taken) -> lower
- *          the least-completed block's knob, if < 60% of that block was done.
- *   Sessions stamped with a non-default intent/readiness or a change by the Coach
- *   are excluded from both (a cleared "short" session is not a mandate to raise
- *   the base slider).
+ * Heuristic #1 — volume nudge: one move more or fewer. Returns a suggestion object or null.
+ *   RAISE: the last 3 logged sessions all 100%. LOWER: the last 2 both < 60%, their main moves too.
+ *   All of them logged at the slider's CURRENT value: only then do they speak of today's load, and the banner
+ *   is not back the moment it is taken. Sessions stamped with a non-default intent/readiness or a change by the
+ *   Coach count for neither (a cleared "short" session is not a mandate to raise the slider).
  *   Neither is offered when the session would stay as long as it is (changesLength).
  */
 function volumeNudge(st) {
-  const log = st.log || [];
-  const s = st.settings;
-  const ranges = sliderRanges(st.routine);
-  const sameLoad = (e) => unmodifiedEntry(e) && sameKnobs(e.settings, s, ALL_KNOBS);
+  const now = st.settings.moves;
+  const [lo, hi] = movesRange(st.routine);
+  const last = (n) => (st.log || []).slice(-n);
+  const all = (n, ok) => last(n).length === n &&
+    last(n).every((e) => unmodifiedEntry(e) && e.settings && e.settings.moves === now && ok(sessionCompletion(e)));
+  const offer = (kind, target, text, applyLabel) => !changesLength(st, target) ? null :
+    { kind, target, key: kind + ':moves:' + target, text: text + target + '?', applyLabel: applyLabel + target };
 
-  if (log.length >= 3) {
-    const last3 = log.slice(-3);
-    const all100 = last3.every((e) => sessionCompletion(e) >= 1);
-    if (all100 && last3.every(sameLoad)) {
-      const knob = pickRaiseKnob(s, ranges);
-      if (knob && changesLength(st, s[knob] + 1)) {
-        const target = s[knob] + 1;
-        return {
-          kind: 'raise', knob: knob, target: target,
-          key: 'raise:' + knob + ':' + target,
-          text: "You've cleared everything 3 sessions running — raise " + KNOB_LABEL[knob] + ' to ' + target + '?',
-          applyLabel: 'Raise to ' + target
-        };
-      }
-    }
+  if (all(3, (done) => done >= 1)) {
+    return now < hi ? offer('raise', now + 1, "You've cleared everything 3 sessions running — raise number of moves to ", 'Raise to ') : null;
   }
-
-  if (log.length >= 2) {
-    const last2 = log.slice(-2);
-    if (last2.every((e) => sameLoad(e) && sessionCompletion(e) < PARTLY_DONE)) {
-      const knob = pickLowerKnob(last2, st.routine, s, ranges);
-      if (knob && changesLength(st, s[knob] - 1)) {
-        const target = s[knob] - 1;
-        return {
-          kind: 'lower', knob: knob, target: target,
-          key: 'lower:' + knob + ':' + target,
-          text: 'Only partly finishing lately — ease ' + KNOB_LABEL[knob] + ' down to ' + target + '?',
-          applyLabel: 'Lower to ' + target
-        };
-      }
-    }
+  if (all(2, (done) => done < PARTLY_DONE) && now > lo && mainLeftUndone(last(2), st.routine)) {
+    return offer('lower', now - 1, 'Only partly finishing lately — ease number of moves down to ', 'Lower to ');
   }
   return null;
 }
@@ -7149,7 +6858,7 @@ function isDismissed(key, st) {
 }
 
 // The suggestion banners to show for the current session, minus dismissed ones.
-function computeSuggestions(st, build) {
+function computeSuggestions(st) {
   const list = [];
   const vol = volumeNudge(st);
   if (vol && !isDismissed(vol.key, st)) list.push(vol);
@@ -7160,9 +6869,7 @@ function computeSuggestions(st, build) {
 function applySuggestion(i) {
   const sg = renderedSuggestions[i];
   if (!sg) return;
-  if (sg.kind === 'raise' || sg.kind === 'lower') {
-    state.settings[sg.knob] = sg.target;
-  }
+  state.settings.moves = sg.target;
   saveState();
   render();
 }
@@ -7310,19 +7017,18 @@ if (typeof module !== 'undefined' && module.exports) {
     GYM_ONLY_AT_GYM_MULT, ENJOYMENT_DEFAULT, ENJOYMENT_ALWAYS, isAlwaysMove, enjoymentLabel, alwaysBudgets, moveEnjoyment, enjoymentFactor, moveEnjoymentFactor,
     slugify, uniqueTagId,
     moveGoalIds, moveChipIds, cardTags,
-    // v4.3 (Phase 5) — warm-up engine (pure)
-    buildWarmup, warmupContext, warmupMode, warmupModules, warmupRotationIndex, warmupModuleEligible, warmupModulePinned, warmupRotatePick,
+    // v4.3 (Phase 5) — module engine, warm-up (pure)
+    buildWarmup, warmupContext, lengthMode, moduleList, warmupRotationIndex, warmupModuleEligible, warmupModulePinned, warmupRotatePick,
     // v4.4 (Phase 6) — cool-down engine (pure)
-    buildCooldown, cooldownMode, cooldownModules,
+    buildCooldown,
     // v4.5 (Phase 7) — daily practice engine (pure)
-    buildDaily, dailyMode, dailyModules, dailyMovePassesGoals, DAILY_ROLES,
+    buildDaily, dailyMovePassesGoals, DAILY_ROLES,
     progressionParams, progressionLadder, currentLevel, restTarget,
     migrateRoutine, migrateRoutineV3, migrateRoutineV4, migrateRoutineV5, migrateRoutineV6, migrateRoutineV7, migrateRoutineV8, migrateRoutineV9, migrateRoutineV10, migrateRoutineV11, migrateRoutineV12, migrateRoutineV13, migrateRoutineV14, migrateRoutineV15, migrateRoutineV16, migrateRoutineV17, migrateRoutineV18, migrateRoutineV19, migrateRoutineV20, migrateRoutineV21, migrateRoutineV22, migrateRoutineV23, migrateRoutineV24, insertSeedMove, renameWarmupGroups, warmupGroups, isLegacyRoutine, migrateIntensity, normalizeState,
     // v2.5 Auto Superset (pure grouping + plan); v3.5 adds the bias predicate; v4.0 shares supersetPairOk (above)
     groupSupersets, supersetPlan, supersetRestTarget, wouldSuperset, sessionMoveCost,
     // Phase 4 heuristics (pure — take log/state as args)
-    lastCompletedIndex, sessionCompletion, buildKnobMap,
-    volumeNudge, pickRaiseKnob, pickLowerKnob,
+    lastCompletedIndex, sessionCompletion, volumeNudge,
     progressionReady, isDismissed, computeSuggestions,
     findExerciseByName, collectPools, moveErrors,
     // v3.9 Coach (pure-ish — applyCoachTool mutates the trial it's given); v4.8.5 adds deleteGoal

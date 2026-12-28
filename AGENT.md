@@ -15,7 +15,7 @@ only pick it up if the service-worker cache name was bumped.
 
 | File | Role |
 |---|---|
-| `app.js` | ALL logic, ~7.3k lines, single file. Section map below. |
+| `app.js` | ALL logic, ~7.0k lines, single file. Section map below. |
 | `routine-seed.json` | The data seed: goals, tags, families, main move pool, warm-up/cool-down/daily modules, prose `structure` notes that document the selection rules. Carries the data-schema `"version"`. |
 | `index.html` | Static shell only; app.js renders everything into it. Its Content-Security-Policy says what the page may run and reach. |
 | `styles.css` | All styling. |
@@ -62,7 +62,8 @@ only pick it up if the service-worker cache name was bumped.
 - **Generators**: `selectMoves` (scored pool picking: goalScores × goal weights × tag
   priority multipliers, recency boost, section diminishing returns), `buildWarmup`,
   `buildCooldown`, `buildDaily`, `buildSession`, `buildFutureSession`. All apply
-  `passesReadiness`; module-based builders drop modules emptied by gating.
+  `passesReadiness`. The three module blocks go through `assembleModules`: a rule for all of them goes there, one for a
+  single block into its builder's `choose` or `fits`.
 - **Completed work** (v4.11): `state.doneToday` keeps each ticked card as it was; `syncDone` (start of
   `render`) records it, `selectToday` / `keepDone` / `supersetPlan` put it back into any later
   rebuild. Never let a plan change drop, re-dose or regroup a completed card, and never let a tick
@@ -216,3 +217,4 @@ Note: what is behind the dots (`renderAdjustPanel`) is not in the page until the
 - v4.15.3: Short is two moves fewer than the day has without it, no longer than the slider says (`effectiveMoveBudget`).
 - v4.15.4: ▲ / ▼ and the line under them go by the move in the routine, not by the card (`ladderMove`): a card may hold a dose for today only.
 - v4.15.5: one move more or fewer is offered only when it changes how long a normal day is (`changesLength`).
+- v4.15.6: warm-up, cool-down and daily practice share one engine (`assembleModules`); no change on screen.

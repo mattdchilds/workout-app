@@ -2623,3 +2623,16 @@ The cache is `tumble-trainer-v4.15.5`; no data-schema change.
   moves. With the slider at 10 "raise number of moves to 11?" and "ease number of moves down to 9?" both gave the same session.
 - A normal day is one with no dial and no intent, so a sore knee today neither hides the offer nor brings it.
 - `smoke.js` tries every number of moves, at the gym and at home (`offersCount`).
+
+## v4.15.6 — One engine for the three module blocks
+
+The cache is `tumble-trainer-v4.15.6`; no data-schema change, nothing on screen changes.
+
+- **Warm-up, cool-down and daily practice are put together by one function** (`assembleModules`): pinned modules, the turn of a `pick`, the
+  dials, completed cards and the order by role stood there three times. `buildWarmup`, `buildCooldown` and `buildDaily` keep only what is
+  their own: which modules a length takes in, and what keeps a move out.
+- One each, where there were three: the length of a block (`lengthMode`), its modules (`moduleList`), its button (`renderLengthToggle`)
+  and the tap on it (`cycleLength`). The order of a block is that of its roles list; the `..._ROLE_ORDER` lists are gone, so the refusal of
+  an unknown warm-up role names the roles in that order too.
+- `volumeNudge` speaks of the one slider there is since v4.4, not of "knobs"; its rules are the same.
+- The superset bias, hidden since v4.8.5, stays as it is.

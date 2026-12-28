@@ -53,6 +53,18 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it.
 
+- **2026-12-27, Check, simplify: the warm-up, cool-down and Daily builders, their buttons, the offer of a move more or fewer (v4.15.6).**
+  `app.js` is 294 lines shorter (7,343 to 7,049). The three builders held the same engine three times, so the fault of v4.15.2 had to be mended
+  in each; now it is one, `assembleModules`. The length of a block, its button and the tap on it stood there three times too, and the offer
+  was written for several sliders where one is left (SPEC v4.15.6).
+  Proof: old `app.js` against new in Node, 300 random states (dials, intents, lengths, goals, logs, 2,274 completed cards put back): the
+  warm-up, cool-down, Daily, session, look ahead, offers (34 up, 58 down) and the HTML of the Gym and Daily tabs are the same each time; Settings, Moves,
+  what the Coach is told and the deletion of a goal in 30. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
+  What differs: the refusal of an unknown warm-up role names the roles in another order.
+  Left alone: the superset bias, some 45 lines that do nothing since v4.8.5; SPEC says to keep them so that the slider can return.
+  The waiting patch for Harder and Short no longer fitted: made anew on this version, the same change; both patches pass `git apply --check`, and `smoke.js` passes on a copy with this one in (1 day, seed 3).
+  Not covered: a real phone. Not looked at for this check: the migrations, `smoke.js`, `styles.css`.
+
 - **2026-12-27, Check, bugs: "raise number of moves" that changed nothing (v4.15.5).** Found by reading `volumeNudge` after the Short of v4.15.3: the
   same cause. On the real functions in Node, 24 sessions in a row at each number of moves: at home with the slider at 10 the offer of one more, after all was
   done, gave the very same session 21 times of 21, and so did one fewer, after little was done, 22 of 22. Taken, it came again some sessions later, one

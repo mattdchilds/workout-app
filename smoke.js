@@ -513,7 +513,7 @@ function inPage() {
       buildSession(st).blocks.concat({ exercises: buildDaily(st) }).forEach((b) => b.exercises.forEach((ex) => { st.checks[ex.name] = true; }));
       document.querySelector('[data-action="tab"][data-view="today"]').click();
       told(') [wrist light, intent Short, at home]: ', 'that a session was made another one on purpose');
-      told('Daily practice (' + dailyMode(st.settings) + ') [wrist light, intent Short]: ', 'the same of a Daily day');
+      told('Daily practice (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light, intent Short]: ', 'the same of a Daily day');
       if (coachSystemPrompt().includes('Auto-completed')) errs.push('the Coach reads "Auto-completed" as a note of his');
       this.back(was);
       return errs;
