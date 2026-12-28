@@ -92,6 +92,7 @@
  *     the history does not hold the same version twice in a row (once);
  *   - on a small phone (360 px) with a bar of its own at the bottom, no tab, card or row is wider than its place, also
  *     with a long word in a move's name, and the tabs keep their height (once);
+ *   - a new release with a file missing leaves the old one whole (once);
  *   - the Home button is on every tab, and asks before it leaves what is half typed (once);
  *   - each tab opens where he left it, one not seen yet at its top (once), and so does a new day.
  * A failure prints the seed and the last clicks, which replay it exactly.
@@ -2163,6 +2164,18 @@ async function main() {
     await page('rollBack');
     trail.push('(rolled back to an old routine)');
     await whole('after a roll back to an old routine');
+    trail.push('(a new release with a file missing)');
+    net.next = '.broken';
+    net.gone = 'styles.css';
+    await show(other, true);
+    await show(mine, false);
+    await until('caches.has("' + cache + '.broken").then((has) => has && navigator.serviceWorker.getRegistration()).then((r) => !!r && !r.installing)',
+      'an app left open did not try the new release');
+    check(await ev('caches.open("' + cache + '").then((c) => c.keys()).then((k) => k.length)') >= assets ? []
+      : ['a new release with a file missing took the place of the whole one']);
+    await reload();
+    check((await page('snap')).failed ? ['after a new release with a file missing, the app does not start'] : []);
+    net.gone = '';
     trail.push('(a new release, with the app left open)');
     await ev('__smoke.tab("today"), window.__old = true, caches.open("another-app").then(() => 1)');
     net.next = '.next';

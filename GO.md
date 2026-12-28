@@ -66,6 +66,16 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-28, free time: does a new release always arrive whole on the phone (`smoke.js`, no release).** The queue was empty. Never looked at before. No fault found.
+  The fear: GitHub's servers keep each file up to 10 minutes, so a phone could store the new version with an old file in it, and keep that until the next release.
+  Measured on one real push: `sw.js`, `app.js`, the styles, the page and the seed asked for every 2 s, all of them copied on the servers beforehand. 53 s in, all were new
+  in the same round, and none went back to old in the 90 s after. So no version number behind the addresses in `sw.js`: it would mend nothing seen.
+  A release with a file missing: the old one stays whole and the app starts; `smoke.js` now does this once, just before its new release.
+  Proof: it passes (2 days, seed 1); on a copy whose `sw.js` takes what it can get it fails there (0 days, seed 2).
+  Looked at with it, by reading, nothing found: a card with rounds done, ticked by its box instead of its dots; New chat while the Coach is at work.
+  Six old lines of the Menu now say first, in plain words, what is wrong.
+  Not covered: a deploy seen from other servers than the two groups that answered here (New York, Washington); less than 2 s; a real phone.
+
 - **2026-12-28, Check, simplify: the app's own test, `smoke.js` (no release).** Free time: the queue was empty. The last file not looked at for this.
   2,301 lines are now 2,198, 147 thousand characters 133. What stood in up to 13 checks each for itself is there once: a tap, a tab, a slider, the Coach's Apply,
   the roll back, the stand-in for OpenAI, a file caught at its download, waiting, a reload. No check went out.
