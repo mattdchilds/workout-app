@@ -1,5 +1,7 @@
 # Tumble Trainer v2 — Feature Spec (Claude Code handoff)
 
+The story of the app, oldest first: a later section outranks an earlier one. What holds today, in short: `AGENT.md`.
+
 ## Context
 Existing app: single-file PWA (index.html = all logic/styles, sw.js offline cache,
 manifest.webmanifest). State in localStorage key "tumbleTrainer.v1":

@@ -7,7 +7,7 @@ service worker, and you'll see an init error page instead of the app.
 
 Quick start
 -----------
-1. Open a terminal in this folder (h:\Projects\Workout App).
+1. Open a terminal in this folder (I:\Workout App).
 2. Start a local web server. Any of these works:
 
      python -m http.server 8080
@@ -61,7 +61,8 @@ data changes:
   - Nuclear option: DevTools > Application > Service Workers >
     Unregister, then Clear storage > Clear site data (NOTE: clearing
     site data also wipes your saved routine/log in localStorage —
-    export a backup first from the Settings tab).
+    export a backup first from the Settings tab. On the phone it
+    wipes ALL apps at mattdchilds.github.io, not only this one).
 
 Your data
 ---------
@@ -75,5 +76,5 @@ export — it never leaves this device except in calls to OpenAI.
 Dev notes
 ---------
 - No build step, no dependencies: plain HTML/CSS/JS.
-- Headless smoke checks: node --check app.js  (app.js also exposes a
-  module.exports hook so pure functions can be required from Node).
+- The test: node smoke.js  (the real app in a hidden browser, half a
+  minute; run it before every push). More on it: AGENT.md.

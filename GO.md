@@ -20,6 +20,11 @@ What waits on your eyes or a decision. Delete an entry once answered.
   written, so each question costs you less than half as much, if it thinks about as long. Yes: it moves. No: it stays; OpenAI has set no end date for the old one. (Half a minute.)
   For the go that reads his answer: `OPENAI_MODEL` in `app.js`, the name in the comments beside it, then the release. By OpenAI's docs (12-28) it takes the same request; no key here to try it.
 
+- **May the old plan of July go out of the project?** `REDESIGN.md`, 562 lines, is the plan for version 4. Most of it is built, some of it you overruled later, and three ideas in it
+  were never built: tricks as goals of their own kind, a strip with the week's impact, flexibility as a goal with a weight. Yes: the file goes, and git keeps it.
+  No: it stays, marked as outdated. Nothing in the app changes either way. (Half a minute.)
+  For the go that reads his yes: `git rm REDESIGN.md`, its line in `AGENT.md` says where it lies in git, and the comment in `app.js` that names it ("The module engine") goes with the next release.
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -63,6 +68,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: the notes, true or outdated (no release).** The queue was empty. `REDESIGN.md`, `HOW-TO-RUN.txt` and the top of `SPEC.md` had not been looked at for this.
+  `REDESIGN.md` (562 lines) was called the plan of record, but told of things long gone: the 24 h feedback, a Coach locked out of three blocks, a skills panel never built.
+  `AGENT.md` now says not to go by it; whether it may go is a question (For Matthew). Its one rule that stood in no guide is in `AGENT.md` now: same state, same session.
+  `HOW-TO-RUN.txt` had an old folder and no word of `smoke.js`, nor that to clear the site's data on the phone wipes all his apps at that address.
+  Proof: by reading, each phase of the plan has its section in `SPEC.md` or is under **In short** as never built; the rule holds in `app.js` (no `Math.random`, no clock in the planner);
+  every name in backquotes in `AGENT.md` is in the code, by a script. Both patches under For Matthew still fit (`git apply --check`). `smoke.js` passes (2 days, seed 1).
+  No app file changed.
 
 - **2026-12-28, free time: no tool of the Coach's twice (v4.18.9).** The queue was empty. From the Menu.
   The three `..._daily_move` tools were the `..._module_move` ones for the Daily block. Out they went, with the lines on them in the prompt; the note
@@ -225,6 +238,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Home asks first only when text is half typed, the Coach is at work or its proposal is not applied; none on the two error screens. `home-page` in localStorage is
   shared by all his apps, on purpose (v4.15.0).
 - A routine or backup that has a move without a name, or two of one name, still loads; only new edits are refused.
+- Never built of the July plan for v4, and not asked for since: tricks (back tuck, aerial) as goals of their own kind that raise the weights of what they need,
+  a strip with the week's impact, flexibility as a goal with a weight. `REDESIGN.md`, sections 2.2 and 5.
 
 **Dead ends, and what looks like a fault and is none**
 - A larger area to tap round the set dots and ticks: the browser helps a finger that lands beside already (a tick takes taps on

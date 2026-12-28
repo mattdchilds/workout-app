@@ -21,9 +21,9 @@ only pick it up if the service-worker cache name was bumped.
 | `styles.css` | All styling. |
 | `sw.js` | Service worker. `const CACHE = 'tumble-trainer-vX.Y.Z'` is the human-facing release version. |
 | `smoke.js` | The test (see Verification). Not part of the app: no release bump for a change to it. |
-| `SPEC.md` | Running changelog/spec. Append one `## vX.Y — Title` section per release (match prior sections' style). |
-| `REDESIGN.md` | v4 architecture plan of record. Only touch when the plan itself changes. |
+| `SPEC.md` | Running changelog/spec, newest last: a later section outranks an earlier one. Append one `## vX.Y — Title` section per release (match prior sections' style). |
 | `HOW-TO-RUN.txt` | Serving, phone install, cache-refresh instructions. |
+| `REDESIGN.md` | The plan for v4, of July: carried out, overruled or never built, so do not go by it. `SPEC.md` tells what came of each part. |
 | (not in the repo) | The user's own to-do list is `I:/todo-inbox` on the PC: `python I:/todo-inbox/todo.py` prints this project's queue, `done ID "result"` takes a finished one off. He adds to it on the Go page (PC and phone); this app has no button for it. |
 
 ## Two independent version numbers
@@ -155,6 +155,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - ▲ / ▼ and the line under them go by the move in the routine (`ladderMove`): a card may hold a dose for today only (v4.15.4).
 
 **The planner**
+- Same state, same session: no chance and no clock in what builds one, a new input goes in `state`. The look ahead, and each redraw of today, build on it (v4.0).
 - Short, and the offer of a move more or fewer, go by how long the day really is, not by the slider: the moves that fit may run out
   first (`effectiveMoveBudget`, v4.15.3; `changesLength`, v4.15.5). Sessions with a dial, an intent or a change by the Coach (`tweaked`) count for no offer.
 - In a `pick` module a move that a dial keeps out gives its turn to the next one (`moduleMoves`, v4.15.2).
