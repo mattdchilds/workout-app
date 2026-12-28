@@ -2773,3 +2773,13 @@ years of made-up sessions.
 - **`buildFutureSession` copies the state without the log, the Daily log and the old routines.** It did so for all of them at each drawing of a coming
   session, and only the log is read.
 - **`selectMoves` looks for a move in the last six sessions only.** Further back counts the same as never, but a move never done was looked for in the whole log.
+
+## v4.18.7 — The Coach's edits are not forced into a strict form
+
+The cache is `tumble-trainer-v4.18.7`; no data-schema change. Found by holding the request against OpenAI's docs.
+
+- **Each tool goes out with `strict: false`** (`coachFetch`). With nothing said, the Responses API makes a tool strict where it can: every optional
+  field is asked for, and an object whose fields are not listed may be closed, so that it can only come back empty. Such are the `patch` of
+  `update_move`, `update_module`, `update_module_move` and `update_daily_move`, and the dose of `tweak_today_dose`. What comes back was, and is, checked in
+  `applyCoachTool`.
+- `smoke.js` looks at it (`coachTyping`).

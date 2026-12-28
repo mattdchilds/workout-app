@@ -16,6 +16,10 @@ What waits on your eyes or a decision. Delete an entry once answered.
   history and Routine editor become rows that open, each with how it stands: key set, 64 sessions, 7 (1b, 1c). 3. The number beside a slider moves along with your
   finger, behind the dots too; now it waits until you let go. I:/go/data/shown/tumble-design-20261228. Yes, or which ones. (One minute.)
 
+- **Shall the Coach move to OpenAI's newer, cheaper model?** It runs on GPT-5.6 Sol. GPT-6.2 Sol costs $2 instead of $5 for a million tokens read and $10 instead of $30
+  written, so each question costs you less than half as much, if it thinks about as long. Yes: it moves. No: it stays; OpenAI has set no end date for the old one. (Half a minute.)
+  For the go that reads his answer: `OPENAI_MODEL` in `app.js`, the name in the comments beside it, then the release. By OpenAI's docs (12-28) it takes the same request; no key here to try it.
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -60,6 +64,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, bugs: does the Coach still fit what OpenAI offers (v4.18.7).** Free time: the queue was empty. The request held against OpenAI's docs of today.
+  Found: the tools went out without `strict`. The Responses API then makes them strict where it can: optional fields are asked for, and an object whose fields are not listed may be closed,
+  so that it comes back empty. That is how each change to a move is written (`patch`), and today's dose. Now `strict: false` is said (SPEC v4.18.7).
+  Whether it did go wrong for him is not known: the docs say "when possible", else it falls back by itself. Another project's pull request (AltairaLabs/PromptKit 2765) tells of such an empty object.
+  Proof: `smoke.js` looks at each tool that goes out and passes (2 days, seed 1); that check was not run on the old `app.js`.
+  Nothing found, by reading the docs: the model has no end date for the API (the one of 12-23 is for ChatGPT and Codex only), its effort `medium`, `store: false` with the encrypted reasoning.
+  Both patches under For Matthew still fit this version (`git apply --check`).
+  Not covered: the real OpenAI (no key here).
+  Trap: OpenAI's docs can be read as text: put `.md` behind the address of a page (developers.openai.com/api/docs/...).
 
 - **2026-12-28, free time: how fast a tap answers after a year of sessions (v4.18.6).** The queue was empty. Never measured before.
   The look ahead copied the whole history at each drawing, and the planner looked for a move never done in all of it, where only the last six sessions count. Both mended.

@@ -5216,7 +5216,9 @@ async function coachFetch(key, instructions, input, tools) {
         model: OPENAI_MODEL,
         instructions: instructions,
         input: input,
-        tools: tools,
+        // v4.18.7: with nothing said OpenAI makes the tools strict where it can: a field we leave optional is then asked
+        // for, and a `patch`, whose fields are not listed, may only be empty. applyCoachTool checks what comes back.
+        tools: tools.map((t) => Object.assign({ strict: false }, t)),
         tool_choice: 'auto',
         reasoning: { effort: OPENAI_REASONING_EFFORT },   // Responses API nests it (chat used reasoning_effort)
         // v4.18.2: else OpenAI keeps each question, with his profile and log in it, for 30 days. With nothing kept there,

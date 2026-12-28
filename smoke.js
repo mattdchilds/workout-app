@@ -846,6 +846,7 @@ function inPage() {
         const body = JSON.parse(opts.body);
         asked.push(body.input.length);
         if (body.store !== false) errs.push('OpenAI is not told to keep nothing of a question');
+        if (!body.tools.length || body.tools.some((t) => t.strict !== false)) errs.push('OpenAI may make a tool of the Coach strict, and its patch empty');
         const answer = answers.shift();
         if (!answer) throw new TypeError('Failed to fetch');
         return new Response(JSON.stringify(answer));
