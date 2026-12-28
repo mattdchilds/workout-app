@@ -77,15 +77,24 @@ Candidate free-time work, one line each.
   when he only wants to start over, so either it goes too or the question says that it stays: a proposal.
 - **The page for a failed start speaks the code's language.** "seed fetch 404. Try reloading.", with no button to do so. Seen by running it. Plain words
   and a button: a proposal. Rare, as the files are kept on the phone.
-- **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick twice. With a year of sessions (0.7 MB) that is a third of the time of a tap, some 25 of 80 ms on
-  this PC at a quarter of its speed; after three years (2 MB) some 90 of 180. Mend: the two logs under a key of their own, written only when a day
-  is logged. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
+- **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick only once since v4.18.11. With 300 sessions and ten old routines (1.1 MB) that one save is
+  some 56 of the 105 ms of a tick, on this PC at a quarter of its speed. Mend: the two logs and the old routines under a key of their own, written only when they
+  change. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
 - **The phone's Back button leaves the app from every tab.** So also out of the look ahead or a talk with the Coach, which is lost when the phone then ends the
   app. By reading: nothing in `app.js` listens to it. Back could go to the Gym tab first. He would notice: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: a tick is saved once, not twice (v4.18.11).** The queue was empty. From the Menu (taps get slower), the half of it that needs no new way of storing.
+  A tick was saved as tapped, then again with the card as `syncDone` keeps it. Each save writes all, also the ten old routines (some 290 KB), which the Menu had not counted.
+  Measured in a hidden browser at a quarter of this PC's speed, ten old routines each time, saving in one tick before and after: 26 and 15 ms with no session, 47 and 28 with 70, 100 and 56 with 300.
+  The whole tick with 300: 152 and 105 ms. With 70: 87 and 83, but the PC was busier in the second run (what did not change took half as long again).
+  Proof: `smoke.js` passes (2 days, seed 1) with a new check: after each random click the stored text is the state, and a tick, a set or a round saves once. That check was not run on the old `app.js`.
+  All five patches under For Matthew still fit (`git apply --check`), not tested anew.
+  Left on purpose: a change of the plan (a length, a dial) that brings a card already ticked on the other tab may still save twice; it is rare.
+  Not covered: a real phone, his own data.
 
 - **2026-12-28, free time: the Daily tab, day after day (a question, no release).** The queue was empty. From the Menu; the tab was never tried by itself.
   By running, ten days on it alone in a hidden browser with the clock moved on: every card ticked, the count and the log of each day right, no error. But all ten days had the same cards.
@@ -219,18 +228,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   notes in the seed say that pinned care changes only when he asks. Leg curl with the knee at Skip: seen, not judged, its `loads` are empty by choice.
   Not covered: his own routine, where moves may have been changed; a real phone.
 
-- **2026-12-28, Check, tests: the start when things go wrong (v4.18.4).** Free time: the queue was empty. From the Menu: the two parts the test never ran.
-  The start from data of version 1 had two faults, by running: a short cool-down came out as Standard, and "Start empty" on the page for unreadable data
-  brought that old data back. But no phone can have such data here: no commit ever wrote it, and the address was first published on 07-10, a day after version 2
-  was made. So that code went out instead of being mended (SPEC v4.18.4).
-  The page that says the app could not start does its work: with the routine file missing (404), cut off or no network it shows, and the next start is good.
-  Proof: `smoke.js` now makes such a start fail (404) and looks that what is stored stays as it was; it also presses both buttons of the page for unreadable data, which
-  nothing did before: the file is the stored text as it is, "Start empty" is empty and leaves the OpenAI key. It passes (2 days, seed 1). The new checks were not tried on a broken copy.
-  Not covered: a real phone; the `file://` text of that page.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -283,7 +283,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations and `smoke.js` 12-28 (above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
-- Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
+- Tests: a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - A year of training, and ten days on the Daily tab alone: 12-28 (above).
 - Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).

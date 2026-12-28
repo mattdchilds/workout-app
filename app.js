@@ -2833,12 +2833,13 @@ function restTarget(ex, blockKey) {
 
 /* --- 6. Rendering --------------------------------------------------------- */
 
-function render() {
+function render(changed) {
   if (typeof document === 'undefined') return;   // no-op under Node (smoke tests call mutators directly)
   // v4.8.1: roll over a stale calendar day before drawing (cheap string compare on the common
   // path). Only mutates state/saves; it never calls render(), so this cannot recurse.
   rolloverNewDay();
-  syncDone();
+  // v4.18.11: `render(true)` saves too, once for the tap and what syncDone makes of it. A save writes the whole history.
+  if (syncDone() || changed) saveState();
   const y = window.scrollY;
   renderTabs();
   const view = document.getElementById('view');
@@ -5558,8 +5559,7 @@ function onChange(e) {
     // per-move check for each.
     if (ex && ex.isSuperset) {
       toggleSuperset(ex, el.checked);
-      saveState();
-      render();
+      render(true);
       return;
     }
     // v2.4.1: warm-up group cards are a single check unit with no set circles —
@@ -5578,8 +5578,7 @@ function onChange(e) {
         endRest([ex]);
       }
     }
-    saveState();
-    render();
+    render(true);
   } else if (action === 'setting') {
     state.settings[el.dataset.key] = +el.value;
     saveState();
@@ -5682,8 +5681,7 @@ function roundDone(card, k) {
     delete state.checks[card.name];                        // dropped below complete — unmark
     card.moves.forEach((ex) => { delete state.checks[ex.name]; });
   }
-  saveState();
-  render();
+  render(true);
 }
 
 // Every set of a card is done: tick it and each of its moves, and end its rest clock.
@@ -5754,8 +5752,7 @@ function setDone(ex, blockKey, k) {
   } else if (state.checks[ex.name]) {
     delete state.checks[ex.name];               // dropped below complete — unmark
   }
-  saveState();
-  render();
+  render(true);
 }
 
 // v4.13.19: every tab opens where he left it, one not seen today at its top.
@@ -5821,7 +5818,7 @@ function cycleLength(key) {
 /*
  * v4.11: bring state.doneToday in line with the checks. render() calls it before building a view,
  * so every tick is recorded under the settings it was made with, before anything can change the
- * plan. An item both tabs show is recorded for both. Un-ticking removes the record.
+ * plan. An item both tabs show is recorded for both. Un-ticking removes the record. True when that changed something.
  */
 function syncDone() {
   const before = JSON.stringify(state.doneToday);
@@ -5862,7 +5859,7 @@ function syncDone() {
     buildDaily(state).forEach((ex) => add('daily', 'daily', ex.name, [ex]));
     buildCooldown(state, 'daily').forEach((ex) => add('daily', 'cooldown', ex.name, [ex]));
   }
-  if (JSON.stringify(done) !== before) saveState();
+  return JSON.stringify(done) !== before;
 }
 
 // True when the move was completed today (on either tab).

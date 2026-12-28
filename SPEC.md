@@ -2813,3 +2813,12 @@ contrast of all text on ten screens; 4.5 : 1 is what small text needs.
   are no longer faded. The same for the Superset label, the scores on the Moves tab and the rest clock.
 - **A completed card** is faded to 80 %, not 60: the doses in a superset and "next time" on it went from 3.0 to 4.2 : 1. It is still dimmer than one to do.
 - The hints in empty boxes have the app's grey (`--muted`), not the browser's. Hearts not given can be seen (1.7, now 3.3 : 1).
+
+## v4.18.11 — One save a tick
+
+The cache is `tumble-trainer-v4.18.11`; no data-schema change. Nothing looks or works differently.
+
+- **A tick saves once.** It was saved as tapped, and again with the card as `syncDone` keeps it, and each save writes everything: all sessions, and up to
+  ten old routines. `render(true)` now saves both at once. In a browser at a quarter of the PC's speed the two saves took 26 of the 70 ms of a tick with a full
+  routine history and no session yet, 47 of 87 with 70 sessions, 100 of 152 with 300; the one takes about half of that.
+- `smoke.js` looks after every random click whether the state is stored as it is, and that a tick, a set or a round saves once.

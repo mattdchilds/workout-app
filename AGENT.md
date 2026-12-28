@@ -146,6 +146,7 @@ Each line is a rule that still binds; the fault behind it is in SPEC.md under it
 it leaves such a rule, and a line that a later one replaces goes out.
 
 **Completed work and the day**
+- A tick, a set or a round is saved by `render(true)`, once with what `syncDone` makes of it: no `saveState()` before it (v4.18.11).
 - Call `completeFull` wherever a dose changes other than by ▲ / ▼: a dose down to the sets already done is done (v4.13.15).
 - State of one day only is cleared in `clearDay`, for days with and without gym work alike (v4.14.2).
 - The Gym and the Daily tab share the tick of a card both show; with a gym session logged that day it is of that session, else of the Daily day (v4.18).

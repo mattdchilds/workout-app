@@ -41,7 +41,7 @@
  *     the supersets;
  *   - no card has a tag of a goal at weight 0, and the number on each other tag is the goal's weight ×
  *     the move's score (a superset: the average of its moves);
- *   - state survives a reload unchanged;
+ *   - state survives a reload unchanged; after every click it is stored as it is, a tick by one save;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
  *     when ▲ was tapped after the tick; the new day keeps the routine, the settings, the ladder steps and the
  *     older log, starts with all dials at good, and Day A and B take turns;
@@ -222,6 +222,7 @@ function inPage() {
   const STORE = 'tumbleTrainer.v2';
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  let saves = 0;                    // by the last random click, if that was a tick, a set or a round
   const tap = (sel) => $(sel).click();
   const tab = (view) => tap('[data-action="tab"][data-view="' + view + '"]');
   const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -474,13 +475,17 @@ function inPage() {
     ready: () => !!$('#tabs [data-action="tab"], .init-error'),
     state: () => JSON.stringify(sorted(state())),
     snap() {
+      const unsaved = [];
+      if (localStorage.getItem(STORE) !== JSON.stringify(state())) unsaved.push('what is stored is not what the app shows');
+      if (saves > 1) unsaved.push('one tick saved ' + saves + ' times');
+      saves = 0;
       const plan = { warmup: [], main: [], cooldown: [] };
       const build = session();
       build.blocks.forEach((bl) => {
         const names = bl.exercises.map((ex) => ex.name);
         plan[plan[bl.key] ? bl.key : 'main'].push(...names);
       });
-      return { failed: !!$('.init-error'), done: state().doneToday, plan, wrong: misdrawn().concat(mistagged(), broken(build)), sets: setsShown(),
+      return { failed: !!$('.init-error'), done: state().doneToday, plan, wrong: misdrawn().concat(mistagged(), broken(build), unsaved), sets: setsShown(),
         supersets: Object.keys(state().checks).filter((k) => k.indexOf('superset:') === 0) };
     },
     // On the state of a first start: each control that keeps moves out, by its own button. Afterwards all is as it was.
@@ -720,7 +725,12 @@ function inPage() {
       if (el.type === 'range') {
         what += ' = ' + slide(el, +el.min + Math.round(((c * pool.length) % 1) * (el.max - el.min)));
       } else {
+        const real = Storage.prototype.setItem;
+        saves = 0;
+        Storage.prototype.setItem = function (...args) { saves++; return real.apply(this, args); };
         el.click();
+        Storage.prototype.setItem = real;
+        if (!['check', 'set-done', 'round-done'].includes(d.action)) saves = 0;   // a change of the plan may take two
       }
       return what;
     },
