@@ -4269,13 +4269,13 @@ const COACH_MOVE_SCHEMA = {
   required: ['name', 'section', 'why', 'dose', 'goalScores']
 };
 
-// v4.8.7: a DAILY practice module move (blocks.dailyModules[].moves entry). Validated by
+// A move in a warm-up, cool-down or Daily module: one shape for the three blocks. Validated by
 // validateWarmupMove = validateStatic (+ optional loads): name/dose/goals/why are all REQUIRED
 // (goals a NON-EMPTY array of goal ids — training or care), plus optional loads and progression.
-// No `section`/`goalScores` (those are the pool's shape); daily moves carry `goals` instead.
-const COACH_DAILY_MOVE_SCHEMA = {
+// No `section`/`goalScores` (those are the pool's shape); module moves carry `goals` instead.
+const COACH_MODULE_MOVE_SCHEMA = {
   type: 'object',
-  description: 'A daily practice module move (blocks.dailyModules[].moves entry). Done every day and logged in Daily history — keep doses light and sub-maximal.',
+  description: 'A move in a warm-up, cool-down or Daily module. The Daily block is done every day and logged in Daily history — keep its doses light and sub-maximal (maintenance, not training volume).',
   properties: {
     name: { type: 'string', description: 'unique across the WHOLE routine (pool + every warm-up/daily/cool-down module move) — per-move state is keyed by bare name' },
     why: { type: 'string', description: 'one-line rationale shown on the card' },
@@ -4304,7 +4304,7 @@ const COACH_MODULE_SCHEMA = {
     contexts: { type: 'array', items: { type: 'string', enum: WARMUP_CONTEXTS }, description: 'omit to allow all contexts' },
     pinnedIn: { type: 'array', items: { type: 'string', enum: WARMUP_CONTEXTS }, description: 'contexts where this module is always included' },
     pick: { type: 'integer', minimum: 1, description: 'optional rotating move count, no larger than moves.length' },
-    moves: { type: 'array', items: COACH_DAILY_MOVE_SCHEMA, minItems: 1 }
+    moves: { type: 'array', items: COACH_MODULE_MOVE_SCHEMA, minItems: 1 }
   },
   required: ['id', 'name', 'role', 'moves']
 };
@@ -4448,7 +4448,7 @@ const COACH_TOOLS = [
     parameters: { type: 'object', properties: {
       block: COACH_BLOCK_SCHEMA,
       moduleId: { type: 'string' },
-      move: COACH_DAILY_MOVE_SCHEMA
+      move: COACH_MODULE_MOVE_SCHEMA
     }, required: ['block', 'moduleId', 'move'] }
   },
   { type: 'function',
@@ -4467,27 +4467,6 @@ const COACH_TOOLS = [
       block: COACH_BLOCK_SCHEMA,
       name: { type: 'string' }
     }, required: ['block', 'name'] }
-  },
-  { type: 'function',
-    name: 'add_daily_move',
-    description: 'Add a move to a DAILY practice module. moduleId is the id of one of the Daily modules (blocks.dailyModules). The daily block is done EVERY day and logged in Daily history, so doses must stay light / sub-maximal (maintenance stim/skill/armor, not training volume). Move name must be unique across the whole routine.',
-    parameters: { type: 'object', properties: {
-      moduleId: { type: 'string' },
-      move: COACH_DAILY_MOVE_SCHEMA
-    }, required: ['moduleId', 'move'] }
-  },
-  { type: 'function',
-    name: 'update_daily_move',
-    description: 'Shallow-merge a patch onto the daily move matched by EXACT name (searched across all daily modules). dose, goals, loads and progression are replaced wholesale when present in the patch. ' + COACH_PATCH_NOTE + ' A new name must be unique across the whole routine.',
-    parameters: { type: 'object', properties: {
-      name: { type: 'string' },
-      patch: { type: 'object', description: 'partial daily-move fields to overwrite' }
-    }, required: ['name', 'patch'] }
-  },
-  { type: 'function',
-    name: 'delete_daily_move',
-    description: 'Remove the daily move with this exact name (searched across all daily modules). Refused for the last remaining move of a module — add its replacement first, then delete.',
-    parameters: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] }
   },
   // v4.8.8 — today-only session tweaks. These edit ONLY today's generated session instance (the main
   // gym blocks: floor/weights/machines), never the routine/pool/goals, and are auto-cleared when the
@@ -4594,9 +4573,6 @@ function applyCoachTool(name, args, trial) {
   const ok = (summary) => ({ ok: true, summary: summary });
   const err = (msg) => ({ ok: false, error: name + ': ' + msg });
   args = args || {};
-  // The ..._daily_move tools are the ..._module_move ones for the Daily block.
-  const tool = name.replace('_daily_', '_module_');
-  if (tool !== name) args = Object.assign({}, args, { block: 'daily' });
   const moves = () => (trial.routine.blocks && trial.routine.blocks.moves) || [];
   const findMove = (n) => moves().find((x) => x && x.name === n);
 
@@ -4676,9 +4652,9 @@ function applyCoachTool(name, args, trial) {
     if (wrong) return err(wrong);
   }
 
-  if (tool.includes('_module') && !mods) return err('block must be warmup, cooldown or daily');
+  if (name.includes('_module') && !mods) return err('block must be warmup, cooldown or daily');
 
-  switch (tool) {
+  switch (name) {
     case 'add_move': {
       const m = args.move;
       if (!m || typeof m !== 'object') return err('missing "move" object');
@@ -5114,8 +5090,8 @@ function coachSystemPrompt() {
     '- Tools edit blocks.moves (the generator pool), routine.tags, routine.goals, tag priorities, goal',
     '  weights, and every warm-up / cool-down / Daily module and move.',
     '- Use add_module / update_module / delete_module for module structure. Use add_module_move /',
-    '  update_module_move / delete_module_move for moves inside any of those three blocks. The older',
-    '  add_daily_move / update_daily_move / delete_daily_move tools remain valid shortcuts for Daily moves.',
+    '  update_module_move / delete_module_move for moves inside any of those three blocks. Those match by',
+    '  EXACT name within the block. A renamed move keeps its ticks and its ladder step.',
     '- A valid move needs: name, section (one of ' + SECTIONS.join(', ') + '), why, dose',
     '  { sets 1-6 integer, amount > 0, unit one of ' + UNITS.join(', ') + ' }, and goalScores',
     '  (map of training-goal id -> integer 0-10; omit goals scoring 0). Optional: care[] (care-goal ids),',
@@ -5140,14 +5116,12 @@ function coachSystemPrompt() {
     '  EVERY day; the others only show in standard/long daily mode.',
     '- The daily block is done EVERY day and is logged at the calendar-day rollover. Doses must stay light and sub-maximal:',
     '  this is stim / skill / armor maintenance, not training volume. Do not prescribe heavy or high-rep work.',
-    '- A daily move needs: name (unique across the WHOLE routine — pool plus every warm-up/daily/cool-down',
+    '- A move in a module needs: name (unique across the WHOLE routine — pool plus every warm-up/daily/cool-down',
     '  module move, because per-move state is name-keyed), dose { sets 1-6, amount > 0, unit }, why, and a',
     '  non-empty goals[] of EXISTING goal ids (training or care). Optional: loads (per-region 0-3 — on the',
     '  daily tab these gate on the readiness check-in only), progression, dose.weight. A daily move whose only',
     '  training goals are all at weight 0 and which has no care goal is HIDDEN from the tab.',
     '- A module, or a move in one, cannot be switched off (no "disabled", no enjoyment): to leave it out, delete it.',
-    '- add_daily_move takes { moduleId, move }; update_daily_move / delete_daily_move match by EXACT name',
-    '  across the daily modules. A renamed move keeps its ticks and its ladder step.',
     '',
     'TODAY-ONLY SESSION TWEAKS:',
     '- tweak_today_remove { name }, tweak_today_add { name }, tweak_today_dose { name, dose } and',

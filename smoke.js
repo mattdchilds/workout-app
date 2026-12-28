@@ -594,6 +594,12 @@ function inPage() {
       tab('today');
       told(') [wrist light, intent Short, at home]: ', 'that a session was made another one on purpose');
       told('Daily tab (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light, intent Short]: ', 'the same of a Daily day');
+      // Each tool it is told of or offered is one that applyCoachTool knows.
+      const tools = COACH_TOOLS.map((t) => t.name);
+      (coachSystemPrompt().match(/\b(add|update|delete|set|tweak)_[a-z_]*[a-z]\b(?!_)/g) || []).filter((n) => !tools.includes(n))
+        .forEach((n) => errs.push('the Coach is told of a tool it does not have: ' + n));
+      tools.filter((n) => applyCoachTool(n, { block: 'daily' }, coachTrialBase()).error === n + ': unknown tool')
+        .forEach((n) => errs.push('the Coach is offered a tool that does nothing: ' + n));
       if (coachSystemPrompt().includes('Auto-completed')) errs.push('the Coach reads "Auto-completed" as a note of his');
       this.back(was);
       return errs;

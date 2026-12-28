@@ -28,8 +28,6 @@ Candidate free-time work, one line each.
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - **On rest days in a row the Daily warm-up stays the same.** Its rotating part moves on only with a finished gym session (`warmupRotationIndex`). By reading. A change he would notice: a proposal.
 - **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- **Each question to the Coach carries tools it has twice.** It is offered the three `..._daily_move` tools beside the `..._module_move` ones that do the same: 3.6 of the 20 thousand
-  characters of tools sent with each question. Out with them and the lines on them in the prompt; what the real model then does is not known.
 - **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, and field names out of the code ("also why", "goalScores"). A proposal.
 - **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
 - **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
@@ -65,6 +63,15 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: no tool of the Coach's twice (v4.18.9).** The queue was empty. From the Menu.
+  The three `..._daily_move` tools were the `..._module_move` ones for the Daily block. Out they went, with the lines on them in the prompt; the note
+  that Daily doses stay light moved into the shape of a module move. The tools sent with each question: 24 are 21, 20.2 thousand characters 16.7.
+  Proof: six edits of a Daily move (three of them refused) by the old tools and by the ones left, on the real functions in Node: the same routine, the
+  same line in the proposal. `smoke.js` passes (2 days, seed 1) with its new check in `coachTold`: each tool the Coach is told of or offered is one
+  the app knows; that check was not run on a broken copy. Both patches under For Matthew still fit (`git apply --check`), not tested anew.
+  Looked at with it, by reading, nothing found: the talk with OpenAI, the block builders, the notes on the rules that the seed sends to the Coach.
+  Not covered: the real OpenAI (no key here), so whether the model edits Daily moves as readily as before. Should it not, look here first.
 
 - **2026-12-28, free time: does a new release always arrive whole on the phone (`smoke.js`, no release).** The queue was empty. Never looked at before. No fault found.
   The fear: GitHub's servers keep each file up to 10 minutes, so a phone could store the new version with an old file in it, and keep that until the next release.
@@ -189,26 +196,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Trap: Playwright starts Chromium with some features off, and there this fault does not show: use the flags of `smoke.js`. A `fetch` from the page to see what is in
   the browser's cache fills the app's own cache again. `wait_for_function` is refused by the page's policy: poll with `evaluate`.
 
-- **2026-12-28, free time: a deleted move kept the Coach's change for today (v4.18.1).** Another go had both to-dos of the queue. Found by reading the
-  Moves tab's mutations, then seen: a move with a dose for today only, deleted on the Moves tab or taken out in the raw editor. The mend of v4.15.9 was for the Coach's own
-  deletions only; now it holds for these two as well (SPEC v4.18.1).
-  Proof: on the real functions in Node, 8 moves each way, before: the "Coach tweaks" bar stayed 16 of 16, the session was logged as changed 16 of 16, a new move of that name
-  got the old dose 16 of 16; after: none. `smoke.js` has the check (`todayDeleted`) and passes (3 days, seed 1); that check was not run on the old `app.js`.
-  Looked at with it, nothing found: a superset with rounds done that loses a member this way (the others keep theirs, the move added again starts at 0).
-  By reading only: the add form, tags, sliders, sets and rounds.
-  Not covered: a real phone.
-
-- **2026-12-28, his to-dos 7835 and fcf8: a Daily day by any tick, and the Coach sees the doses (v4.18).** Both his yes to a question here.
-  Proof: nine kinds of day on the real functions in Node (`dailyDay`): a warm-up or cool-down alone is a Daily day, a gym warm-up on a gym day is not. `smoke.js`
-  passes with it (2 days, seed 1, on the joined version; 1 day, seed 2, before the join); on the old `app.js` its look at the end of a day fails, as it should.
-  A question to the Coach gets 5 % longer (47.0 to 49.3 thousand characters, with 16 full days in it).
-  Decided here: with no main move begun, a warm-up card both tabs show counts for the Daily tab, whichever tab it was ticked on. Days gone by stay as they were logged.
-  Lead of Computer health: a hidden Edge fills Windows' taskbar. `smoke.js` was not seen to do it; since later that day it uses no Edge any more (above).
-  Not covered: a real phone, the real OpenAI, what the Coach makes of the doses.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -228,6 +218,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - The log keeps the name a move had; the move carries its old ones (`was`).
 - Stored data that cannot be read or drawn stops the app with two buttons, so that a mended version can still read it.
 - A new release starts only on the first look of a new day, never while he trains. A fold is of its day.
+- With no main move begun, a warm-up card both tabs show counts for the Daily tab, whichever tab it was ticked on (v4.18).
 - A clock set back over midnight: the stored day becomes the earlier one.
 - A failed question to the Coach goes back into its box, so Send is the "try again".
 - A backup that no tab can be drawn with, or the Coach not be told of, is refused before anything is asked (v4.15.1).

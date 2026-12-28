@@ -2792,3 +2792,12 @@ The cache is `tumble-trainer-v4.18.8`; no data-schema change. Found while lookin
   they were written, and a step under a step stood level with it. A list keeps the numbers the model gave it, and a long item lines up under its
   own first word. Tables and links still show as written. All text is escaped first, as before.
 - `smoke.js` looks at it (`coachTyping`).
+
+## v4.18.9 — No tool of the Coach's twice
+
+The cache is `tumble-trainer-v4.18.9`; no data-schema change. The Coach can change all it could before.
+
+- **`add_daily_move`, `update_daily_move` and `delete_daily_move` are gone.** They were the `..._module_move` tools with the block `daily`, and went
+  along with each question all the same. What only they said, that doses on the Daily tab stay light, now stands in the shape of a module move
+  (`COACH_MODULE_MOVE_SCHEMA`, one for the three blocks).
+- `smoke.js` looks whether each tool the Coach is told of or offered is one the app knows (`coachTold`).
