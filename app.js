@@ -4261,7 +4261,11 @@ function renderAddMoveForm(training) {
 // v4.13.9: every render() draws the form empty, so what he puts in is kept (keepAddMoveBox, at each input) and put back.
 function boxKey(box) { return box.id || 'tag:' + box.dataset.mvTag; }
 function keepAddMoveBox(box) {
-  ui.newMove.boxes[boxKey(box)] = box.type === 'checkbox' ? box.checked : box.value;
+  const tick = box.type === 'checkbox';
+  const now = tick ? box.checked : box.value;
+  // As it was drawn again: nothing to keep, or to warn of (`unsaved`).
+  if (now === (tick ? false : box.options ? box.options[0].value : box.defaultValue)) delete ui.newMove.boxes[boxKey(box)];
+  else ui.newMove.boxes[boxKey(box)] = now;
 }
 function fillAddMoveForm() {
   document.querySelectorAll('.add-move input, .add-move select').forEach((box) => {

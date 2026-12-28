@@ -2691,3 +2691,12 @@ The cache is `tumble-trainer-v4.17.0`; no data-schema change. Approved by Matthe
 - **Add move is a button at the top**, no longer a form below all the moves. The form keeps what is typed in it while closed.
 - The nine lines of help are gone, and nothing to press there is under 44 px high.
 - `smoke.js` opens and closes a row and the form, taps each heart (`addForm`), and holds every row, opened, to the width of the phone.
+
+## v4.17.1 — An emptied form is nothing unsaved
+
+The cache is `tumble-trainer-v4.17.1`; no data-schema change. Found by a check of the Moves tab.
+
+- **A box of the add-a-move form that is put back as it was no longer counts as unsaved** (`keepAddMoveBox`). A letter typed and erased, or a tag
+  ticked and unticked, was kept as an entry of the form. From then on Home asked "Leave? What you have not saved is lost." and a new release did
+  not start by itself, until a move was added or the app loaded again. Since v4.17 the form may be closed, so nothing on screen said why.
+- `smoke.js` puts a name, a number, a list and a tag back as they were (`addForm`).

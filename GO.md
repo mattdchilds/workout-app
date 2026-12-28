@@ -44,10 +44,21 @@ Candidate free-time work, one line each.
   backup. Nothing reads them, but to take them out deletes data of his: ask him, or do it with another question.
 - **Long gives the same cool-down as Standard.** At the gym, with the seed's modules: 48 of 48 sessions the same on the real functions in Node, so one
   of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
+- **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
+  down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, bugs: the Moves tab of v4.17, by hand and by reading (v4.17.1).** Free time: another go had both to-dos of the queue.
+  Found: a box of the add form filled in and put back as it was still counted as unsaved, so Home asked before it left and a new release did not start by itself; with
+  the form closed nothing showed why. Older than v4.17, mended now (`keepAddMoveBox`, SPEC v4.17.1).
+  Proof: the same taps in a hidden browser at 412 x 840 before and after: unsaved, now not; a half-filled form is still kept through Close, an emptied number stays
+  empty, a refusal keeps the form, a move is added. `smoke.js` has the check (in `addForm`) and passes (3 days, seed 1); that check was not run on the old `app.js`.
+  Nothing found, by reading: the changes of v4.16, import, roll back, the new day, ticks and rounds.
+  Left: a routine edit typed and undone by hand in Settings still counts as unsaved, but there Discard is on screen to say so.
+  Not covered: a real phone.
 
 - **2026-12-28, his to-do 065f: the Moves tab at a glance (v4.17).** He approved the pictures of 12-25. The waiting patch went in as it was, but for one
   mend: a screen reader called Always "Enjoyment 6".

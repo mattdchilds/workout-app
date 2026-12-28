@@ -68,7 +68,7 @@
  *     stays done today, and a roll back undoes both (once);
  *   - a card the Coach cuts to the sets already done is done, a superset too, and stays so (once);
  *   - the add-a-move form keeps what is filled in through every other tap on the Moves tab and a look at
- *     another tab, and takes no name another move has (once);
+ *     another tab, takes no name another move has, and put back as it was counts as nothing unsaved (once);
  *   - a half-typed key and routine edit outlive every other tap, a look at another tab and a refusal, and the
  *     routine saved has that edit and what was changed on the other tabs since; it takes no move without a name
  *     or with the name of one in another block, no dose without a unit, and nothing that no tab can be drawn
@@ -1154,6 +1154,16 @@ function inPage() {
         const on = document.querySelector('.mv-hearts').querySelectorAll('.is-on').length;
         if (first.enjoyment !== (n === 3 ? undefined : n) || on !== (n === 6 ? 1 : n)) errs.push('heart ' + n + ' sets ' + first.enjoyment + ' and shows ' + on);
       });
+      // Each kind of box filled in and put back as it was is nothing unsaved.
+      [['#mv-name', 'x', ''], ['#mv-sets', '4', '3'], ['#mv-unit', 'steps', at('#mv-unit').value]].forEach(([box, some, none]) => {
+        type(box, some);
+        if (!unsaved()) errs.push('what is typed in ' + box + ' is not kept');
+        type(box, none);
+        if (unsaved()) errs.push(box + ' put back as it was still counts as unsaved');
+      });
+      at('[data-mv-tag]').click();
+      at('[data-mv-tag]').click();
+      if (unsaved()) errs.push('a tag ticked and unticked still counts as unsaved');
       const fill = () => {
         type('#mv-name', 'half a na');
         type('#mv-unit', 'steps');
