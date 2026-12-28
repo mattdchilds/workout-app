@@ -2783,3 +2783,12 @@ The cache is `tumble-trainer-v4.18.7`; no data-schema change. Found by holding t
   `update_move`, `update_module`, `update_module_move` and `update_daily_move`, and the dose of `tweak_today_dose`. What comes back was, and is, checked in
   `applyCoachTool`.
 - `smoke.js` looks at it (`coachTyping`).
+
+## v4.18.8 — The Coach's headings and lists are drawn
+
+The cache is `tumble-trainer-v4.18.8`; no data-schema change. Found while looking at every screen with larger text.
+
+- **`coachMarkdown` draws headings, lists and italics.** Only bold, code and paragraphs were, so an answer showed its `###`, `-`, `*` and `---` as
+  they were written, and a step under a step stood level with it. A list keeps the numbers the model gave it, and a long item lines up under its
+  own first word. Tables and links still show as written. All text is escaped first, as before.
+- `smoke.js` looks at it (`coachTyping`).

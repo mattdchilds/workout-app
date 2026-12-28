@@ -872,6 +872,12 @@ function inPage() {
       if (asked.join() !== '1,1,1') errs.push('a question asked again went along more than once: ' + asked);
       tab('coach');
       if (document.querySelectorAll('.coach-msg').length !== 2) errs.push('the Coach\'s answer is not in the chat');
+      // What the model writes as headings, lists and italics is drawn as such; a sum of his keeps its stars.
+      const drawn = document.createElement('div');
+      drawn.innerHTML = coachMarkdown('### Why\nDo it *slowly*, 3 * 10 * 2.\n\n1. **Squeeze**\n   - ribs down\n\n2. Hold\n---\n<b>End</b>');
+      const lines = Array.from(drawn.children, (p) => (p.classList.contains('is-sub') ? '>' : '') + Array.from(p.childNodes, (n) => n.textContent).join('')).join('|');
+      if (lines !== 'Why|Do it slowly, 3 * 10 * 2.|1.Squeeze|>•ribs down|2.Hold|<b>End</b>') errs.push('an answer of the Coach is drawn wrong: ' + lines);
+      if (drawn.querySelectorAll('strong').length !== 2 || drawn.querySelectorAll('em').length !== 1) errs.push('bold or italic is missing in an answer of the Coach');
       tap('[data-action="coach-new"]');
       window.fetch = realFetch;
       localStorage.removeItem('tumbleTrainer.openaiKey');

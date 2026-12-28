@@ -40,6 +40,8 @@ Candidate free-time work, one line each.
 - **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
   works on the main moves only; for some that much is no matter: a proposal.
 - **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
+- **A table from the Coach shows as raw bars and dashes.** `coachMarkdown` draws none, and on a phone one hardly fits. By reading; whether the model ever sends
+  one is not known. One line in its instructions, a list instead of a table, would do: a proposal, as it steers his Coach.
 - **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
 - **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
   the gym at about 12.5, and nothing on screen says so. Measured in Node on the seed; his own hearts and moves may differ. A line under the slider: a proposal.
@@ -64,6 +66,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: every screen with larger text; the Coach's headings and lists (v4.18.8).** The queue was empty. Larger text was never looked at before.
+  By running, in a hidden browser: 11 screens at 412 and 360 px with all text at 130 %, at 360 px also at 150 %. Nothing is cut off or runs over the edge at 130 %. At 150 %
+  only the word Energy sticks out of its gauge and the label of the look ahead breaks into six lines: left. Sideways was not looked at, the installed app is locked upright.
+  Found on the way: the Coach's answers showed `###`, `-`, `*word*` and `---` as written. Now they are drawn (SPEC v4.18.8).
+  Proof: one made-up answer drawn by the old and the new `app.js` at 412 px, the new also at 360: pictures compared, no row too wide, markup stays text.
+  `smoke.js` has the check (in `coachTyping`) and passes (2 days, seed 1, beside it 1 day, seed 2); that check was not run on the old `app.js`.
+  Not covered: the real OpenAI, so how often its answers have headings or lists is not known; a real phone and its own way of making text larger.
 
 - **2026-12-28, Check, bugs: does the Coach still fit what OpenAI offers (v4.18.7).** Free time: the queue was empty. The request held against OpenAI's docs of today.
   Found: the tools went out without `strict`. The Responses API then makes them strict where it can: optional fields are asked for, and an object whose fields are not listed may be closed,
@@ -247,6 +257,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
+- Larger text, 130 and 150 %: 12-28 (above).
 - Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: `smoke.js`.
 
 **Traps**

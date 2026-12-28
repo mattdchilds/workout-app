@@ -787,6 +787,10 @@ textarea {
   overflow-wrap: anywhere;
 }
 .coach-msg p { margin: 0 0 8px; }
+.coach-msg .coach-li { display: flex; gap: 6px; margin-bottom: 4px; }
+.coach-msg .coach-li.is-sub { margin-left: 16px; }
+.coach-li span:first-child { flex: none; }
+.coach-li + p:not(.coach-li) { margin-top: 8px; }
 .coach-msg p:last-child { margin-bottom: 0; }
 .coach-msg code {
   background: rgba(148, 163, 184, 0.18);

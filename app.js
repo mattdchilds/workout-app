@@ -4173,16 +4173,37 @@ function setOpenAIKey(v) {
   try { if (v) localStorage.setItem(OPENAI_KEY, v); else localStorage.removeItem(OPENAI_KEY); } catch (e) { /* ignore */ }
 }
 
-// Markdown-lite: escape, then **bold**, `code`, blank-line paragraphs, single \n → <br>.
+// Markdown-lite, line by line on the escaped text: paragraphs, # headings, lists (one step in at most), **bold**,
+// *italic*, `code`. A list keeps its own numbers. Tables and links stay as they were written.
 function coachMarkdown(text) {
-  const esc = escapeHtml(String(text == null ? '' : text));
-  return esc.split(/\n{2,}/).map((block) => {
-    const inline = block
-      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      .replace(/`([^`]+)`/g, '<code>$1</code>')
-      .replace(/\n/g, '<br>');
-    return '<p>' + inline + '</p>';
-  }).join('');
+  const inline = (s) => s
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/(^|[\s(])\*([^\s*](?:[^*\n]*[^\s*])?)\*(?![*\w])/g, '$1<em>$2</em>')
+    .replace(/\n/g, '<br>');
+  const blocks = [];                       // { text, mark: of a list item, sub, head }
+  let last = null;                         // the block the next line may still belong to
+  escapeHtml(String(text == null ? '' : text)).split(/\r?\n/).forEach((line) => {
+    if (!line.trim() || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { last = null; return; }   // empty, or a rule
+    const head = /^\s*#{1,6}\s+(.+)$/.exec(line);
+    const item = /^(\s*)([-*•]|\d{1,2}[.)])\s+(.+)$/.exec(line);
+    if (head) {
+      blocks.push({ text: head[1].replace(/\*\*/g, ''), head: true });
+      last = null;
+    } else if (item) {
+      const before = blocks[blocks.length - 1];
+      last = { text: item[3], mark: /\d/.test(item[2]) ? item[2] : '•', sub: item[1].length > 1 && !!before && !!before.mark };
+      blocks.push(last);
+    } else if (last && (!last.mark || /^\s/.test(line))) {
+      last.text += '\n' + line.trim();
+    } else {
+      last = { text: line.trim() };
+      blocks.push(last);
+    }
+  });
+  return blocks.map((b) => b.mark
+    ? '<p class="coach-li' + (b.sub ? ' is-sub' : '') + '"><span>' + b.mark + '</span><span>' + inline(b.text) + '</span></p>'
+    : '<p>' + (b.head ? '<strong>' + inline(b.text) + '</strong>' : inline(b.text)) + '</p>').join('');
 }
 
 function coachScrollToBottom() {
