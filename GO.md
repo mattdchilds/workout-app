@@ -7,7 +7,10 @@ entries, fold the oldest into **In short** (what still binds or saves a next go 
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-Nothing now.
+- **Should Skip also keep these warm-up moves out?** With shins, knee or foot at Skip, each gym warm-up still has you do jumping jacks or skipping.
+  With the wrist at Skip the rocks on your hands stay, with the back at Skip the leg lifts. Yes: they stay out that day, and with the legs at Skip no
+  pulse raiser takes their place; Light and Good stay as they are, and Upper loses the two jumps too. No: all stays. (Half a minute.)
+  For the go that reads his answer: I:/go/data/shown/tumble-dials-20261228/change.patch (`git apply --ignore-whitespace`), then the release.
 
 ## Menu
 
@@ -26,8 +29,8 @@ Candidate free-time work, one line each.
   A change he would notice: a proposal.
 - **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
   names of the rest make each question longer: a proposal.
-- **Jumping jacks stay in with the knee at Skip.** The move has no `loads`, so no dial keeps it out; both strangers doubted it at Light. By reading. With loads, Upper
-  would drop it too and leave no pulse raiser, so it needs one that spares the legs. Changes his warm-up: a proposal.
+- **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
+  works on the main moves only; for some that much is no matter: a proposal.
 - **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
 - **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
 - **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
@@ -50,6 +53,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, bugs: does a dial at Skip keep out what loads that part (a question, no release).** Free time: the queue was empty. From the Menu.
+  By running: 60 sessions a dial on the real functions in Node (30 at the gym, 30 at home, the seed's moves), each part at Skip. The main moves keep to it. The warm-up does not: jumping
+  jacks or skipping in 60 of 60 with shins, knee or foot at Skip, and with Upper; the weight-bearing wrist rocks in 60 of 60 with the wrist at Skip; leg lifts or the
+  combo with them in most with the back at Skip. These five moves carry no `loads`, so no dial sees them.
+  The mend is made and waits (For Matthew), as it changes his warm-up: `loads` for the five, data version 25 with its migration, a check in `steers`.
+  Proof, on a copy with it: none of the five is left in those 60; `smoke.js` passes (2 days, seed 1), all 12 old data versions updated. That check was not run on the old `app.js`.
+  Left on purpose: the slow calf raises and arch curls with the foot or shins at Skip, and the wall tibialis raises on the Daily tab. They are care, light, and the
+  notes in the seed say that pinned care changes only when he asks. Leg curl with the knee at Skip: seen, not judged, its `loads` are empty by choice.
+  Not covered: his own routine, where moves may have been changed; a real phone.
 
 - **2026-12-28, Check, tests: the start when things go wrong (v4.18.4).** Free time: the queue was empty. From the Menu: the two parts the test never ran.
   The start from data of version 1 had two faults, by running: a short cool-down came out as Standard, and "Start empty" on the page for unreadable data
@@ -171,29 +184,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Left, too rare: the ticks of such a day (**In short**, Open).
   Not covered: a real phone, the real OpenAI; whether the Coach ever swaps names for him.
 
-- **2026-12-27, free time: the notes each go reads, made short (no release).** This journal goes from 61 to 25 KB, `AGENT.md` from 18 to 14, and each go reads
-  both whole. 39 entries up to 12-26 are folded into **In short** below; the design of the Moves tab stays, as it waits on him. In `AGENT.md`
-  the list of releases, which `SPEC.md` has too, became the rules they left.
-  Proof: each function, field and file named in both is still in the code, each version named has its section in `SPEC.md`; `smoke.js` passes (3 days, seed 1).
-  Read first, for a fault: storage, the new day, the picker, the builders, the cards, the Moves tab, the Coach's talk, import and undo, about half of `app.js`. None found,
-  by reading only; nothing was run for it.
-  Not covered: whether a detail left out will be missed; it is in git.
-
-- **2026-12-27, Check, tests: do the newest checks catch their fault, and what does none see (`smoke.js`, no release).**
-  Many entries below say "the check was not run on the old `app.js`". Now 21 mended faults were put back, each in its own copy of today's app
-  (from v4.13.19 on): `smoke.js` caught all 21, each by the check meant for it.
-  Then 14 things that shape a session were switched off, one a copy, and 13 went by unseen: hearts, goal weights, tag priorities, day A or B, what was done
-  last, the turns of the warm-up, the helper and the preparation for a region at Light, no jumps with a sore back, a goal at 0 on
-  the Daily tab, the length buttons, who may share a superset, the mark on ▲. The app does all of them right; only the test did not look.
-  Now it does: `steers`, in Node, under a second. Run alone it passes on the app and fails on each of those 13 copies.
-  Proof: that, and the whole `smoke.js` passes on the app (3 days, seed 1). No app file changed.
-  Found with it: Long and Standard give the same cool-down (Menu).
-  Not covered: the size of a nudge (a heart is held to count, not to count 15 %); the coverage of families and the decay by section, not tried;
-  the length buttons go by the setting, not by a tap. Of the older mends only these 21 were put back.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, and two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -241,7 +234,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
 - Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
-- Tests: the rules of a session, new day, backups 12-24. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
+- Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`.
 
