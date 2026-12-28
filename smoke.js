@@ -835,7 +835,9 @@ function inPage() {
       const realFetch = window.fetch;
       window.fetch = async (url, opts) => {
         if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
-        asked.push(JSON.parse(opts.body).input.length);
+        const body = JSON.parse(opts.body);
+        asked.push(body.input.length);
+        if (body.store !== false) errs.push('OpenAI is not told to keep nothing of a question');
         const answer = answers.shift();
         if (!answer) throw new TypeError('Failed to fetch');
         return new Response(JSON.stringify(answer));
@@ -879,8 +881,19 @@ function inPage() {
       const realFetch = window.fetch;
       let release;
       const thinking = new Promise((ok) => { release = ok; });
-      window.fetch = (url, opts) => (String(url).indexOf('https://api.openai.com/') !== 0 ? realFetch(url, opts)
-        : thinking.then(() => new Response(JSON.stringify({ output: answers.shift() }))));
+      // OpenAI keeps nothing (store: false), so each round must bring along whole what it answered before.
+      const said = [];
+      let forgot = false;
+      window.fetch = (url, opts) => {
+        if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
+        const input = JSON.parse(opts.body).input;
+        if (!said.every((item) => input.some((x) => same(x, item)))) forgot = true;
+        return thinking.then(() => {
+          const output = [{ type: 'reasoning', id: 'r' + answers.length, summary: [], encrypted_content: 'smoke' }].concat(answers.shift());
+          said.push(...output);
+          return new Response(JSON.stringify({ output: output }));
+        });
+      };
       // ▲ on Gym cards, until three pool moves are up their ladder: the Coach will delete one of them, and
       // the delete and the new text below may take the other two.
       const names = () => state().routine.blocks.moves.map((m) => m.name);
@@ -933,6 +946,7 @@ function inPage() {
       this.coachReady = () => !document.querySelector('.coach-typing');
       this.coachApply = () => {
         const errs = [];
+        if (forgot) errs.push('a round of the Coach\'s goes without what it answered before');
         const card = (document.querySelector('.coach-pending') || {}).textContent || '';
         [c.goal, c.move, c.gone, c.tag, c.cut].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
         if (card.indexOf(c.doses) === -1) errs.push('the Coach\'s proposal does not say "' + c.doses + '": ' + card);

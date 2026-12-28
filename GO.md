@@ -42,10 +42,22 @@ Candidate free-time work, one line each.
   group has no doses. By reading. The Daily tab is meant to stay light, so it may be right so: a proposal.
 - **A block folded in the look ahead is folded today too.** Both go by one list of folds, though a fold is meant to be of its day. By reading. He
   may be used to it: a proposal.
+- **Clear all data leaves the OpenAI key on the phone.** It asks "Erase all data", but only Remove key takes the key out. By reading. It may be handy
+  when he only wants to start over, so either it goes too or the question says that it stays: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, security: is his key and his data safe here (v4.18.2).** Free time: the queue was empty. The first check of this kind.
+  Found, by reading, held against OpenAI's docs: it keeps each request to the Coach for 30 days unless told not to, and his profile, log and routine are in every
+  one, while Settings says the chat is not saved. Now it is told (`store: false`, SPEC v4.18.2). OpenAI's own logs against abuse stay, up to 30 days.
+  Proof: `smoke.js` has two checks and passes (2 days, seed 1, beside it 1 day, seed 2). On the old `app.js` the first fails; with the reasoning left out of what goes back, the second.
+  By running, nothing found: markup in each of 255 stored fields, 1,020 states drawn on every tab: only the range of the moves slider comes out raw, and
+  `validateRoutine` refuses such a one before it gets in. No key and no mail address in any commit's changes.
+  By reading, nothing found: the page's policy, the service worker, Home, import, export, the Coach's answers.
+  Known, left: all apps at this address can read the key, as they share one store.
+  Not covered: **the real OpenAI with this change** (no key here). Should the Coach fail right after its first round, look here first. A real phone.
 
 - **2026-12-28, Check, bugs: does the look ahead show what really comes (no release).** Free time: the queue was empty. Nothing found.
   By running: 250 random states on the real functions in Node (length, place, classes, goals, hearts, moves off, ladder steps, up to 11 sessions behind them, dials and
@@ -158,32 +170,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Not covered: the size of a nudge (a heart is held to count, not to count 15 %); the coverage of families and the decay by section, not tried;
   the length buttons go by the setting, not by a tap. Of the older mends only these 21 were put back.
 
-- **2026-12-27, Check, bugs: what a finished session writes into the log (v4.15.7).** Found by reading `finishSession`. It logged all the settings, the athlete
-  profile with them, so each session kept a copy of that text: what he takes out of the profile stayed in the store and in every backup. And the tag
-  priorities in it were the live ones: a slider moved later changed them in the sessions logged since the app was started. Both mended (SPEC v4.15.7).
-  Proof: 216 sessions (a year) on the real functions in Node, before and after: 216 copies, now none; an old session said 5 after the slider was moved, now
-  the 3 it was done with. With a profile of 2,000 characters that log goes from 1.01 to 0.57 million characters, with the short one of the seed from 0.62 to 0.57.
-  `smoke.js` has the check (`logsSettings`) and passes (3 days, seed 1); the check was not run on the old `app.js`.
-  Decided here: sessions logged before keep their copy (Menu).
-  Read with it, nothing found: the module engine, the ladder, ticking and supersets, import, roll back, the service worker; no dead class in `styles.css`.
-  Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check`, `sw.js` and `SPEC.md` left out.
-  Not covered: a real phone; how long his own profile is.
-
-- **2026-12-27, Check, simplify: the warm-up, cool-down and Daily builders, their buttons, the offer of a move more or fewer (v4.15.6).**
-  `app.js` is 294 lines shorter (7,343 to 7,049). The three builders held the same engine three times, so the fault of v4.15.2 had to be mended
-  in each; now it is one, `assembleModules`. The length of a block, its button and the tap on it stood there three times too, and the offer
-  was written for several sliders where one is left (SPEC v4.15.6).
-  Proof: old `app.js` against new in Node, 300 random states (dials, intents, lengths, goals, logs, 2,274 completed cards put back): the
-  warm-up, cool-down, Daily, session, look ahead, offers (34 up, 58 down) and the HTML of the Gym and Daily tabs are the same each time; Settings, Moves,
-  what the Coach is told and the deletion of a goal in 30. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
-  What differs: the refusal of an unknown warm-up role names the roles in another order.
-  Left alone: the superset bias, some 45 lines that do nothing since v4.8.5; SPEC says to keep them so that the slider can return.
-  The waiting patch for Harder and Short no longer fitted: made anew on this version, the same change; both patches pass `git apply --check`, and `smoke.js` passes on a copy with this one in (1 day, seed 3).
-  Not covered: a real phone. Not looked at for this check: the migrations, `smoke.js`, `styles.css`.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, and two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, and two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -229,6 +218,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
+- Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.

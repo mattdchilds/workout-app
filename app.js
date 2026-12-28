@@ -5698,6 +5698,10 @@ async function coachFetch(key, instructions, input, tools) {
         tools: tools,
         tool_choice: 'auto',
         reasoning: { effort: OPENAI_REASONING_EFFORT },   // Responses API nests it (chat used reasoning_effort)
+        // v4.18.2: else OpenAI keeps each question, with his profile and log in it, for 30 days. With nothing kept there,
+        // the reasoning must come along encrypted, and coachRun sends all of the output back as it came.
+        store: false,
+        include: ['reasoning.encrypted_content'],
         max_output_tokens: 12000          // shared with reasoning tokens; no `temperature` — gpt-5.x rejects it
       })
     });

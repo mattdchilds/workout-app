@@ -2731,3 +2731,13 @@ The cache is `tumble-trainer-v4.18.1`; no data-schema change. Found by a check o
   (`adoptRoutine`).** Only the Coach's own deletions did so (v4.15.9). "Coach tweaks active today" stayed on for a move that was gone, the
   session was logged as changed by the Coach, so that it counted for no offer of a move more or fewer, and a new move of that name got the old dose.
 - `smoke.js` deletes such a move in both ways (`todayDeleted`).
+
+## v4.18.2 — OpenAI keeps no copy of the talk with the Coach
+
+The cache is `tumble-trainer-v4.18.2`; no data-schema change. Found by a security check.
+
+- **Each question goes out with `store: false`** (`coachFetch`). Without it OpenAI keeps every request for 30 days, to be read in the logs of the
+  account, and the athlete profile, the log and the routine are in each one, while Settings says that the chat is not saved. OpenAI's own
+  logs against abuse stay, up to 30 days; no request can turn those off.
+- With nothing kept there, the model's reasoning comes along encrypted (`include`) and `coachRun` sends all of the output back, as it did before.
+- `smoke.js` looks at both (`coachTyping`, `coachAsk`).

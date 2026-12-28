@@ -175,6 +175,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 **The Coach**
 - A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
 - What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
+- OpenAI keeps nothing (`store: false`, v4.18.2): what the model needs again, its reasoning items too, goes along whole in `coachRun`.
 - Its answer redraws the Coach's tab only; a question that fails goes back into its box (`ui.coach.draft`, v4.13.5).
 
 **The screen**
