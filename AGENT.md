@@ -182,6 +182,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 
 **The screen**
 - Nothing new goes before the first move on the Gym tab (his pick, v4.14.0). No row wider than a 360 px phone.
+- Text on a tint of its own colour is that colour with 40 % white, as in `.tag`: the plain colour cannot be read there (v4.18.10).
 - Anything that sticks to an edge adds the phone's own bars to its size (`env(safe-area-inset-...)`, v4.13.17).
 - Each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (v4.13.19).
 - A box whose text is only in memory goes in `unsaved`: Home (v4.15.0) and a new release (`startNewRelease`, v4.13.6) ask it first.

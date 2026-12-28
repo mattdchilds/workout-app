@@ -2803,3 +2803,13 @@ The cache is `tumble-trainer-v4.18.9`; no data-schema change. The Coach can chan
   along with each question all the same. What only they said, that doses on the Daily tab stay light, now stands in the shape of a module move
   (`COACH_MODULE_MOVE_SCHEMA`, one for the three blocks).
 - `smoke.js` looks whether each tool the Coach is told of or offered is one the app knows (`coachTold`).
+
+## v4.18.10 — Small text that can be read
+
+The cache is `tumble-trainer-v4.18.10`; no data-schema change. Only colours in `styles.css`: nothing moves or changes size. Found by measuring the
+contrast of all text on ten screens; 4.5 : 1 is what small text needs.
+
+- **The goal tags** stood in their own colour on a tint of it, 2.7 to 4.4 : 1. Their letters are now that colour with 40 % white, and the small tags
+  are no longer faded. The same for the Superset label, the scores on the Moves tab and the rest clock.
+- **A completed card** is faded to 80 %, not 60: the doses in a superset and "next time" on it went from 3.0 to 4.2 : 1. It is still dimmer than one to do.
+- The hints in empty boxes have the app's grey (`--muted`), not the browser's. Hearts not given can be seen (1.7, now 3.3 : 1).

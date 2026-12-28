@@ -31,6 +31,8 @@ Candidate free-time work, one line each.
 
 - **Some moves never come up in any session.** With the seed's own settings 12 of the 41 pool moves in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
+- **The goal tags on the cards are printed very small.** 10 and 11 px, where `I:/go/DESIGN.md` wants 12. At 12 a Gym tab of 32 lines of tags gets 3 more and is
+  some 130 of 3,900 px longer (measured, the seed's moves). Fewer tags a card would pay for it. He would notice: a proposal.
 - **On rest days in a row the Daily warm-up stays the same.** Its rotating part moves on only with a finished gym session (`warmupRotationIndex`). By reading. A change he would notice: a proposal.
 - **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
 - **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, and field names out of the code ("also why", "goalScores"). A proposal.
@@ -68,6 +70,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, design: can all text be read, and all buttons be hit (v4.18.10).** Free time: the queue was empty. Never measured before.
+  By running, at 412 px on ten screens (Gym plain, with every card open and with the dots open, look ahead, Daily, Moves with its form, Coach three ways, Settings): the contrast of
+  each text as drawn, its size, the size of whatever is pressed. The goal tags had 2.7 to 4.4 : 1, the hints in empty boxes 3.9, hearts not given 1.7, small text on completed cards 3.0.
+  Mended in the colours only (SPEC v4.18.10). Proof: measured again, all at 4.5 or more but the small grey text on completed cards (4.2, dim on purpose) and the empty hearts (3.3, a mark);
+  the two longest pages, Gym with all open and Moves, are as long as before to the pixel; pictures looked at. `smoke.js` passes (2 days, seed 1), and both patches under For Matthew still fit. No check of it in `smoke.js`.
+  Left on purpose: buttons of 32 and 36 px, set dots of 24: Chromium gives a finger beside them to the button (see the dead end on tap areas), not tried again for each.
+  The size of the tags: Menu. Not covered: a real phone in bright light; the two error screens.
 
 - **2026-12-28, free time: the notes, true or outdated (no release).** The queue was empty. `REDESIGN.md`, `HOW-TO-RUN.txt` and the top of `SPEC.md` had not been looked at for this.
   `REDESIGN.md` (562 lines) was called the plan of record, but told of things long gone: the 24 h feedback, a Coach locked out of three blocks, a skills panel never built.
@@ -190,28 +200,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Known, left: all apps at this address can read the key, as they share one store.
   Not covered: **the real OpenAI with this change** (no key here). Should the Coach fail right after its first round, look here first. A real phone.
 
-- **2026-12-28, Check, bugs: does the look ahead show what really comes (no release).** Free time: the queue was empty. Nothing found.
-  By running: 250 random states on the real functions in Node (length, place, classes, goals, hearts, moves off, ladder steps, up to 11 sessions behind them, dials and
-  intents on, some with a change by the Coach for today, some half done). Each looked at 1 to 4 sessions ahead, then those sessions done in full: 1,000 compared,
-  none differs in its moves, doses or supersets. `smoke.js` looks one session ahead only, and that was enough so far, so nothing was added to it.
-  Also by running: no mix of the five region dials with any intent, at the gym or at home, leaves a session without main moves (at least 6, at home 5, with Short 3; the seed's moves).
-  By reading only, nothing found: ticks, sets and rounds, the rest clock, the Moves tab, tags, the sliders, import, roll back, the raw editor, the Coach's talk and Apply,
-  loading and saving, the service worker. With the checks of these days that is most of `app.js`: the next one is worth more on his own data or a real phone.
-  No app file changed. Not covered: a session done only in part, after which the real next one may differ, as meant; the migrations.
-
-- **2026-12-28, free time: the test runs without Edge, and for no day at all (`smoke.js`, no release).** From the Menu, and from the trap an earlier go left.
-  In Playwright's Chromium 149 the last step failed (no network, this app's cache deleted). It could have been a fault on his phone; it is none: with an ETag, which GitHub
-  sends, the app opened in 8 of 8 such reloads, its files fresh or old. The server in `smoke.js` sent none, and Chromium then drops an old file as soon as it asks for a new
-  one. Now it sends one. `smoke.js` takes Playwright's Chromium first, then Chrome, Edge last.
-  With 0 days it failed by its own doing: the Coach's cut to the sets done gave a move of 2 sets 3, so its card was rightly open. Mended.
-  Proof: passes with 0 days (seed 2), 1 day (seed 2) and 2 days (seed 1), side by side, in 16 to 23 s; with the way out for no network taken from a copy of `sw.js` it fails at that step.
-  No app file changed. Not covered: a real phone; Edge with the new server.
-  Trap: Playwright starts Chromium with some features off, and there this fault does not show: use the flags of `smoke.js`. A `fetch` from the page to see what is in
-  the browser's cache fills the app's own cache again. `wait_for_function` is refused by the page's policy: poll with `evaluate`.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -261,11 +252,12 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
+- Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6), the migrations, the styles and `smoke.js` 12-28 (above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
-- Larger text, 130 and 150 %: 12-28 (above).
+- Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).
 - Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
@@ -276,6 +268,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - `app.js` and `SPEC.md` may lie here with CRLF, `smoke.js` and `sw.js` with LF: a script that edits them keeps each as it is.
 - Python reads a script from a heredoc as cp1252: a file, and `PYTHONUTF8=1`.
 - `smoke.js` in a copy without git: `GIT_DIR="I:/Workout App/.git" node smoke.js`. Its `serve` wants the folder with backslashes, or each file is a 404.
+- Playwright starts Chromium with some features off, which can hide a fault: use the flags of `smoke.js`. Its server sends an ETag, as GitHub does: without one the app
+  does not open offline there, which is no fault of the app. A `fetch` from the page fills the app's own cache. The page's policy refuses `wait_for_function`: poll with `evaluate`.
 - GitHub sends `max-age=600`: serve with `max-age=0` to see a fault of the cache. Edge sends a POST again when a kept connection drops.
 - A page of your own that puts data in needs `<meta charset="utf-8">`, or the arrows in it are garbled.
 - A Bash command with two dollar signs in a row in it (the test's own `$$`) may be refused as a dangerous delete: put the script in a file with the Write tool.
