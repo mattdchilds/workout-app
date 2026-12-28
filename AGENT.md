@@ -138,84 +138,45 @@ the folder (`python -m http.server PORT`) and open it in the browser pane.
 
 Note: what is behind the dots (`renderAdjustPanel`) is not in the page until they are pressed.
 
-## Recent history (details in SPEC.md)
+## What past faults have taught
 
-- v4.0–v4.2: generator v2 (loads/families/budgets), readiness check-in, 24h feedback loop.
-- v4.3–v4.5: warm-up engine, cool-down engine, daily practice engine (module/mode/role model).
-- v4.6: readiness overhaul — levels renamed good/light/skip (session dials, not injuries),
-  all five regions 3-level, `arms`→`wrist`, joint-stress tags removed (loads+readiness
-  replace them), 24h feedback / regionStatus feature REMOVED (readiness supersedes it),
-  daily Tuck jumps given full leg loads so leg readiness gates it.
-- v4.7: gym-only slider → hardcoded At gym / At home toggle (`settings.atGym`); readiness +
-  adjust panels on the Daily tab (`dailyMovePassesGoals`).
-- v4.8: readiness care promotion — `helps` move metadata, light regions guarantee+boost
-  their low-load helpers in `selectMoves`, warm-up pins prep modules, two new wrist
-  capacity moves (`wrist-forearm` family).
-- v4.9: slight at-gym preference for `gym-only` moves; per-move `enjoyment` 1–5 (Moves-tab ♥
-  cycler + coach `set_enjoyment`); data-schema 22 (prose-only re-stamp).
-- v4.9.1: coach history context spells out REST (nothing-logged) days; `supersetPairOk` lets a
-  plyo (impact ≥ 1) pair with a no-impact quality-sensitive move; Tibialis raises gets `muscle`
-  (data-schema 23).
-- v4.10: ♥ Always (`enjoyment: 6`) forces a move into every session (data-schema 24, prose-only).
-- v4.10.1: `todo.txt` is gone; the to-dos live on the PC (Files, last row). Its link in Settings went in v4.13.2.
-- v4.11: completed cards stay as they were for the rest of the day (`state.doneToday`); Explain asks only
-  what the move is and how to do it. v4.11.1: the log keeps the dose a move was completed at.
-- v4.12: a completed card shows the dose it was done at, and "next time 3 × 9" once ▲ / ▼ moves it on.
-- v4.12.1: a superset with rounds done stays together, dots and all, when the plan changes (`supersetPlan` reads `state.setsDone`).
-- v4.12.2: an app left open overnight starts the new day when it comes back into view (`onResume`), not at the first tap.
-- v4.12.3: a move put back (roll back, Coach, editor) is no longer deleted again at the next start; a roll back and an
-  import of an older data version go through `normalizeState` (`adoptRoutine`, `importFile`).
-- v4.13: goal tags show weight × score (0 to 100), strongest first, none for a goal at weight 0; a superset shows the average.
-- v4.13.1: the Coach's Apply makes its edits on the routine as it is by then (`coachReplay`), so nothing changed
-  meanwhile is undone; its card lists the edits of every round.
-- v4.13.3: a roll back also sets the tag priorities, and a move it brings back has its ladder step (`forgetMove` keeps it);
-  the history never holds the same version twice in a row (`pushHistory`).
-- v4.13.4: two open copies no longer undo each other (`adoptStored`); an unreadable store is left alone (`showUnreadable`);
-  a failed save is said in the header; a move the Coach renames keeps its step and today's ticks (`renameMove`).
-- v4.13.5: a question to the Coach that fails goes back into its box (`ui.coach.draft`) with the reason; its answer
-  redraws the Coach's tab only.
-- v4.13.6: opens without a network also when another app deleted its cache (`sw.js`, HTTP cache); an app left open asks
-  for a new release (`onResume`) and starts it on the next new day (`startNewRelease`).
-- v4.13.7: the look ahead plays today's session through with today's dials (`buildFutureSession`).
-- v4.13.8: the add-a-move form survives every other tap on the Moves tab and refuses a name in use;
-  a move the Coach renames keeps its history (`was`).
-- v4.13.9: the add-a-move form survives a look at another tab (`ui.newMove`); a roll back of a rename keeps the step, the
-  ticks and the history of the move (`undoRenames`).
-- v4.13.10: the key box and the raw routine editor keep what is typed; an edit is saved on top of what was changed since it
-  was begun (`mergeEdits`); the athlete profile is saved when the app goes out of view.
-- v4.13.11: fewer moves are offered only when the main moves were left undone, at the number set now; a session the Coach
-  changed for the day (`tweaked` in the log) counts for neither offer (`volumeNudge`).
-- v4.13.12: a dose the Coach sets puts the move at step 1 of its ladder (`setSteps`; the history entry keeps the step for a
-  roll back); a module that gets another name stays done today (`renameModules`).
-- v4.13.13: the Coach and the raw editor take no move without a name, the editor none with the name of a move in another
-  block (`moveErrors`; not in `validateRoutine`, so that an old backup with that fault still loads).
-- v4.13.14: the Coach is told what is so of today, renamed moves, ladders and the Daily modules (`coachSystemPrompt` and the
-  `coach...Context` functions: what you change in the planner or the log, change there too); At home also drops an equipment
-  move the Coach added for the day.
-- v4.13.15: a card whose dose comes down to the sets already done is done (`completeFull`: call it wherever a dose changes
-  other than by ▲ / ▼).
-- v4.13.16: the Coach is refused a field the app does not read, and part of a dose (`COACH_FIELDS`: add a new field of a move or
-  module there too); `validateRoutine` refuses what no tab can be drawn with; stored data that cannot be drawn gets `showUnreadable`.
-- v4.13.17: no row wider than a 360 px phone (`.mv-row-head`), and room for the phone's own bars comes on top of the tab bar's
-  and the header's height (`env(safe-area-inset-...)`: do the same for anything new that sticks to an edge).
-- v4.13.18: data of any old version loaded in one step (backup, roll back) gets all a new install has. Old migrations look moves up
-  in today's seed: when you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which of them miss it.
-- v4.13.19: each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (`rolloverNewDay`).
-- v4.13.20: the Coach's `..._daily_move` tools run as the `..._module_move` ones (`applyCoachTool`); no change on screen.
-- v4.13.21: the Coach's proposal says a changed dose as "3 × 10, now 3 × 14 reps", the first as the card shows it (`doseChange`).
-- v4.14.0: the check-in is a row of gauges, a tap takes the next level; Coach review, the look ahead, class, intent and
-  Adjust session are behind the dots in the header (his pick). Nothing new goes before the first move.
-- v4.14.1: a clock set back over midnight (a flight west) ends no session (`rolloverNewDay`).
-- v4.14.2: a day without gym work clears all that a finished session does (`clearDay`: new state of one day only goes there).
-- v4.14.3: a Content-Security-Policy guards the OpenAI key (`index.html`; Gotchas).
-- v4.14.4: no number freezes the app: a ladder has 1000 steps at most (`LADDER_MAX`), a stored dose goes through `isDose`.
-- v4.14.5: whose rest clock it is goes by the moves of a card (`restsOn`, `endRest`), not by the card's name, which changes with the plan.
-- v4.14.6: the Coach's history says of a past day what was set for it (`coachDayMarks`; `stampDay` puts intent and dials on both logs).
-- v4.15.0: a Home button first in the header (`renderHome`); a new box whose text is only in memory goes in `unsaved`.
-- v4.15.1: Import takes no backup that no tab can be drawn with (`canDraw`); with more sets done than dots, the last dot takes one back (`setDone`).
-- v4.15.2: a move a dial keeps out of a `pick` module gives its turn to the next one (`moduleMoves`).
-- v4.15.3: Short is two moves fewer than the day has without it, no longer than the slider says (`effectiveMoveBudget`).
-- v4.15.4: ▲ / ▼ and the line under them go by the move in the routine, not by the card (`ladderMove`): a card may hold a dose for today only.
-- v4.15.5: one move more or fewer is offered only when it changes how long a normal day is (`changesLength`).
-- v4.15.6: warm-up, cool-down and daily practice share one engine (`assembleModules`); no change on screen.
-- v4.15.7: a logged session has its own copy of the settings, without the athlete profile (`finishSession`).
+Each line is a rule that still binds; the fault behind it is in SPEC.md under its version. A release adds a line here only when
+it leaves such a rule, and a line that a later one replaces goes out.
+
+**Completed work and the day**
+- Call `completeFull` wherever a dose changes other than by ▲ / ▼: a dose down to the sets already done is done (v4.13.15).
+- State of one day only is cleared in `clearDay`, for days with and without gym work alike (v4.14.2).
+- The day turns in `rolloverNewDay`, also when the app comes back into view (`onResume`, v4.12.2); a clock set back ends no session (v4.14.1).
+- A superset with rounds done stays together (`supersetPlan` reads `state.setsDone`, v4.12.1). Whose rest clock it is goes by the moves of
+  a card (`restsOn`, `endRest`), not by its name, which changes with the plan (v4.14.5).
+- ▲ / ▼ and the line under them go by the move in the routine (`ladderMove`): a card may hold a dose for today only (v4.15.4).
+
+**The planner**
+- Short, and the offer of a move more or fewer, go by how long the day really is, not by the slider: the moves that fit may run out
+  first (`effectiveMoveBudget`, v4.15.3; `changesLength`, v4.15.5). Sessions with a dial, an intent or a change by the Coach (`tweaked`) count for no offer.
+- In a `pick` module a move that a dial keeps out gives its turn to the next one (`moduleMoves`, v4.15.2).
+- The look ahead plays today through with today's dials, the days after without (`buildFutureSession`, v4.13.7).
+
+**The routine, its history and backups**
+- A routine comes in through `adoptRoutine`; what is about to be replaced goes to `pushHistory`, tag priorities too (v4.13.3), steps by `setSteps` (v4.13.12).
+- A move that gets another name: `renameMove`, and `undoRenames` for a roll back; a module: `renameModules`. A deleted one: `forgetMove`, which keeps its step.
+- An edit in the raw editor is saved on top of what was changed since it was begun (`mergeEdits`, v4.13.10); the Coach's Apply makes its
+  edits on the routine as it is by then (`coachReplay`, v4.13.1).
+- Refuse what no tab can be drawn with: `validateRoutine`, and `canDraw` for a backup. Names are checked in `moveErrors`, so that an old backup still loads.
+- No number may freeze the app: a ladder has `LADDER_MAX` steps at most, a stored dose goes through `isDose` (v4.14.4).
+- When you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which old migrations miss it: they look moves up in today's seed (v4.13.18).
+- A logged session has its own copy of the settings, without the athlete profile (`finishSession`, v4.15.7); intent and dials by `stampDay`.
+
+**The Coach**
+- A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
+- What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
+- Its answer redraws the Coach's tab only; a question that fails goes back into its box (`ui.coach.draft`, v4.13.5).
+
+**The screen**
+- Nothing new goes before the first move on the Gym tab (his pick, v4.14.0). No row wider than a 360 px phone.
+- Anything that sticks to an edge adds the phone's own bars to its size (`env(safe-area-inset-...)`, v4.13.17).
+- Each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (v4.13.19).
+- A box whose text is only in memory goes in `unsaved`: Home (v4.15.0) and a new release (`startNewRelease`, v4.13.6) ask it first.
+
+**Gone on purpose, do not bring back:** the 24 h feedback (`regionStatus`) and the joint-stress tags (v4.6: readiness and `loads` do it), the skip-swap
+(v4.8.1), the Finish button (v4.8.9: the day ends by itself), the to-dos in the app (v4.13.2). The superset bias is hidden, its code kept (v4.8.5).
