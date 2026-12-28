@@ -12,6 +12,12 @@ What waits on your eyes or a decision. Delete an entry once answered.
   pulse raiser takes their place; Light and Good stay as they are, and Upper loses the two jumps too. No: all stays. (Half a minute.)
   For the go that reads his answer: I:/go/data/shown/tumble-dials-20261228/change.patch (`git apply --ignore-whitespace`), then the release.
 
+- **Shall Harder go on where a move now ends?** Each move has a last step: the deadlift at 3 × 12 with 175 lb, V-ups at 4 × 18. In a made-up year 2 to 4 of ten
+  moves you do had got there by the seventh month, and Harder then does nothing. 1. Weights go on, 5 or 10 lb at a time. 2. The other moves get a button there, Find a harder move,
+  which asks the Coach (14 to 30 cents). 3. A button that does nothing looks dim. 4. The Moves tab shows the dose you are at, not the first one.
+  Picture, left now, right new: I:/go/data/shown/tumble-ladder-20261228. Yes, or which ones. (One minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-ladder-20261228/change.patch`, then the release. No data changes: the steps he has now stay the same.
+
 - **A Settings tab with far fewer words?** 1. The help texts go, and the list of what is always covered, which has nothing to press (1b). 2. Coach, Backup, Routine
   history and Routine editor become rows that open, each with how it stands: key set, 64 sessions, 7 (1b, 1c). 3. The number beside a slider moves along with your
   finger, behind the dots too; now it waits until you let go. I:/go/data/shown/tumble-design-20261228. Yes, or which ones. (One minute.)
@@ -73,6 +79,18 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, bugs: a whole year of training, played through (a question, no release).** Free time: the queue was empty. So far 60 sessions at most were run.
+  By running, on the real functions in Node with the seed: four made-up years of 365 days (some 140 gym sessions and 130 Daily days each): usual, often sore and half done, always at
+  home, all done with no dial. No fault: no day without main moves, no session twice in a row the same, nothing reshuffled by a tick, every morning's state the same after a start of the app,
+  nothing odd in what the Coach is told. The store ends at 0.54 to 0.62 MB.
+  Found: the ladders run out. In three more such years, with Harder taken in 35 or 70 of 100 sessions where its dot is on, 14 to 29 % of the moves he does are on their last step in the
+  fifth month, 28 to 60 % in the eighth, 58 to 75 % in the twelfth. There Harder is dead but looks alive, also for weights, which end 20 to 40 lb above the first (the seed's moves).
+  And the Moves tab shows the first dose of each move, not the one he is at (135 lb for a deadlift at 175).
+  The mend is made and waits (For Matthew). Proof, on a copy with it: every step of today is the same step there, for all 41 moves; `smoke.js` passes (2 days, seed 1, beside it 1 day,
+  seed 2) with new checks in `coachButtons` and `wrongNumbers`, which were not run on the old `app.js`; pictures at 412 px looked at, at 360 px no row too wide.
+  It goes on together with the other three patches under For Matthew: `smoke.js` passes with all four in (1 day, seed 2); the dimming came after the two runs above and was in this one.
+  Not covered: how fast he really climbs (his own data), what the Coach proposes when that button is pressed (no key here).
 
 - **2026-12-28, free time: what a question to the Coach costs (a question mended, no release).** The queue was empty. Never reckoned before.
   With the seed and 12 made-up sessions a question carries some 19,000 tokens (counted with `tiktoken`): 15,000 of what the Coach is told, 4,000 of tools. At 800 to 2,500 tokens of answer
@@ -194,29 +212,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   nothing did before: the file is the stored text as it is, "Start empty" is empty and leaves the OpenAI key. It passes (2 days, seed 1). The new checks were not tried on a broken copy.
   Not covered: a real phone; the `file://` text of that page.
 
-- **2026-12-28, Check, simplify: what in the styles and the code is dead (v4.18.3).** Free time: the queue was empty. `styles.css` had not been looked at before.
-  By running: each line of it was taken out in turn on some 25 screens in a hidden browser, to see if anything changed. Out went 14 lines that did nothing (SPEC v4.18.3).
-  Proof: on 24 screens at 412 px, 12,285 elements before and after: none moved or changed size. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
-  In `app.js` nothing is dead: every function has a caller, but for the slider of the superset bias, kept on purpose, and every button has its tap.
-  The browser's count of functions run showed what the test never did: Explain, Coach review, Discard, Dismiss, and a goal deleted by the Coach. Now it does
-  (`coachButtons`, `goalGone`, in `fewerMoves`), and all five do what they say. These checks were not tried on a broken copy.
-  Left on purpose: lines that repeat a colour the parent gives already. Two parts still never run: Menu.
-  Not covered: the look ahead and widths other than 412 px in that comparison; a real phone.
-  Trap: putting a rule back by its own `cssText` loses a `border` with a `var()` in it, so that `border` looks dead: write back the text of the file.
-
-- **2026-12-28, Check, security: is his key and his data safe here (v4.18.2).** Free time: the queue was empty. The first check of this kind.
-  Found, by reading, held against OpenAI's docs: it keeps each request to the Coach for 30 days unless told not to, and his profile, log and routine are in every
-  one, while Settings says the chat is not saved. Now it is told (`store: false`, SPEC v4.18.2). OpenAI's own logs against abuse stay, up to 30 days.
-  Proof: `smoke.js` has two checks and passes (2 days, seed 1, beside it 1 day, seed 2). On the old `app.js` the first fails; with the reasoning left out of what goes back, the second.
-  By running, nothing found: markup in each of 255 stored fields, 1,020 states drawn on every tab: only the range of the moves slider comes out raw, and
-  `validateRoutine` refuses such a one before it gets in. No key and no mail address in any commit's changes.
-  By reading, nothing found: the page's policy, the service worker, Home, import, export, the Coach's answers.
-  Known, left: all apps at this address can read the key, as they share one store.
-  Not covered: **the real OpenAI with this change** (no key here). Should the Coach fail right after its first round, look here first. A real phone.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -267,14 +265,16 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
-- Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6), the migrations, the styles and `smoke.js` 12-28 (above).
+- Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations and `smoke.js` 12-28 (above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
+- A year of training 12-28 (above).
 - Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).
 - Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
+- Looking for dead lines in the styles: putting a rule back by its own `cssText` loses a `border` with a `var()` in it: write back the text of the file.
 - `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may
   take a minute to end. Two short runs side by side (2 days, 1 day) cover both ways a day turns. A stopped run leaves its browser behind: end that process tree.
