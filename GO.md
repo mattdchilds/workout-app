@@ -62,6 +62,13 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-28, free time: what is done on one tab is done so on the other (v4.19.2).** The queue was empty. A lead from the /gos, and both halves of it were true.
+  A warm-up card ticked on the Gym tab that came to the Daily tab only after a tap on Harder said 11 reps there, 10 at the gym: `syncDone` took the moves along but not their dose.
+  And since v4.19 the stretch that takes turns (Straddle & hips) could be another one on each tab, so that one done was asked for again: on the real functions in Node, over 6 sessions,
+  0 to 3 Daily days, Standard and Long, ticked on either tab: in 48 of 96, now in 0 (`moduleMoves` counts what is done on either tab). Before v4.19 both tabs had the same one.
+  Proof: both seen on v4.19.1 and gone after; `smoke.js` passes (2 days, seed 1) with new checks of both in `steers`, which were not run on the old `app.js`. Codex: no findings.
+  Not covered: a real phone, his own modules.
+
 - **2026-12-28, Check, bugs: v4.19 gone over once more (v4.19.1).** Free time: the queue was empty. Six changes had gone out in one release.
   Found by playing it: the Daily tab still repeated. Sessions and Daily days since the last one were added up, so the last rest day before a gym day and the first after it were alike. On the
   real functions in Node, 56 days of eight weekly patterns, days the same as the Daily day before: two rest days and a gym day in turns 18 of 38, both tabs every other day 27 of 56, now 0 in all eight.
@@ -182,27 +189,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Not covered: the real OpenAI (no key here).
   Trap: OpenAI's docs can be read as text: put `.md` behind the address of a page (developers.openai.com/api/docs/...).
 
-- **2026-12-28, free time: how fast a tap answers after a year of sessions (v4.18.6).** The queue was empty. Never measured before.
-  The look ahead copied the whole history at each drawing, and the planner looked for a move never done in all of it, where only the last six sessions count. Both mended.
-  Proof: 240 sessions, today and 1 to 3 ahead, on 60 random states with 0 to 180 sessions behind them, old functions against new in Node: all the same, the state untouched.
-  A tap on Next session in a hidden browser at a quarter of this PC's speed, old and new in turns, the PC busy: with three years behind it 312 and 315 ms, now 123 and 137; with one year
-  160 and 168, now 99 and 216 (noise). `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
-  An ordinary tap (a set, a tick, a gauge) is no faster that could be measured: there the saving counts (Menu). To open the app takes under a second, also with three years.
-  Not covered: a real phone, his own data.
-
-- **2026-12-28, Check, simplify: the steps that bring old data up to date (v4.18.5).** Free time: the queue was empty. Not looked at before.
-  Seven of the 22 steps did nothing any more, as a later one undoes their work or the seed no longer has what they took from it: out. The other 15 stand in one list
-  with one function round them. `app.js` is some 460 lines shorter (SPEC v4.18.5).
-  Proof: the old `app.js` against the new one on each data version from 1 to 24, as in git and as each step left it, plain and with made-up changes (own
-  moves, doses, steps, tags, groups, deleted moves, old settings): 1,548 loaded, all the same but for the order of fields. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
-  The patch for the dials (For Matthew) no longer fitted: made anew for this version, and `smoke.js` passes on a copy with it (1 day, seed 2). The one for Settings fits as it was, also after it.
-  Left on purpose: the step for routines of version 1 (`migrateRoutine`): only the first day's commits had them, but a backup of that day would still load.
-  Looked at first, by reading, nothing found: the dates (summer time, the new year), how the data is kept on the phone.
-  Not covered: his own data, a real phone.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -233,6 +222,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Home asks first only when text is half typed, the Coach is at work or its proposal is not applied; none on the two error screens. `home-page` in localStorage is
   shared by all his apps, on purpose (v4.15.0).
 - A routine or backup that has a move without a name, or two of one name, still loads; only new edits are refused.
+- The step for routines of version 1 (`migrateRoutine`) stays: a backup of the first day would still load (v4.18.5).
 - Never built of the July plan for v4, and not asked for since: tricks (back tuck, aerial) as goals of their own kind that raise the weights of what they need,
   a strip with the week's impact, flexibility as a goal with a weight. `git show 9ec760c:REDESIGN.md`, sections 2.2 and 5.
 
@@ -257,7 +247,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
-- Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations and `smoke.js` 12-28 (above).
+- Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.

@@ -1946,6 +1946,34 @@ function steers() {
     const now = new Map(cards(view === 'today' ? 'daily' : 'today')).get(other[0]);
     if (now !== other[1]) errs.push('ticked on the tab ' + view + ' with ' + other[1] + ', the card has ' + now + ' on the other');
   });
+  // One that comes to the other tab only later, after a tap on Harder, has the dose it was done at there too.
+  {
+    const st = fresh();
+    Object.assign(st.settings, { warmupMode: 'long', dailyMode: 'short' });
+    const card = 'warmup:' + b.warmupModules.find((m) => m.id === 'shoulders').name;
+    const doses = (tab) => st.doneToday[tab].filter((e) => e.key === card).map((e) => e.moves.map((m) => app.formatDose(m.doneDose)).join()).join();
+    st.checks[card] = true;
+    app.syncDone();
+    app.stepLevel(st.doneToday.gym.find((e) => e.key === card).moves[0], 1);
+    st.settings.dailyMode = 'long';
+    app.syncDone();
+    if (!doses('gym') || doses('gym') !== doses('daily')) errs.push('a warm-up card done at ' + doses('gym') + ' has ' + doses('daily') + ' on the Daily tab');
+  }
+  // A cool-down move that takes turns, done on one tab, is the one the other shows, and no second one beside it.
+  ['today', 'daily'].forEach((view) => {
+    const st = fresh();
+    rest(1)(st);
+    st.settings.cooldownMode = st.settings.dailyMode = 'long';
+    const turn = b.cooldownModules.find((m) => m.id === 'hips-extra').name;
+    const shown = (tab) => (tab === 'today' ? app.buildSession(st).blocks.find((bl) => bl.key === 'cooldown').exercises : app.buildCooldown(st, 'daily'))
+      .filter((m) => m.group === turn).map((m) => m.name).join();
+    const other = view === 'today' ? 'daily' : 'today';
+    const did = shown(view);
+    if (!did || !shown(other) || did === shown(other)) { errs.push('"' + turn + '" has not two moves in turns on the two tabs'); return; }
+    st.checks[did] = true;
+    app.syncDone();
+    if (shown(other) !== did || shown(view) !== did) errs.push('with ' + did + ' done on the tab ' + view + ', the other asks for ' + shown(other));
+  });
   // In twelve sessions every move that takes turns has had one.
   [['warmup', 'gym-impact', 'warmupModules'], ['cooldown', 'gym-impact', 'cooldownModules']].forEach(([key, context, list]) => {
     const seen = new Set();

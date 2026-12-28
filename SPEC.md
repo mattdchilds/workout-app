@@ -2852,3 +2852,13 @@ The cache is `tumble-trainer-v4.19.1`; no data-schema change. Two faults found b
 - **A weight or an amount that rises in fractions shows no long tail.** With a rise of 2.2 lb a card said "60.400000000000006 lb"; since v4.19 a weight rises often enough to get
   there. `tidy` rounds each step of a ladder. The seed has no fractions, its ladders are the same.
 - `smoke.js` looks at both (`steers`, `wrongNumbers`).
+
+## v4.19.2 — What is done on one tab is done so on the other
+
+The cache is `tumble-trainer-v4.19.2`; no data-schema change. Two faults of v4.19, where the two tabs got turns of their own.
+
+- **A completed warm-up card has one dose on both tabs.** When it came to the second tab only later (the Daily tab set from Short to Long), after a tap on
+  Harder, it stood there at the new dose: 11 reps, where 10 were done. `syncDone` now takes the dose along with the moves.
+- **A stretch that takes turns, done on one tab, is the one the other shows.** With the straddle done at the gym the Daily tab could ask for the pigeon stretch as
+  well, or the other way round; before v4.19 both had the same one. `moduleMoves` counts what is done on either tab.
+- `smoke.js` looks at both (`steers`).

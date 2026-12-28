@@ -2311,15 +2311,16 @@ function warmupRotatePick(pool, R, n) {
 }
 // The moves module `m` shows today: those that `fits` lets through, or `pick` of them, the next in turn from R on.
 // v4.15.2: what does not fit gives its turn to the next one; it used to take it along, and the module was gone.
-// `done`: the block's completed entries. They count toward the pick, so no dial adds a move to a finished module. Pure.
+// `done`: the block's completed entries, of both tabs. They count toward the pick, so no dial adds a move to a finished
+// module, and a stretch done on one tab is the one the other shows (v4.19.2). Pure.
 function moduleMoves(m, R, fits, done) {
   const all = m.moves || [];
   if (!(m.pick > 0 && m.pick < all.length)) return all.filter(fits);
-  const names = done.filter((e) => e.moves[0].group === m.name).map((e) => e.key);
+  const names = new Set(done.filter((e) => e.moves[0].group === m.name).map((e) => e.key));
   const start = R % all.length;
-  let free = m.pick - names.length;
+  let free = m.pick - names.size;
   return all.slice(start).concat(all.slice(0, start))
-    .filter((mv) => names.includes(mv.name) || (fits(mv) && free-- > 0));
+    .filter((mv) => names.has(mv.name) || (fits(mv) && free-- > 0));
 }
 /*
  * One block's moves out of its modules `all` for `context` ('gym-impact'|'gym-lift'|'daily'). Pure given `st`.
@@ -2332,7 +2333,8 @@ function moduleMoves(m, R, fits, done) {
  */
 function assembleModules(st, context, block, all, roles, choose, fits) {
   const R = context === 'daily' ? dailyRotationIndex(st) : warmupRotationIndex(st);
-  const done = doneEntries(st, context === 'daily' ? 'daily' : 'gym', block);
+  const [tab, twin] = context === 'daily' ? ['daily', 'gym'] : ['gym', 'daily'];
+  const done = doneEntries(st, tab, block);
   const eligible = all.filter((m) => m && warmupModuleEligible(m, context));
   const pinned = eligible.filter((m) => warmupModulePinned(m, context));
   const chosen = new Set(pinned.concat(choose(eligible.filter((m) => !pinned.includes(m)), R)));
@@ -2340,7 +2342,7 @@ function assembleModules(st, context, block, all, roles, choose, fits) {
   const prepared = [];
   chosen.forEach((m) => {
     // A completed warm-up card is a whole module, put back below: its entry says nothing of single moves.
-    const moves = moduleMoves(m, R, (mv) => fits(mv, m), block === 'warmup' ? [] : done);
+    const moves = moduleMoves(m, R, (mv) => fits(mv, m), block === 'warmup' ? [] : done.concat(doneEntries(st, twin, block)));
     if (moves.length) prepared.push({ role: m.role, name: m.name, mi: all.indexOf(m), moves });
   });
   keepDone(prepared, done, all, roles);
@@ -5853,11 +5855,11 @@ function syncDone() {
     const add = (tab, block, key, moves, group) => {
       const is = (e) => e.block === block && e.key === key;
       if (!state.checks[key] || done[tab].some(is)) return;
-      // The tabs share the tick of a warm-up card, whose moves may be others on each: it has the ones he did.
+      // The tabs share the tick of a warm-up card, whose moves may be others on each: it has the ones he did, at the dose he did.
       const twin = block === 'warmup' && done[tab === 'gym' ? 'daily' : 'gym'].find(is);
       const entry = { block: block, key: key, moves: deepClone(twin ? twin.moves : moves) };
       if (group) entry.group = group;
-      if (block === 'warmup') entry.moves.forEach((m) => { m.doneDose = effectiveDose(m); });
+      if (block === 'warmup') entry.moves.forEach((m) => { m.doneDose = m.doneDose || effectiveDose(m); });
       else entry.dose = loggedDose(moves[0]);
       done[tab].push(entry);
     };
