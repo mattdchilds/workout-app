@@ -58,9 +58,25 @@ Candidate free-time work, one line each.
   hold other moves on each tab. By reading. A line more in each question: a proposal.
 - **Routine history opens to an empty row when there is none.** The row in Settings says "none" and opens all the same, on nothing. By reading. Rare: any change to the routine fills it.
 
+- **What the Coach writes beside an edit is never shown.** `coachRun` shows only the text of its last answer; OpenAI's docs call the text before a tool call a
+  passing remark, so mostly nothing is lost. Asked two things at once, the Coach may answer one of them there. By reading, never seen (no key here): a proposal.
+- **A change the Coach fails to make is explained in code.** After two wrong tries he reads "I could not build a valid change: set_goal_weight: no goal ...". Seen by running
+  it. Plain words, or only that it did not work: a proposal.
+
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, tests: what of the app does its own test never run (v4.19.3).** Free time: the queue was empty. Never measured before.
+  Chromium's own count of what ran, over `smoke.js` (2 days, seed 1): 435 of the 6,620 lines have something in them that did not. Most of those are old migrations and the deleting of a goal,
+  which the test runs in Node, where this does not count. Really never run: nearly every way a question to the Coach can fail, and wrong edits of the Coach's.
+  Now they are (`coachFails`, 13 ways: a key refused, no credit, a fault at OpenAI, an answer cut off, a wrong edit once and twice, edits without end...), and so is
+  a move taken out of today and put in again (`todayTweaks`). One fault came of it: OpenAI's reason ended in two full stops. All else did what it should.
+  Proof: `coachFails` failed on v4.19.2 at just that, and passes now; `smoke.js` passes whole (2 days, seed 1).
+  Left out on purpose, never run: a file that cannot be read, a browser without storage, the code of the superset bias.
+  How to measure again: in a copy of the folder, `Profiler.startPreciseCoverage` after `Page.enable`, and `takePreciseCoverage` before each reload and after each `test`,
+  added up by character: a reload loses what was not taken.
+  Not covered: the real OpenAI (no key here), so its true words in each case.
 
 - **2026-12-28, free time: what is done on one tab is done so on the other (v4.19.2).** The queue was empty. A lead from the /gos, and both halves of it were true.
   A warm-up card ticked on the Gym tab that came to the Daily tab only after a tap on Harder said 11 reps there, 10 at the gym: `syncDone` took the moves along but not their dose.
@@ -249,7 +265,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
-- Tests: a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
+- Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - A year of training, ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28 (above).
 - Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).

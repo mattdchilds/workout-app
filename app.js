@@ -5228,10 +5228,11 @@ async function coachFetch(key, instructions, input, tools) {
 }
 
 function coachErrorText(e) {
+  const detail = String((e && e.detail) || '').replace(/\.$/, '');   // OpenAI ends its sentence itself
   if (e && e.coachKind === 'auth') return 'The OpenAI API key does not work. Check or replace it in Settings.';
   if (e && e.coachKind === 'network') return 'Network error — the Coach needs a connection. Check you are online and try again.';
-  if (e && e.coachKind === 'http') return 'OpenAI error ' + e.status + (e.detail ? ': ' + e.detail : '') + '.';
-  if (e && e.coachKind === 'empty') return 'The Coach sent no answer' + (e.detail ? ' (' + e.detail + ')' : '') + '. Try again.';
+  if (e && e.coachKind === 'http') return 'OpenAI error ' + e.status + (detail ? ': ' + detail : '') + '.';
+  if (e && e.coachKind === 'empty') return 'The Coach sent no answer' + (detail ? ' (' + detail + ')' : '') + '. Try again.';
   return 'Something went wrong: ' + (e && e.message ? e.message : String(e));
 }
 

@@ -15,6 +15,8 @@
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
+ *   - a move the Coach takes out of today's session or puts in is out or in, also the other way round after, and goes when
+ *     it is switched off or a dial forbids it (`todayTweaks`);
  *   - a goal the Coach deletes is gone from every move, and one that something cannot do without stays (`goalGone`);
  *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
  *     profile (`logsSettings`);
@@ -60,6 +62,8 @@
  *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
  *     steps and Daily modules as they are now, why a session lists more moves than the slider says, and that a past
  *     one was made short, light or at home on purpose (once);
+ *   - when OpenAI refuses, breaks off or fails, the Coach says why and the question is back in its box; a batch of edits with
+ *     a wrong one is not proposed, the Coach is told what was wrong and may try once more (`coachFails`, once);
  *   - Explain and Coach review ask the Coach what they say, and Discard drops what it proposes (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
@@ -254,7 +258,7 @@ function inPage() {
   const doseToday = (name, dose) => ['tweak_today_dose', { name, dose: Object.assign({ sets: 2, unit: 'reps', weight: null }, dose) }];
   const undo = () => { tab('settings'); tap('[data-action="rollback"]'); };
   // Stand in for OpenAI: `answer` gets each request, its `input` without what the Coach is told first, and gives what comes
-  // back. Returns what ends it.
+  // back, a whole Response where it is no plain answer. Returns what ends it.
   const openAI = (answer) => {
     const real = window.fetch;
     window.fetch = async (url, opts) => {
@@ -264,7 +268,8 @@ function inPage() {
       if (body.instructions || told.role !== 'developer' || !told.content.includes('CURRENT ROUTINE')) {
         throw new Error('the Coach is not told of the routine in the first message');
       }
-      return new Response(JSON.stringify(await answer(body)));
+      const back = await answer(body);
+      return back instanceof Response ? back : new Response(JSON.stringify(back));
     };
     localStorage.setItem(KEY, 'not-a-key');
     return () => { window.fetch = real; localStorage.removeItem(KEY); };
@@ -941,6 +946,56 @@ function inPage() {
       const lines = Array.from(drawn.children, (p) => (p.classList.contains('is-sub') ? '>' : '') + Array.from(p.childNodes, (n) => n.textContent).join('')).join('|');
       if (lines !== 'Why|Do it slowly, 3 * 10 * 2.|1.Squeeze|>•ribs down|2.Hold|<b>End</b>') errs.push('an answer of the Coach is drawn wrong: ' + lines);
       if (drawn.querySelectorAll('strong').length !== 2 || drawn.querySelectorAll('em').length !== 1) errs.push('bold or italic is missing in an answer of the Coach');
+      tap('[data-action="coach-new"]');
+      end();
+      return errs;
+    },
+    // OpenAI refuses or breaks off, or the Coach's edits are wrong: he reads why, and nothing changes without Apply.
+    async coachFails() {
+      const errs = [];
+      const Q = 'smoke question';
+      const goal = trainingGoal();
+      const good = () => toolCall('g', 'set_goal_weight', { goalId: goal.id, weight: goal.weight === 7 ? 6 : 7 });
+      const wrong = () => toolCall('w', 'set_goal_weight', { goalId: 'smoke no goal', weight: 5 });
+      // An edit that goes in, but makes no routine.
+      const unfit = () => toolCall('u', 'add_move', { move: { name: 'smoke unfit', section: 'floor', why: 'x', dose: { sets: 9, amount: 5, unit: 'reps' }, goalScores: { [goal.id]: 5 } } });
+      const refuse = (status, body) => () => new Response(body, { status });
+      const sends = (...output) => () => ({ status: 'completed', output });
+      let answers, sent;
+      const end = openAI((body) => { sent.push(body.input); return answers.shift()(); });
+      const before = JSON.stringify(state().routine);
+      const ask = async (what, given, want) => {
+        answers = given;
+        sent = [];
+        tab('coach');
+        tap('[data-action="coach-new"]');
+        type('#coach-input', Q);
+        tap('[data-action="coach-send"]');
+        await answered();
+        const got = { error: ($('.errors.show') || {}).textContent || '', chat: $$('.coach-bot').map((el) => el.textContent).join('|'),
+          staged: $$('.coach-pending li').length, box: $('#coach-input').value };
+        if (answers.length) errs.push(what + ': the Coach did not go on, answers left: ' + answers.length);
+        if (!want.error.test(got.error) || !want.chat.test(got.chat) || got.staged !== want.staged || got.box !== want.box) errs.push(what + ': he sees ' + JSON.stringify(got));
+        if (JSON.stringify(state().routine) !== before) errs.push(what + ': the routine is changed without Apply');
+      };
+      const failed = (error) => ({ error, chat: /^$/, staged: 0, box: Q });
+      const closes = (chat, staged) => ({ error: /^$/, chat, staged, box: '' });
+      await ask('a key that does not work', [refuse(401, '{}')], failed(/key does not work/));
+      await ask('no credit left', [refuse(429, '{"error":{"message":"No credit left."}}')], failed(/^OpenAI error 429: No credit left\.$/));
+      await ask('a fault at OpenAI', [refuse(502, '<html>')], failed(/^OpenAI error 502\.$/));
+      await ask('an answer cut off on its way', [refuse(200, '{"output": [')], failed(/connection/));
+      await ask('an answer that failed', [() => ({ status: 'failed', output: [], error: { message: 'Broken.' } })], failed(/\(Broken\)\. Try again\.$/));
+      await ask('a wrong edit put right', [sends(good(), wrong()), sends(good()), sends(says('Done.'))], closes(/^Done\.$/, 1));
+      const replies = sent[1].filter((x) => x.type === 'function_call_output').map((x) => x.output);
+      if (replies.length !== 2 || !/resend ALL/.test(replies[0]) || !/smoke no goal/.test(replies[1])) errs.push('the Coach is not told what was wrong with its edits: ' + JSON.stringify(replies));
+      await ask('edits that make no routine, twice', [sends(unfit()), sends(good(), unfit())], closes(/could not build[^]*Nothing was changed/, 0));
+      await ask('an edit that cannot be read', [sends(Object.assign(good(), { arguments: '{"goalId":' })), sends(good()), sends(says('Done.'))], closes(/^Done\.$/, 1));
+      await ask('a right edit, then wrong ones', [sends(good()), sends(wrong()), sends(wrong())], closes(/could not build(?![^]*Nothing was changed)/, 1));
+      await ask('a right edit, then no connection', [sends(good()), () => { throw new TypeError('Failed to fetch'); }], { error: /connection/, chat: /^$/, staged: 1, box: '' });
+      await ask('a right edit without a word', [sends(good()), sends()], closes(/staged the changes/, 1));
+      await ask('edits without end', Array.from({ length: 6 }, () => sends(good())), closes(/staged the changes/, 6));
+      localStorage.setItem(KEY, 'sk-short\u2026');
+      await ask('a key with a character no key has', [], failed(/key does not work/));
       tap('[data-action="coach-new"]');
       end();
       return errs;
@@ -1745,6 +1800,45 @@ function todayOnly() {
   return errs;
 }
 
+// What the Coach takes out of today's session or puts in, and then the other way round; a move put in goes when it is
+// switched off or a dial forbids it, and then the Coach cannot put it in.
+function todayTweaks() {
+  const st = fresh();
+  const errs = [];
+  const has = (name) => app.buildSession(st).blocks.filter((b) => ['floor', 'weights', 'machines'].includes(b.key))
+    .reduce((n, b) => n + b.exercises.filter((ex) => ex.name === name).length, 0);
+  const does = (tool, name) => {
+    const trial = app.coachTrialBase();
+    const res = app.applyCoachTool(tool, { name }, trial);
+    if (res.ok) st.sessionTweaks = trial.sessionTweaks;
+    return res;
+  };
+  const want = (n, name, what) => { if (has(name) !== n) errs.push('"' + name + '", ' + what + ', is in today\'s session ' + has(name) + ' times'); };
+  const pool = st.routine.blocks.moves;
+  const planned = pool.find((m) => has(m.name));
+  const other = pool.find((m) => !has(m.name) && !m.disabled && (m.loads || {}).knee);
+  for (const [name, tools] of [[planned.name, ['remove', 'add', 'remove']], [other.name, ['add', 'remove', 'add']]]) {
+    tools.forEach((tool) => {
+      const res = does('tweak_today_' + tool, name);
+      if (!res.ok) errs.push(res.error);
+      want(tool === 'add' ? 1 : 0, name, 'after ' + tool);
+    });
+  }
+  const barred = (what, reason) => {
+    want(0, other.name, 'put in and then ' + what);
+    st.sessionTweaks = null;
+    const res = does('tweak_today_add', other.name);
+    if (res.ok || !reason.test(res.error)) errs.push('a move ' + what + ' can be put in today, or the Coach is not told why not: ' + res.error);
+  };
+  st.readiness.knee = 'skip';
+  barred('kept out by a dial', /readiness for knee/);
+  st.readiness.knee = 'good';
+  does('tweak_today_add', other.name);
+  other.disabled = true;
+  barred('switched off', /is disabled/);
+  return errs;
+}
+
 // Each goal the Coach may delete is gone from every move, and what is left is a routine the app takes. One that a move
 // of a module cannot do without, and the last training goal, it is refused.
 function goalGone() {
@@ -2067,7 +2161,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
-  [wrongNumbers, fewerSets, todayOnly, goalGone, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
+  [wrongNumbers, fewerSets, todayOnly, todayTweaks, goalGone, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.
@@ -2209,6 +2303,7 @@ async function main() {
     };
     trail.push('(questions to the Coach that fail)');
     await test('coachTyping');
+    await test('coachFails');
     await test('coachButtons');
     await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
     trail.push('(the Coach proposed changes, applied)');

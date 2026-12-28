@@ -2862,3 +2862,10 @@ The cache is `tumble-trainer-v4.19.2`; no data-schema change. Two faults of v4.1
 - **A stretch that takes turns, done on one tab, is the one the other shows.** With the straddle done at the gym the Daily tab could ask for the pigeon stretch as
   well, or the other way round; before v4.19 both had the same one. `moduleMoves` counts what is done on either tab.
 - `smoke.js` looks at both (`steers`).
+
+## v4.19.3 — One full stop after OpenAI's own words
+
+The cache is `tumble-trainer-v4.19.3`; no data-schema change.
+
+- **When OpenAI refuses a question, its reason ends in one full stop.** Its sentences bring their own, and `coachErrorText` put another behind it: "No credit left..".
+- `smoke.js` now makes each way a question can fail happen (`coachFails`), and takes moves out of today and puts them in again (`todayTweaks`). Nothing else was found.
