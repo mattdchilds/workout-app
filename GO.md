@@ -40,10 +40,21 @@ Candidate free-time work, one line each.
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
 - **Daily and warm-up moves never get the dot on Harder.** It counts in the log of the gym sessions, where the Daily practice is not and a warm-up
   group has no doses. By reading. The Daily tab is meant to stay light, so it may be right so: a proposal.
+- **A block folded in the look ahead is folded today too.** Both go by one list of folds, though a fold is meant to be of its day. By reading. He
+  may be used to it: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, bugs: does the look ahead show what really comes (no release).** Free time: the queue was empty. Nothing found.
+  By running: 250 random states on the real functions in Node (length, place, classes, goals, hearts, moves off, ladder steps, up to 11 sessions behind them, dials and
+  intents on, some with a change by the Coach for today, some half done). Each looked at 1 to 4 sessions ahead, then those sessions done in full: 1,000 compared,
+  none differs in its moves, doses or supersets. `smoke.js` looks one session ahead only, and that was enough so far, so nothing was added to it.
+  Also by running: no mix of the five region dials with any intent, at the gym or at home, leaves a session without main moves (at least 6, at home 5, with Short 3; the seed's moves).
+  By reading only, nothing found: ticks, sets and rounds, the rest clock, the Moves tab, tags, the sliders, import, roll back, the raw editor, the Coach's talk and Apply,
+  loading and saving, the service worker. With the checks of these days that is most of `app.js`: the next one is worth more on his own data or a real phone.
+  No app file changed. Not covered: a session done only in part, after which the real next one may differ, as meant; the migrations.
 
 - **2026-12-28, free time: the test runs without Edge, and for no day at all (`smoke.js`, no release).** From the Menu, and from the trap an earlier go left.
   In Playwright's Chromium 149 the last step failed (no network, this app's cache deleted). It could have been a fault on his phone; it is none: with an ETag, which GitHub
@@ -170,29 +181,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   The waiting patch for Harder and Short no longer fitted: made anew on this version, the same change; both patches pass `git apply --check`, and `smoke.js` passes on a copy with this one in (1 day, seed 3).
   Not covered: a real phone. Not looked at for this check: the migrations, `smoke.js`, `styles.css`.
 
-- **2026-12-27, Check, bugs: "raise number of moves" that changed nothing (v4.15.5).** Found by reading `volumeNudge` after the Short of v4.15.3: the
-  same cause. On the real functions in Node, 24 sessions in a row at each number of moves: at home with the slider at 10 the offer of one more, after all was
-  done, gave the very same session 21 times of 21, and so did one fewer, after little was done, 22 of 22. Taken, it came again some sessions later, one
-  number on. At the gym the same from 13 up. Now it is offered only when a normal day gets longer or shorter by it (`changesLength`, SPEC v4.15.5).
-  Proof: that script before and after: no offer left that gives the same session; from 3 to 7 at home and up to 11 at the gym they come as often as
-  before. In between it also stays away on days when the moves would differ but not their number. `smoke.js` has the check (`offersCount`) and passes (2 days, seed 1, beside it 1 day, seed 2: half a minute). The check was not run on the old `app.js`.
-  Decided here: only empty offers go, none is new. An offer to go from 12 straight to 8, where it would tell at home, would cut his gym days too.
-  Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check`, `sw.js` and `SPEC.md` left out.
-  Not covered: a real phone; his own moves and hearts, with which the numbers may be others.
-
-- **2026-12-27, free time: Easier and Progress with a dose for today only (v4.15.4).** From the Menu, and wider than it said: not only on a
-  completed move. On the real functions in Node, a today-only dose on each of the 40 pool moves with 3 steps or more: ▲ never said the new
-  dose (40 of 40), with a weight the line gave today's dose as the step's, and the dot "done 4 times" went by the dose for today (40 of 40).
-  Now the line says "Step 2 of 7 · next time 3 × 35 sec", and the steps are those of the move in the routine (`ladderMove`, SPEC v4.15.4).
-  Proof: that script before and after (0 and 0); pressed on an open giant set in a hidden browser at 412 x 840; `smoke.js` has the check
-  (`todayOnly`) and passes (3 days, seed 1). The check was not run on the old `app.js`.
-  Decided here: the card's own dose line stays as it was, today's dose alone; the next one stands only by the buttons.
-  Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check` on this version, `sw.js` and `SPEC.md` left out.
-  Not covered: a real phone, the real OpenAI.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, and two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, and two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
