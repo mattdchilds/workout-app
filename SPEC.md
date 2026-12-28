@@ -2700,3 +2700,13 @@ The cache is `tumble-trainer-v4.17.1`; no data-schema change. Found by a check o
   ticked and unticked, was kept as an entry of the form. From then on Home asked "Leave? What you have not saved is lost." and a new release did
   not start by itself, until a move was added or the app loaded again. Since v4.17 the form may be closed, so nothing on screen said why.
 - `smoke.js` puts a name, a number, a list and a tag back as they were (`addForm`).
+
+## v4.17.2 — The dot on Harder starts anew after a step back
+
+The cache is `tumble-trainer-v4.17.2`; no data-schema change. From the Menu of `GO.md`.
+
+- **The dot on ▲ (done 4 times at this dose) counts since the move was last planned at another dose** (`progressionReady`). It counted every time
+  the dose was ever done, so one step back from a dose that was too hard, the dot said at once to go up again.
+- A session at the other dose counts as one there, ticked or not. A dose of the Coach's for one day only is no other step, and a step up and
+  back again with no session in between leaves the count as it was.
+- `smoke.js` has these cases (`steers`).

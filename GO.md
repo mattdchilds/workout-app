@@ -38,18 +38,26 @@ Candidate free-time work, one line each.
 - **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
 - **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
   the gym at about 12.5, and nothing on screen says so. Measured in Node on the seed; his own hearts and moves may differ. A line under the slider: a proposal.
-- **Progress is marked ready again right after a step back.** The dot on it counts all the times a dose was ever done, so back at the easier step (done 4 times
-  before) it is on at once: 40 of 40 moves on the real functions in Node. Counting only since the last step down would mend it. He would notice: a proposal.
 - **Old sessions still hold copies of the athlete profile.** Since v4.15.7 no new ones are made; those logged before keep theirs, in the store and in each
   backup. Nothing reads them, but to take them out deletes data of his: ask him, or do it with another question.
 - **Long gives the same cool-down as Standard.** At the gym, with the seed's modules: 48 of 48 sessions the same on the real functions in Node, so one
   of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
 - **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
+- **Daily and warm-up moves never get the dot on Harder.** It counts in the log of the gym sessions, where the Daily practice is not and a warm-up
+  group has no doses. By reading. The Daily tab is meant to stay light, so it may be right so: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: the dot on Harder came back right after a step down (v4.17.2).** From the Menu; another go had both to-dos of the queue.
+  Now it counts since the last session at another dose (`progressionReady`, SPEC v4.17.2).
+  Proof: on the real functions in Node, each of the 41 pool moves done 4 times, once a step higher, then back: the dot was on at once for 41 of 41, now for none;
+  after 3 times more still none, after 4 all 41. `smoke.js` has the check (in `steers`) and passes (3 days, seed 1); that check was not run on the old `app.js`.
+  Decided here: a fix, not a proposal, as the code itself said that the count starts anew at a new step.
+  Left: a step up, tried and taken back on the same day leaves no trace in the log, so there the dot stays on; a slip of the finger looks the same.
+  Not covered: a real phone, his own log.
 
 - **2026-12-28, Check, bugs: the Moves tab of v4.17, by hand and by reading (v4.17.1).** Free time: another go had both to-dos of the queue.
   Found: a box of the add form filled in and put back as it was still counted as unsaved, so Home asked before it left and a new release did not start by itself; with

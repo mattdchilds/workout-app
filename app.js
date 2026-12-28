@@ -6863,20 +6863,22 @@ function volumeNudge(st) {
 
 /*
  * Heuristic #4 predicate: exercise completed 4+ times at the CURRENT effective
- * intensity (sets+amount+unit+weight). Bumping reps OR weight changes `cur`, so
- * the count naturally resets at the new level.
+ * intensity (sets+amount+unit+weight) since it was last planned at another one, so the
+ * count starts anew at each step, also at one he comes back to (v4.17.2). A dose of the Coach's
+ * for one day only is no other step.
  */
 function progressionReady(ex, cur, log) {
   const entries = log || [];
   const names = loggedNames(ex);
   let n = 0;
-  entries.forEach((entry) => (entry.exercises || []).forEach((e) => {
-    if (names.includes(e.name) && e.done && e.dose &&
-        e.dose.sets === cur.sets && e.dose.amount === cur.amount && e.dose.unit === cur.unit &&
-        (e.dose.weight || null) === (cur.weight || null)) {
-      n++;
-    }
-  }));
+  for (let i = entries.length - 1; i >= 0 && n < 4; i--) {
+    const e = (entries[i].exercises || []).find((x) => names.includes(x.name) && x.dose);
+    if (!e) continue;
+    const same = e.dose.sets === cur.sets && e.dose.amount === cur.amount && e.dose.unit === cur.unit &&
+      (e.dose.weight || null) === (cur.weight || null);
+    if (same && e.done) n++;
+    if (!same && !entries[i].tweaked) break;
+  }
   return n >= 4;
 }
 

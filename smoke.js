@@ -1760,6 +1760,17 @@ function steers() {
     st.log = Array.from({ length: times }, () => ({ exercises: [{ name: move.name, done: true, dose: move.dose }] }));
     if (app.renderProgression(move, 0).includes('ready-pip') !== (times === 4)) errs.push('done ' + times + ' times at its dose, a move is ' + (times === 4 ? 'not ' : '') + 'marked ready for more');
   });
+  // After a step back the count starts anew; a dose for one day only (`tweaked`) does not end it (v4.17.2).
+  const at = (dose, times, more) => Array.from({ length: times }, () => Object.assign({ exercises: [{ name: move.name, done: true, dose: dose }] }, more));
+  const other = Object.assign({}, move.dose, { amount: move.dose.amount + 1 });
+  [['back from a harder step', at(move.dose, 9).concat(at(other, 1)), false],
+    ['done 3 times since a step back', at(move.dose, 9).concat(at(other, 1), at(move.dose, 3)), false],
+    ['done 4 times since a step back', at(other, 1).concat(at(move.dose, 4)), true],
+    ['done 4 times, then at a dose for one day', at(move.dose, 4).concat(at(other, 1, { tweaked: true })), true]
+  ].forEach(([what, log, ready]) => {
+    st.log = log;
+    if (app.renderProgression(move, 0).includes('ready-pip') !== ready) errs.push(what + ', a move is ' + (ready ? 'not ' : '') + 'marked ready for more');
+  });
   if (errs.length) throw new Error(errs.join('\n'));
 }
 
