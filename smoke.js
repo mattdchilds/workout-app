@@ -15,6 +15,7 @@
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
+ *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
@@ -1511,6 +1512,35 @@ function todayOnly() {
   if (errs.length) throw new Error(errs.join('\n'));
 }
 
+// One move more or fewer is offered only when it makes the session longer or shorter: at home the moves that fit run out
+// long before the slider does. At each number of moves, at the gym and at home, after all done and after little done.
+function offersCount() {
+  const app = require('./app.js');
+  const errs = [];
+  const seen = {};
+  [true, false].forEach((atGym) => [1, 0].forEach((all) => {
+    for (let moves = 4; moves <= 14; moves++) {
+      const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+      app._set(st);
+      Object.assign(st.settings, { moves: moves, atGym: atGym });
+      const length = (n) => app.sessionMoveCost(app.selectMoves(Object.assign({}, st, { settings: Object.assign({}, st.settings, { moves: n }) })), true, st.routine);
+      for (let i = 0; i < 3; i++) {
+        const main = [].concat(...app.buildSession(st).blocks.filter((bl) => bl.key !== 'warmup' && bl.key !== 'cooldown').map((bl) => bl.exercises));
+        st.log.push({ session: st.session++, settings: Object.assign({}, st.settings), exercises: main.map((ex, k) => ({ name: ex.name, done: !!all || k === 0 })) });
+      }
+      const changes = length(moves + (all ? 1 : -1)) !== length(moves);
+      const offer = !!app.volumeNudge(st);
+      seen[atGym + ' ' + offer] = true;
+      if (offer !== changes) {
+        errs.push((all ? 'one move more' : 'one move fewer') + ' than ' + moves + (atGym ? ' at the gym' : ' at home') +
+          (offer ? ' is offered and changes nothing' : ' is not offered'));
+      }
+    }
+  }));
+  if (Object.keys(seen).length < 4) errs.push('the offer of one move more or fewer was not tried both ways');
+  if (errs.length) throw new Error(errs.join('\n'));
+}
+
 async function main() {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
@@ -1525,6 +1555,7 @@ async function main() {
   wrongNumbers();
   fewerSets();
   todayOnly();
+  offersCount();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

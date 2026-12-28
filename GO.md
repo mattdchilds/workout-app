@@ -46,10 +46,22 @@ Candidate free-time work, one line each.
   would drop it too and leave no pulse raiser, so it needs one that spares the legs. Changes his warm-up: a proposal.
 - **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
 - **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
+- **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
+  the gym at about 12.5, and nothing on screen says so. Measured in Node on the seed; his own hearts and moves may differ. A line under the slider: a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-27, Check, bugs: "raise number of moves" that changed nothing (v4.15.5).** Found by reading `volumeNudge` after the Short of v4.15.3: the
+  same cause. On the real functions in Node, 24 sessions in a row at each number of moves: at home with the slider at 10 the offer of one more, after all was
+  done, gave the very same session 21 times of 21, and so did one fewer, after little was done, 22 of 22. Taken, it came again some sessions later, one
+  number on. At the gym the same from 13 up. Now it is offered only when a normal day gets longer or shorter by it (`changesLength`, SPEC v4.15.5).
+  Proof: that script before and after: no offer left that gives the same session; from 3 to 7 at home and up to 11 at the gym they come as often as
+  before. In between it also stays away on days when the moves would differ but not their number. `smoke.js` has the check (`offersCount`) and passes (2 days, seed 1, beside it 1 day, seed 2: half a minute). The check was not run on the old `app.js`.
+  Decided here: only empty offers go, none is new. An offer to go from 12 straight to 8, where it would tell at home, would cut his gym days too.
+  Both waiting patches (Harder and Short, the Moves tab) still pass `git apply --check`, `sw.js` and `SPEC.md` left out.
+  Not covered: a real phone; his own moves and hearts, with which the numbers may be others.
 
 - **2026-12-27, free time: Easier and Progress with a dose for today only (v4.15.4).** From the Menu, and wider than it said: not only on a
   completed move. On the real functions in Node, a today-only dose on each of the 40 pool moves with 3 steps or more: ▲ never said the new

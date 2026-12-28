@@ -2613,3 +2613,13 @@ The cache is `tumble-trainer-v4.15.4`; no data-schema change.
 - **The dot on ▲ (done 4 times at this dose) goes by the step he is on**, not by the dose for today.
 - **On a completed card the steps are those of the move as it is now** (`ladderMove`), also when its dose was changed after the tick.
 - `smoke.js` tries every move of the seed with a dose for today.
+
+## v4.15.5 — More or fewer moves is offered only when it does something
+
+The cache is `tumble-trainer-v4.15.5`; no data-schema change.
+
+- **The banner that offers one move more or fewer stays away when a normal day would be as long either way** (`changesLength`, asked by
+  `volumeNudge`). The moves that fit can run out before the slider does: with the seed at home a session is never longer than about 8.5
+  moves. With the slider at 10 "raise number of moves to 11?" and "ease number of moves down to 9?" both gave the same session.
+- A normal day is one with no dial and no intent, so a sore knee today neither hides the offer nor brings it.
+- `smoke.js` tries every number of moves, at the gym and at home (`offersCount`).

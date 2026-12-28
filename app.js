@@ -7060,6 +7060,15 @@ function pickLowerKnob(entries, routine, settings, ranges) {
   return cands[0];
 }
 
+// Would a normal day (no dial, no intent) be longer or shorter with the slider at `target`? v4.15.5: the moves that fit
+// can run out before the slider does, at home above all, and an offer to move it then changed nothing.
+function changesLength(st, target) {
+  const day = Object.assign({}, st, { readiness: defaultReadiness(), sessionIntent: 'default' });
+  const cost = (moves) => sessionMoveCost(selectMoves(Object.assign({}, day, { settings: Object.assign({}, st.settings, { moves: moves }) })),
+    st.autoSuperset !== false, st.routine);
+  return cost(target) !== cost(st.settings.moves);
+}
+
 /*
  * Heuristic #1 — volume nudge. Returns a suggestion object or null.
  *   RAISE: last 3 logged sessions all 100% AND all logged at the CURRENT slider
@@ -7070,6 +7079,7 @@ function pickLowerKnob(entries, routine, settings, ranges) {
  *   Sessions stamped with a non-default intent/readiness or a change by the Coach
  *   are excluded from both (a cleared "short" session is not a mandate to raise
  *   the base slider).
+ *   Neither is offered when the session would stay as long as it is (changesLength).
  */
 function volumeNudge(st) {
   const log = st.log || [];
@@ -7082,7 +7092,7 @@ function volumeNudge(st) {
     const all100 = last3.every((e) => sessionCompletion(e) >= 1);
     if (all100 && last3.every(sameLoad)) {
       const knob = pickRaiseKnob(s, ranges);
-      if (knob) {
+      if (knob && changesLength(st, s[knob] + 1)) {
         const target = s[knob] + 1;
         return {
           kind: 'raise', knob: knob, target: target,
@@ -7098,7 +7108,7 @@ function volumeNudge(st) {
     const last2 = log.slice(-2);
     if (last2.every((e) => sameLoad(e) && sessionCompletion(e) < PARTLY_DONE)) {
       const knob = pickLowerKnob(last2, st.routine, s, ranges);
-      if (knob) {
+      if (knob && changesLength(st, s[knob] - 1)) {
         const target = s[knob] - 1;
         return {
           kind: 'lower', knob: knob, target: target,
