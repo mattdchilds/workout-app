@@ -52,10 +52,24 @@ Candidate free-time work, one line each.
   before) it is on at once: 40 of 40 moves on the real functions in Node. Counting only since the last step down would mend it. He would notice: a proposal.
 - **Old sessions still hold copies of the athlete profile.** Since v4.15.7 no new ones are made; those logged before keep theirs, in the store and in each
   backup. Nothing reads them, but to take them out deletes data of his: ask him, or do it with another question.
+- **Long gives the same cool-down as Standard.** At the gym, with the seed's modules: 48 of 48 sessions the same on the real functions in Node, so one
+  of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-27, Check, tests: do the newest checks catch their fault, and what does none see (`smoke.js`, no release).**
+  Many entries below say "the check was not run on the old `app.js`". Now 21 mended faults were put back, each in its own copy of today's app
+  (from v4.13.19 on): `smoke.js` caught all 21, each by the check meant for it.
+  Then 14 things that shape a session were switched off, one a copy, and 13 went by unseen: hearts, goal weights, tag priorities, day A or B, what was done
+  last, the turns of the warm-up, the helper and the preparation for a region at Light, no jumps with a sore back, a goal at 0 on
+  the Daily tab, the length buttons, who may share a superset, the mark on ▲. The app does all of them right; only the test did not look.
+  Now it does: `steers`, in Node, under a second. Run alone it passes on the app and fails on each of those 13 copies.
+  Proof: that, and the whole `smoke.js` passes on the app (3 days, seed 1). No app file changed.
+  Found with it: Long and Standard give the same cool-down (Menu).
+  Not covered: the size of a nudge (a heart is held to count, not to count 15 %); the coverage of families and the decay by section, not tried;
+  the length buttons go by the setting, not by a tap. Of the older mends only these 21 were put back.
 
 - **2026-12-27, Check, bugs: what a finished session writes into the log (v4.15.7).** Found by reading `finishSession`. It logged all the settings, the athlete
   profile with them, so each session kept a copy of that text: what he takes out of the profile stayed in the store and in every backup. And the tag

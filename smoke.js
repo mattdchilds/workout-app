@@ -18,6 +18,9 @@
  *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
  *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
+ *   - what steers a session does: goal weights, hearts, tags, day A or B, what was done last and a helper for a region at
+ *     Light; the warm-up and cool-down take turns, go by their length and the dials; only moves that may do so share a
+ *     superset; ▲ is marked after four times (`steers`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
@@ -1558,6 +1561,127 @@ function offersCount() {
   if (errs.length) throw new Error(errs.join('\n'));
 }
 
+// What steers his sessions from day to day. Two moves are the same but for one thing, and there is room for one: the
+// first wins a draw, so the second in the session means that thing counts. The rest is on the routine of a new install.
+function steers() {
+  const app = require('./app.js');
+  const errs = [];
+  const fresh = () => app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+  const did = (name) => ({ exercises: [{ name: name, done: true }] });
+  const wins = (set) => {
+    const st = fresh();
+    const [a, b] = ['a', 'b'].map((name) => ({ name: name, section: 'floor', dose: { sets: 3, amount: 10, unit: 'reps' }, goalScores: { core: 5 } }));
+    st.routine.blocks.moves = [a, b];
+    st.settings.moves = 1;
+    set(a, b, st);
+    return app.selectMoves(st).map((m) => m.name).join();
+  };
+  const goal = (st, id) => st.routine.goals.find((g) => g.id === id);
+  const helper = (dial) => (a, b, st) => { b.helps = ['shin']; b.goalScores = { core: 1 }; st.readiness.shins = dial; };
+  const duels = {
+    'nothing sets them apart': ['a', () => {}],
+    'the goal of the second weighs more': ['b', (a, b, st) => { b.goalScores = { flip: 5 }; goal(st, 'core').weight = 4; goal(st, 'flip').weight = 7; }],
+    'the goal of the second weighs less': ['a', (a, b, st) => { b.goalScores = { flip: 5 }; goal(st, 'core').weight = 7; goal(st, 'flip').weight = 4; }],
+    'the second has a heart more': ['b', (a, b) => { b.enjoyment = 4; }],
+    'the first has a heart less': ['b', (a) => { a.enjoyment = 2; }],
+    'the first was done last time': ['b', (a, b, st) => { st.log = [did('a')]; }],
+    'the first was done last time, under its old name': ['b', (a, b, st) => { a.was = ['old']; st.log = [did('old')]; }],
+    'the first was done after the second': ['b', (a, b, st) => { st.log = [did('b'), did('a')]; }],
+    'the tag of the second has a higher priority': ['b', (a, b, st) => { st.routine.tags.push({ id: 'smoke', name: 'smoke' }); b.tags = ['smoke']; st.settings.tagPriority.smoke = 4; }],
+    'the tag of the first has a lower priority': ['b', (a, b, st) => { st.routine.tags.push({ id: 'smoke', name: 'smoke' }); a.tags = ['smoke']; st.settings.tagPriority.smoke = 2; }],
+    'the second is for day B, on day B': ['b', (a, b, st) => { b.tags = ['day-b']; st.session = 2; }],
+    'the first is for day A, on day B': ['b', (a, b, st) => { a.tags = ['day-a']; st.session = 2; }],
+    'the second needs the gym he is at': ['b', (a, b) => { b.tags = ['gym-only']; }],
+    'the second, far weaker, helps the shins, at Light': ['b', helper('light')],
+    'the second, far weaker, helps the shins, at Good': ['a', helper('good')]
+  };
+  Object.keys(duels).forEach((what) => {
+    const got = wins(duels[what][1]);
+    if (got !== duels[what][0]) errs.push('of two moves the session has "' + got + '", not "' + duels[what][0] + '", though ' + what);
+  });
+
+  const BUILD = { warmup: app.buildWarmup, cooldown: app.buildCooldown, daily: app.buildDaily };
+  const block = (key, context, set) => {
+    const st = fresh();
+    if (set) set(st);
+    return BUILD[key](st, context).map((m) => m.group + ': ' + m.name);
+  };
+  const b = fresh().routine.blocks;
+  const has = (list, id) => list.some((x) => x.indexOf(b.warmupModules.find((m) => m.id === id).name + ': ') === 0);
+  const mode = (key, value) => (st) => { st.settings[key] = value; goal(st, 'aerial').weight = 5; };
+
+  // Longer has all that shorter has and something more; with the modules of a new install only the warm-up has more than
+  // Standard at Long. The Daily tab has one length for its three blocks.
+  [['warmup', 'gym-impact', 'warmupMode'], ['cooldown', 'gym-impact', 'cooldownMode'], ['warmup', 'daily', 'dailyMode'], ['cooldown', 'daily', 'dailyMode'], ['daily', 'daily', 'dailyMode']].forEach(([key, context, setting]) => {
+    const [short, standard, long] = ['short', 'standard', 'long'].map((m) => block(key, context, mode(setting, m)));
+    const more = (x, y, by) => y.length >= x.length + by && x.every((n) => y.includes(n));
+    if (!more(short, standard, 1) || !more(standard, long, key === 'warmup' ? 1 : 0)) {
+      errs.push(setting + ' changes nothing or the wrong thing in the ' + key + ' (' + context + '): ' + [short, standard, long].map((x) => x.length) + ' moves');
+    }
+  });
+  // In twelve sessions every move that takes turns has had one.
+  [['warmup', 'gym-impact', 'warmupModules'], ['cooldown', 'gym-impact', 'cooldownModules']].forEach(([key, context, list]) => {
+    const seen = new Set();
+    for (let n = 1; n <= 12; n++) block(key, context, (st) => { st.session = n; }).forEach((x) => seen.add(x));
+    b[list].filter((m) => !m.contexts || m.contexts.includes(context)).forEach((m) => m.moves.forEach((mv) => {
+      if (!seen.has(m.name + ': ' + mv.name)) errs.push('twelve sessions at the gym and "' + mv.name + '" was never in the ' + key);
+    }));
+  });
+  // A region at Light brings its preparation into even the shortest warm-up; a sore back takes the jumps out of it.
+  [['wrist', 'wrists'], ['shins', 'ankles'], ['foot', 'ankles']].forEach(([dial, id]) => ['good', 'light'].forEach((level) => {
+    const there = has(block('warmup', 'gym-lift', (st) => { st.settings.warmupMode = 'short'; st.readiness[dial] = level; }), id);
+    if (there !== (level === 'light')) errs.push('with ' + dial + ' at ' + level + ' the short warm-up has ' + (there ? '' : 'not ') + 'the module "' + id + '"');
+  }));
+  ['good', 'light', 'skip'].forEach((level) => {
+    const there = has(block('warmup', 'gym-impact', (st) => { st.readiness.back = level; }), 'potentiate');
+    if (there !== (level === 'good')) errs.push('with back at ' + level + ' the warm-up has ' + (there ? '' : 'no ') + 'jumps');
+  });
+  // On the Daily tab a move goes when every training goal it is for is at 0, unless it is for a care goal too.
+  const training = fresh().routine.goals.filter((g) => g.kind === 'training').map((g) => g.id);
+  [0, 5].forEach((weight) => {
+    const got = block('daily', 'daily', (st) => { training.forEach((id) => { goal(st, id).weight = weight; }); });
+    const want = [].concat(...b.dailyModules.map((m) => m.moves)).filter((m) => weight || m.goals.some((id) => !training.includes(id)));
+    if (got.length !== want.length || !want.length) errs.push('with all goals at ' + weight + ' the daily practice is ' + got.join(', '));
+  });
+
+  // Who shares a superset, in 60 sessions with each number of moves.
+  const load = (m, key) => (m.loads || {})[key] || 0;
+  const arms = (m) => load(m, 'wrist') >= 2 || load(m, 'elbow') >= 2;
+  const why = (x, y) => (x.muscle === y.muscle ? 'the same muscle'
+    : x.family && x.family === y.family ? 'the same family'
+    : (x.fatigue || 3) + (y.fatigue || 3) > 6 ? 'too tiring together'
+    : arms(x) && arms(y) ? 'both on the arms'
+    : load(x, 'impact') && load(y, 'impact') ? 'both jumps'
+    : x.qualitySensitive && y.qualitySensitive && !load(x, 'impact') && !load(y, 'impact') ? 'both need full care'
+    : x.noSuperset || y.noSuperset ? 'one is to stand alone' : '');
+  const wrong = new Set();
+  let pairs = 0;
+  [6, 9, 12, 15].forEach((moves) => {
+    const st = fresh();
+    st.settings.moves = moves;
+    for (let i = 0; i < 60; i++) {
+      const build = app.buildSession(st);
+      new Set(app.supersetPlan(build, {}).values()).forEach((card) => card.moves.forEach((x, k) => card.moves.slice(k + 1).forEach((y) => {
+        pairs++;
+        if (why(x, y)) wrong.add('a superset has "' + x.name + '" and "' + y.name + '": ' + why(x, y));
+      })));
+      st.log.push({ session: st.session++, exercises: [].concat(...build.blocks.map((bl) => bl.exercises)).map((ex) => ({ name: ex.name, done: true })) });
+    }
+  });
+  if (!pairs) errs.push('no superset in 240 sessions, so who shares one was not tried');
+  errs.push(...wrong);
+
+  // ▲ is marked once a dose was done four times.
+  const st = fresh();
+  app._set(st);
+  const move = st.routine.blocks.moves.find((m) => app.progressionLadder(m).length > 1);
+  [3, 4].forEach((times) => {
+    st.log = Array.from({ length: times }, () => ({ exercises: [{ name: move.name, done: true, dose: move.dose }] }));
+    if (app.renderProgression(move, 0).includes('ready-pip') !== (times === 4)) errs.push('done ' + times + ' times at its dose, a move is ' + (times === 4 ? 'not ' : '') + 'marked ready for more');
+  });
+  if (errs.length) throw new Error(errs.join('\n'));
+}
+
 async function main() {
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
   const cache = /const CACHE = '([^']+)'/.exec(sw)[1];
@@ -1574,6 +1698,7 @@ async function main() {
   todayOnly();
   offersCount();
   logsSettings();
+  steers();
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

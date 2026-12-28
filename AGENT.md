@@ -133,7 +133,7 @@ node smoke.js 10 200 7     # more: days, clicks per day, seed
 it proves. Run it before every push. A failure prints the seed, which replays it exactly. It knows nothing
 of a new feature: for that, `require('./app.js')` in Node and assert on the engine functions, or add a check
 to it, and see the check fail on a copy of the app with the fault put in. A change to the rules of the
-session (dials, budgets, families, Always, the slider) is also made in its `broken`, which has them written out. To look with your own eyes, serve
+session (dials, budgets, families, Always, the slider) is also made in its `broken`, which has them written out; one to what a pick goes by (goals, hearts, tags, turns, supersets) in `steers`. To look with your own eyes, serve
 the folder (`python -m http.server PORT`) and open it in the browser pane.
 
 Note: what is behind the dots (`renderAdjustPanel`) is not in the page until they are pressed.
