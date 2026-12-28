@@ -217,9 +217,60 @@ async function launch(profile) {
 function inPage() {
   const SKIP = /^(export|clear|import|rollback|save-routine|coach-)/;   // downloads, wipes, the network
   const state = () => window.TumbleTrainer.getState();
+  const KEY = 'tumbleTrainer.openaiKey';
+  const STORE = 'tumbleTrainer.v2';
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
+  const tap = (sel) => $(sel).click();
+  const tab = (view) => tap('[data-action="tab"][data-view="' + view + '"]');
+  const copy = (v) => JSON.parse(JSON.stringify(v));
   const type = (sel, text) => {
-    document.querySelector(sel).value = text;
-    document.querySelector(sel).dispatchEvent(new Event('input', { bubbles: true }));
+    $(sel).value = text;
+    $(sel).dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  // Move a slider to this number, else to one it is not at.
+  const slide = (el, to) => {
+    el.value = to != null ? to : +el.value > 3 ? 2 : 4;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    return +el.value;
+  };
+  // Today's plan as it is now, and its main moves.
+  const session = () => buildSession(state());
+  const mainMoves = () => [].concat(...session().blocks.filter((bl) => bl.key !== 'warmup' && bl.key !== 'cooldown').map((bl) => bl.exercises));
+  const poolMove = (name) => state().routine.blocks.moves.find((m) => m.name === name);
+  const toDo = () => mainMoves().filter((ex) => !state().checks[ex.name] && !state().setsDone[ex.name] && poolMove(ex.name));
+  const trainingGoal = () => state().routine.goals.find((g) => g.kind === 'training');
+  // What the Coach proposes, as [tool, its arguments], applied by the button. undo: rolled back by the one in Settings.
+  const coachDoes = (calls) => {
+    localStorage.setItem(KEY, 'not-a-key');
+    ui.coach.pending = { day: state().dayStamp, calls: calls.map(([name, args]) => ({ name, args, summary: name })) };
+    tab('coach');
+    tap('[data-action="coach-apply"]');
+    localStorage.removeItem(KEY);
+  };
+  const rename = (from, to) => ['update_move', { name: from, patch: { name: to } }];
+  const doseToday = (name, dose) => ['tweak_today_dose', { name, dose: Object.assign({ sets: 2, unit: 'reps', weight: null }, dose) }];
+  const undo = () => { tab('settings'); tap('[data-action="rollback"]'); };
+  // Stand in for OpenAI: `answer` gets each request and gives what comes back. Returns what ends it.
+  const openAI = (answer) => {
+    const real = window.fetch;
+    window.fetch = async (url, opts) => (String(url).indexOf('https://api.openai.com/') !== 0 ? real(url, opts)
+      : new Response(JSON.stringify(await answer(JSON.parse(opts.body)))));
+    localStorage.setItem(KEY, 'not-a-key');
+    return () => { window.fetch = real; localStorage.removeItem(KEY); };
+  };
+  const says = (text) => ({ type: 'message', content: [{ type: 'output_text', text }] });
+  const toolCall = (id, name, args) => ({ type: 'function_call', call_id: id, name, arguments: JSON.stringify(args) });
+  const answered = () => soon(() => !ui.coach.busy);
+  // Tap a button that saves a file, and catch the file on its way to the downloads.
+  const download = async (sel) => {
+    const real = [URL.createObjectURL, HTMLAnchorElement.prototype.click];
+    let blob, name;
+    URL.createObjectURL = (b) => { blob = b; return 'blob:smoke'; };
+    HTMLAnchorElement.prototype.click = function () { name = this.download; };
+    tap(sel);
+    [URL.createObjectURL, HTMLAnchorElement.prototype.click] = real;
+    return blob && /\.json$/.test(name) ? blob.text() : '';
   };
   const kept = (tab) => (state().doneToday || {})[tab] || [];
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -227,6 +278,9 @@ function inPage() {
     : Object.keys(v).sort().reduce((o, k) => { o[k] = sorted(v[k]); return o; }, {}));
   const fmt = (d) => d.sets + ' × ' + d.amount + ' ' + d.unit + (d.weight != null ? ' @ ' + d.weight + ' lb' : '');
   const title = (el) => el.firstChild.textContent.trim();
+  // The names of the moves on a card, warm-up groups aside.
+  const members = (card) => (card.querySelector('.ss-move') ? $$('.ss-move-name', card) : [card.querySelector('.card-name')]).map(title);
+  const isDone = (card) => card.classList.contains('is-done');
   const load = (m, key) => (m.loads || {})[key] || 0;
   const always = (m) => m.enjoyment === 6;
   const REGIONS = { shins: 'shin', knee: 'knee', foot: 'foot', back: 'lumbar', wrist: 'wrist' };
@@ -299,18 +353,17 @@ function inPage() {
     if (missed.length && !st.sessionTweaks) errs.push('the session leaves out an Always move: ' + missed.map((m) => m.name));
     if (!size) return errs;
 
-    const long = (list) => Array.from(document.querySelectorAll('.card')).map((card) => card.querySelectorAll('.ss-move').length / 2 ||
+    const long = (list) => $$('.card').map((card) => card.querySelectorAll('.ss-move').length / 2 ||
       +list.includes(title(card.querySelector('.card-name')))).reduce((a, b) => a + b, 0);
     const cards = long(names);
     let want = st.settings.moves;
     if (intent === 'short') {
       // Two fewer than the same day has without it, which can be less than the slider says.
-      const tap = () => document.querySelector('[data-action="tab"][data-view="today"]').click();
       st.sessionIntent = 'default';
-      tap();
+      tab('today');
       want = Math.max(3, Math.ceil(Math.min(want, long(st.routine.blocks.moves.map((m) => m.name)))) - 2);
       st.sessionIntent = 'short';
-      tap();
+      tab('today');
     }
     if (cards > want && !main.every(always)) errs.push('the session is ' + cards + ' moves long, the slider says ' + want);
     const fits = left.filter((m) => limits.every((l) => !l[1](m) || sum(l) + l[1](m) <= l[2]));
@@ -318,18 +371,17 @@ function inPage() {
     return errs;
   };
   // The names of the moves on screen.
-  const drawn = () => [].concat(...Array.from(document.querySelectorAll('.card')).map((card) => {
-    const lines = Array.from(card.querySelectorAll('.wu-move')).map((li) => li.textContent.split(' — ')[0]);
-    const members = Array.from(card.querySelectorAll('.ss-move-name')).map(title);
-    return lines.length ? lines : members.length ? members : [title(card.querySelector('.card-name'))];
+  const drawn = () => [].concat(...$$('.card').map((card) => {
+    const lines = $$('.wu-move', card).map((li) => li.textContent.split(' — ')[0]);
+    return lines.length ? lines : members(card);
   }));
   const press = (sel) => {
-    if (!document.querySelector(sel)) document.querySelector('[data-action="toggle-adjust"]').click();
-    document.querySelector(sel).click();
+    if (!$(sel)) tap('[data-action="toggle-adjust"]');
+    tap(sel);
   };
   // Tap a gauge of the check-in until it stands at this level. What is wrong with the way it then looks?
   const turn = (dial, level) => {
-    const gauge = () => document.querySelector('.gauge[data-region="' + dial + '"]');
+    const gauge = () => $('.gauge[data-region="' + dial + '"]');
     for (let i = 0; i < 3 && state().readiness[dial] !== level; i++) gauge().click();
     const full = { good: 2, light: 1, skip: 0, high: 3, normal: 2, low: 1 }[level];
     const shown = gauge().querySelectorAll('.on').length;
@@ -345,7 +397,7 @@ function inPage() {
   const pick = (text) => {
     const files = new DataTransfer();
     files.items.add(new File([text], 'backup.json', { type: 'application/json' }));
-    const input = document.querySelector('[data-action="import"]');
+    const input = $('[data-action="import"]');
     input.files = files.files;
     input.dispatchEvent(new Event('change', { bubbles: true }));
     return input.value ? ['the file stays picked: picking it again would do nothing'] : [];
@@ -398,9 +450,8 @@ function inPage() {
       if (pulls.some((n, i) => i && n > pulls[i - 1])) errs.push('"' + names + '" has its tags out of order: ' + got);
     };
     document.querySelectorAll('.card').forEach((card) => {
-      const members = Array.from(card.querySelectorAll('.ss-move-name')).map(title);
-      look(members.length ? members : [title(card.querySelector('.card-name'))], card.querySelector('.card-body .chips'));
-      if (members.length) card.querySelectorAll('.ss-prog-move').forEach((el) => look([title(el.querySelector('.ss-prog-name'))], el.querySelector('.chips')));
+      look(members(card), card.querySelector('.card-body .chips'));
+      card.querySelectorAll('.ss-prog-move').forEach((el) => look([title(el.querySelector('.ss-prog-name'))], el.querySelector('.chips')));
     });
     return errs;
   };
@@ -411,32 +462,30 @@ function inPage() {
       if (!card.querySelector('.set-dot')) return;
       const filled = card.querySelectorAll('.set-dot.filled').length;
       const rows = card.querySelectorAll('.ss-move');
-      if (!rows.length) shown[card.querySelector('.card-name').firstChild.textContent.trim()] = filled;
+      if (!rows.length) shown[title(card.querySelector('.card-name'))] = filled;
       rows.forEach((row) => {
-        shown[row.querySelector('.ss-move-name').firstChild.textContent.trim()] =
-          Math.min(filled, parseInt(row.querySelector('.ss-move-dose').textContent, 10));
+        shown[title(row.querySelector('.ss-move-name'))] = Math.min(filled, parseInt(row.querySelector('.ss-move-dose').textContent, 10));
       });
     });
     return shown;
   };
   window.__smoke = {
-    ready: () => !!document.querySelector('#tabs [data-action="tab"], .init-error'),
+    ready: () => !!$('#tabs [data-action="tab"], .init-error'),
     state: () => JSON.stringify(sorted(state())),
     snap() {
       const plan = { warmup: [], main: [], cooldown: [] };
-      const build = window.TumbleTrainer.buildSession();
+      const build = session();
       build.blocks.forEach((bl) => {
         const names = bl.exercises.map((ex) => ex.name);
-        plan[plan[bl.key] ? bl.key : 'main'] = plan[plan[bl.key] ? bl.key : 'main'].concat(names);
+        plan[plan[bl.key] ? bl.key : 'main'].push(...names);
       });
-      return { failed: !!document.querySelector('.init-error'), done: state().doneToday, plan: plan, wrong: misdrawn().concat(mistagged(), broken(build)), sets: setsShown(),
+      return { failed: !!$('.init-error'), done: state().doneToday, plan, wrong: misdrawn().concat(mistagged(), broken(build)), sets: setsShown(),
         supersets: Object.keys(state().checks).filter((k) => k.indexOf('superset:') === 0) };
     },
     // On the state of a first start: each control that keeps moves out, by its own button. Afterwards all is as it was.
     async controls() {
       const errs = [];
       const was = JSON.stringify(state());
-      const tab = (view) => document.querySelector('[data-action="tab"][data-view="' + view + '"]').click();
       const b = state().routine.blocks;
       const all = b.moves.concat(...['warmupModules', 'cooldownModules', 'dailyModules'].map((k) => [].concat(...b[k].map((m) => m.moves))));
       const seen = () => [].concat(...['daily', 'today'].map((view) => { tab(view); return drawn(); })).map((n) => all.find((m) => m.name === n));
@@ -444,7 +493,7 @@ function inPage() {
       const before = seen();
       const tries = [['Upper', UPPER, () => {
         press('[data-intent="upper"]');
-        return document.querySelector('.dots-btn').innerText.trim() === '1' ? [] : ['the dots do not show that an intent is set'];
+        return $('.dots-btn').innerText.trim() === '1' ? [] : ['the dots do not show that an intent is set'];
       }]];
       Object.keys(REGIONS).forEach((dial) => ['light', 'skip'].forEach((level) =>
         tries.push([dial + ' at ' + level, dialCaps(dial, level), () => turn(dial, level)])));
@@ -471,27 +520,27 @@ function inPage() {
       this.flipGym();
       const off = seen().find((m) => b.moves.includes(m));
       tab('moves');
-      document.querySelector('[data-action="mv-toggle"][data-idx="' + renderedMoves.indexOf(off) + '"]').click();
+      $('[data-action="mv-toggle"][data-idx="' + renderedMoves.indexOf(off) + '"]').click();
       if (seen().includes(off)) errs.push('"' + off.name + '" is off and still in the session');
 
       // The rest clock, on the first card with more than one set.
-      const card = () => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelectorAll('.set-dot').length > 1);
+      const card = () => $$('.card').find((el) => el.querySelectorAll('.set-dot').length > 1);
       const clock = () => (card().querySelector('.rest-clock') || {}).textContent || 'none';
       const dots = card().querySelectorAll('.set-dot').length;
       card().querySelector('.set-dot').click();
       if (!/^Rest 0:0\d \/ [1-9]:\d\d$/.test(clock())) errs.push('after a first set the rest clock says ' + clock());
-      const el = document.querySelector('.rest-clock');
+      const el = $('.rest-clock');
       if (el) el.dataset.started -= el.dataset.target * 1000;
       if (!await soon(() => /^Go /.test(clock()))) errs.push('with the rest over, the clock says ' + clock());
       for (let i = 1; i < dots; i++) card().querySelectorAll('.set-dot')[i].click();
-      if (document.querySelector('.rest-clock') || !card().classList.contains('is-done')) errs.push('after the last set the rest clock runs on, or the card is not done');
+      if ($('.rest-clock') || !isDone(card())) errs.push('after the last set the rest clock runs on, or the card is not done');
 
       // On what is still to do: a set taken back, a superset ticked, a superset that loses a move.
       state().autoSuperset = true;
       tab('today');
-      const resting = () => Array.from(document.querySelectorAll('.rest-clock')).map((c) => [].concat(...Array.from(c.closest('.card').querySelectorAll('.ss-move-name, .card-name'))
+      const resting = () => $$('.rest-clock').map((c) => [].concat(...$$('.ss-move-name, .card-name', c.closest('.card'))
         .filter((n) => !n.querySelector('.ss-label')).map(title)).join(' + ')).join(', ');
-      const open = (kind) => Array.from(document.querySelectorAll('.card' + kind + ':not(.is-done)')).find((c) => c.querySelectorAll('.set-dot:not(.filled)').length > 1);
+      const open = (kind) => $$('.card' + kind + ':not(.is-done)').find((c) => c.querySelectorAll('.set-dot:not(.filled)').length > 1);
       const dot = (kind) => open(kind).querySelector('.set-dot').click();
       ['.ss-card', ':not(.ss-card)'].forEach((kind) => {
         dot(kind);
@@ -522,15 +571,15 @@ function inPage() {
       st.intensity[move.name] = { level: 999 };
       st.routine.blocks.dailyModules[0].id = 'smoke-id';
       st.log = [{ session: 1, day: 'A', date: new Date().toISOString(), calendarDay: shiftDayKey(st.dayStamp, -3), exercises: [{ name: 'smoke before', done: true }] }];
-      document.querySelector('[data-action="tab"][data-view="today"]').click();
+      tab('today');
       const steps = progressionLadder(move).length;
       told(move.name + ': step ' + steps + ' of ' + steps, 'the step of a move whose ladder got shorter');
       told('1/1 done - ' + move.name, 'a move done before by the name it has now');
       told('"smoke-id" (', 'the Daily modules as they are');
       told('counts as half', 'why a session can list more moves than the slider says');
       told('(3 days, incl. today so far)', 'that nothing is done today either');
-      document.querySelector('[data-action="check"]').click();
-      Array.from(document.querySelectorAll('.card:not(.is-done)')).find((el) => el.querySelectorAll('.set-dot').length > 1).querySelector('.set-dot').click();
+      tap('[data-action="check"]');
+      $$('.card:not(.is-done)').find((el) => el.querySelectorAll('.set-dot').length > 1).querySelector('.set-dot').click();
       told(') [done]', 'what is done today');
       told(') [1 of ', 'of a move under way');
       told('(2 days)', 'that today is no rest day');
@@ -541,7 +590,7 @@ function inPage() {
       st.readiness.wrist = 'light';
       st.settings.atGym = false;
       buildSession(st).blocks.concat({ exercises: buildDaily(st) }).forEach((b) => b.exercises.forEach((ex) => { st.checks[ex.name] = true; }));
-      document.querySelector('[data-action="tab"][data-view="today"]').click();
+      tab('today');
       told(') [wrist light, intent Short, at home]: ', 'that a session was made another one on purpose');
       told('Daily tab (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light, intent Short]: ', 'the same of a Daily day');
       if (coachSystemPrompt().includes('Auto-completed')) errs.push('the Coach reads "Auto-completed" as a note of his');
@@ -555,13 +604,13 @@ function inPage() {
       state().routine.blocks.moves[0].name = 'Hyperextensions (back bench)';
       ui.adjustOpen = ui.newMove.open = true;
       ui.openMoves = new Set(state().routine.blocks.moves.map((m) => m.name));
-      ['today', 'daily', 'moves', 'coach', 'settings'].forEach((tab) => {
-        document.querySelector('[data-action="tab"][data-view="' + tab + '"]').click();
+      ['today', 'daily', 'moves', 'coach', 'settings'].forEach((view) => {
+        tab(view);
         const out = [document.scrollingElement].concat(...document.querySelectorAll('.card, .panel, .adjust-panel, .mv-row'))
           .filter((el) => el.scrollWidth > el.clientWidth + 1).pop();
-        if (out) errs.push('the ' + tab + ' tab is too wide for a small phone: ' + out.innerText.slice(0, 40).replace(/\s+/g, ' ') + ' (' + out.scrollWidth + ' in ' + out.clientWidth + ')');
+        if (out) errs.push('the ' + view + ' tab is too wide for a small phone: ' + out.innerText.slice(0, 40).replace(/\s+/g, ' ') + ' (' + out.scrollWidth + ' in ' + out.clientWidth + ')');
       });
-      const high = document.querySelector('.tab').clientHeight;
+      const high = $('.tab').clientHeight;
       if (high < 44) errs.push('a phone with a bar of its own at the bottom leaves the tabs ' + high + ' px');
       ui.adjustOpen = ui.newMove.open = false;
       ui.openMoves.clear();
@@ -571,8 +620,7 @@ function inPage() {
     // The way back to Home: on every tab, and asked about when a question to the Coach is half typed.
     homeWay() {
       const errs = [];
-      const link = () => document.querySelector('#app-header .home-btn');
-      const tab = (view) => document.querySelector('[data-action="tab"][data-view="' + view + '"]').click();
+      const link = () => $('#app-header .home-btn');
       const look = (where) => {
         const box = link() && link().getBoundingClientRect();
         if (!box || link().href !== 'http://localhost:8780/' || box.width < 44 || box.height < 44) errs.push('no Home button to press on ' + where);
@@ -594,24 +642,24 @@ function inPage() {
       if (leaves() || asked !== 1) errs.push('Home leaves a half-typed question without asking');
       ui.coach.draft = '';
       window.confirm = real;
-      this.tapTab();
+      tab('today');
       return errs;
     },
     // Off to other tabs and back.
     places() {
       const errs = [];
       ui.scroll = {};
-      [['today', 0, 900], ['daily', 0, 300], ['coach', 0, 0], ['today', 900, 900], ['settings', 0, 200], ['daily', 300, 0]].forEach(([tab, at, to]) => {
-        document.querySelector('[data-action="tab"][data-view="' + tab + '"]').click();
-        if (Math.abs(scrollY - at) > 1) errs.push('the ' + tab + ' tab opened ' + Math.round(scrollY) + ' px down, not ' + at);
+      [['today', 0, 900], ['daily', 0, 300], ['coach', 0, 0], ['today', 900, 900], ['settings', 0, 200], ['daily', 300, 0]].forEach(([view, at, to]) => {
+        tab(view);
+        if (Math.abs(scrollY - at) > 1) errs.push('the ' + view + ' tab opened ' + Math.round(scrollY) + ' px down, not ' + at);
         scrollTo(0, to);
       });
-      this.tapTab();
+      tab('today');
       return errs;
     },
     back(was) {
       Object.assign(state(), JSON.parse(was));
-      this.tapTab();
+      tab('today');
     },
     // Random mixes of all that shapes a session, with nothing done yet.
     mixes(seed) {
@@ -636,8 +684,8 @@ function inPage() {
         Object.keys(REGIONS).forEach((dial) => { st.readiness[dial] = dials[rnd(dials.length)]; });
         Object.assign(st.readiness, { energy: ['normal', 'low', 'high'][rnd(3)], classSoon: !rnd(4) });
         st.sessionIntent = ['default', 'default', 'default', 'gym-prep', 'recovery', 'low-impact', 'short', 'upper'][rnd(8)];
-        this.tapTab();
-        const errs = broken(window.TumbleTrainer.buildSession(), true);
+        tab('today');
+        const errs = broken(session(), true);
         if (errs.length) return errs.concat('(mix ' + i + ': ' + JSON.stringify([Object.assign({}, st.settings, { coachProfile: undefined }), st.readiness, st.sessionIntent, st.session]) + ')');
       }
       this.back(was);
@@ -647,7 +695,7 @@ function inPage() {
     // a card not yet ticked, so completed work piles up as it does in use. Otherwise a random control
     // of a random kind, so a tab with 200 buttons of one kind can't trap the run.
     click(a, b, c) {
-      const els = Array.from(document.querySelectorAll('[data-action]'))
+      const els = $$('[data-action]')
         .filter((el) => !SKIP.test(el.dataset.action) && !el.disabled);
       let pool = [];
       if (a < 0.35) {
@@ -663,9 +711,7 @@ function inPage() {
       const d = el.dataset;
       let what = state().view + ': ' + d.action + ' ' + JSON.stringify(Object.assign({}, d, { action: undefined }));
       if (el.type === 'range') {
-        el.value = +el.min + Math.round(((c * pool.length) % 1) * (el.max - el.min));
-        what += ' = ' + el.value;
-        el.dispatchEvent(new Event('change', { bubbles: true }));
+        what += ' = ' + slide(el, +el.min + Math.round(((c * pool.length) % 1) * (el.max - el.min)));
       } else {
         el.click();
       }
@@ -674,14 +720,14 @@ function inPage() {
     // The day's first clicks: one set or round on every other Gym card, so that the random clicks that
     // follow change the plan of a session under way.
     startSession() {
-      document.querySelector('[data-action="tab"][data-view="today"]').click();
+      tab('today');
       const firstDots = () => document.querySelectorAll('.set-dot[data-round="0"], .set-dot[data-set="0"]');
       for (let i = 0; i < firstDots().length; i += 2) firstDots()[i].click();
     },
     // The click that regroups supersets most often; random clicks alone reach one in half the runs.
     flipGym() {
-      const button = () => document.querySelector('[data-action="toggle-at-gym"]');
-      if (!button()) document.querySelector('[data-action="toggle-adjust"]').click();
+      const button = () => $('[data-action="toggle-at-gym"]');
+      if (!button()) tap('[data-action="toggle-adjust"]');
       button().click();
       return 'today: toggle-at-gym (start of the day)';
     },
@@ -690,10 +736,10 @@ function inPage() {
     // reach this in only half the runs.
     stepDone() {
       const press = (el) => { if (el) el.click(); return !!el; };
-      const card = (i) => Array.from(document.querySelectorAll('.card.is-done'))
+      const card = (i) => $$('.card.is-done')
         .filter((el) => el.querySelector('[data-action="expand"]'))[i];
-      const doses = (i) => Array.from(card(i).querySelectorAll('.dose, .ss-move-dose, .wu-move')).map((el) => el.textContent).join('; ');
-      press(document.querySelector('[data-action="tab"][data-view="today"]'));
+      const doses = (i) => $$('.dose, .ss-move-dose, .wu-move', card(i)).map((el) => el.textContent).join('; ');
+      tab('today');
       let steps = 0;
       const errs = [];
       for (let i = 0; card(i); i++) {
@@ -726,7 +772,7 @@ function inPage() {
         log: state().log.length, dailyLog: (state().dailyLog || []).length, session: state().session, stays: this.stays() };
       state().dayStamp = '2000-01-01';
     },
-    tapTab: () => document.querySelector('[data-action="tab"][data-view="today"]').click(),
+    tab,
     // The app must have logged the day and started a new one.
     dayEnded() {
       const gym = this.night.gym;
@@ -755,60 +801,60 @@ function inPage() {
     },
     // With a dial set that changes today's session, look ahead one session, then do all of today's.
     lookAhead() {
-      this.tapTab();
+      tab('today');
       allGood();
-      const was = this.names(window.TumbleTrainer.buildSession());
+      const was = this.names(session());
       press('[data-action="readiness-intent"][data-intent="upper"]');
-      if (this.names(window.TumbleTrainer.buildSession()) === was) return ['the intent "Upper" changed nothing, so the look ahead was not tried'];
-      this.ahead = this.names(window.TumbleTrainer.buildFutureSession(1));
-      window.TumbleTrainer.buildSession().blocks.forEach((bl) => bl.exercises.forEach((ex) => {
+      if (this.names(session()) === was) return ['the intent "Upper" changed nothing, so the look ahead was not tried'];
+      this.ahead = this.names(buildFutureSession(state(), 1));
+      session().blocks.forEach((bl) => bl.exercises.forEach((ex) => {
         state().checks[bl.key === 'warmup' ? 'warmup:' + ex.group : ex.name] = true;
       }));
-      this.tapTab();
+      tab('today');
       return [];
     },
     // The clock goes back over midnight (a flight west), so the stored day is tomorrow: the session goes on.
     flownWest() {
       const day = state().dayStamp;
-      const was = sorted({ checks: state().checks, sets: state().setsDone, log: state().log, session: state().session, dials: state().readiness });
+      const look = () => sorted({ checks: state().checks, sets: state().setsDone, log: state().log, session: state().session, dials: state().readiness });
+      const was = look();
       state().dayStamp = '2999-01-01';
-      this.tapTab();
-      const now = sorted({ checks: state().checks, sets: state().setsDone, log: state().log, session: state().session, dials: state().readiness });
+      tab('today');
+      const now = look();
       return Object.keys(now).filter((k) => !same(now[k], was[k])).map((k) => 'a clock set back over midnight changed the ' + k)
         .concat(state().dayStamp === day ? [] : ['after a clock set back the day is ' + state().dayStamp]);
     },
     // A day without gym work: a block folded and a look ahead left open are of that day, not of the next.
     restDay() {
-      this.tapTab();
+      tab('today');
       press('[data-action="toggle-block"]');
       press('[data-action="next-day"]');
-      const set = document.querySelector('.block.is-collapsed') && document.querySelector('#view.is-preview');
+      const set = $('.block.is-collapsed') && $('#view.is-preview');
       const log = state().log.length;
       state().dayStamp = '2000-01-01';
       document.dispatchEvent(new Event('visibilitychange'));
       return (set ? [] : ['no block folded or no look ahead opened, so the day after a rest day was not tried'])
         .concat(state().log.length === log ? [] : ['a rest day was logged as a session'])
-        .concat(document.querySelector('.block.is-collapsed') ? ['the day after a rest day has a block folded'] : [])
-        .concat(document.querySelector('#view.is-preview') ? ['the day after a rest day opens on a look ahead'] : []);
+        .concat($('.block.is-collapsed') ? ['the day after a rest day has a block folded'] : [])
+        .concat($('#view.is-preview') ? ['the day after a rest day opens on a look ahead'] : []);
     },
     names: (session) => session.blocks.map((bl) => bl.key + ': ' + bl.exercises.map((ex) => ex.name).join(', ')).join('\n'),
     lookedRight() {
-      const came = this.names(window.TumbleTrainer.buildSession());
+      const came = this.names(session());
       return came === this.ahead ? [] : ['the look ahead showed\n' + this.ahead + '\nand what came is\n' + came];
     },
     // The banner that offers fewer moves, each time after two sessions with the first `n` main moves done.
     fewerMoves() {
       const errs = [];
-      const offer = () => document.querySelector('.suggest-lower [data-action="suggest-apply"]');
+      const offer = () => $('.suggest-lower [data-action="suggest-apply"]');
       const two = (n, coach) => {
         for (let i = 0; i < 2; i++) {
-          const main = [].concat(...window.TumbleTrainer.buildSession().blocks
-            .filter((bl) => bl.key !== 'warmup' && bl.key !== 'cooldown').map((bl) => bl.exercises.map((ex) => ex.name)));
+          const main = mainMoves().map((ex) => ex.name);
           if (coach) state().sessionTweaks = { session: state().session, drops: main.slice(-1), adds: [], doses: {} };
           main.slice(0, n).forEach((name) => { state().checks[name] = true; });
-          this.tapTab();
+          tab('today');
           this.midnight();
-          this.tapTab();
+          tab('today');
         }
         const all = state().log[state().log.length - 1].exercises;
         if (all.filter((ex) => ex.done).length / all.length >= 0.6) errs.push('too much was done to try the offer of fewer moves');
@@ -821,10 +867,10 @@ function inPage() {
       if (offer()) errs.push('fewer moves are offered for sessions the Coach had changed');
       two(1);
       if (!offer()) return errs.concat('fewer moves are not offered after two sessions left undone');
-      document.querySelector('.suggest-lower [data-action="suggest-dismiss"]').click();
+      tap('.suggest-lower [data-action="suggest-dismiss"]');
       if (offer() || state().settings.moves !== 6) errs.push('Dismiss does not just take the offer of fewer moves away');
       state().dismissed = {};
-      this.tapTab();
+      tab('today');
       offer().click();
       if (offer() || state().settings.moves !== 5) errs.push('fewer moves are offered again right after a tap on it');
       return errs;
@@ -833,25 +879,17 @@ function inPage() {
     async coachTyping() {
       const errs = [];
       const Q = 'smoke question';
-      const tap = (sel) => document.querySelector(sel).click();
-      const tab = (view) => tap('[data-action="tab"][data-view="' + view + '"]');
-      const box = () => document.querySelector('#coach-input').value;
-      const answered = async () => { for (let i = 0; ui.coach.busy && i < 200; i++) await new Promise((ok) => setTimeout(ok, 20)); };
-      const answers = [null, { status: 'incomplete', output: [] },
-        { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: 'Fine.' }] }] }];
+      const box = () => $('#coach-input').value;
+      const answers = [null, { status: 'incomplete', output: [] }, { status: 'completed', output: [says('Fine.')] }];
       const asked = [];
-      const realFetch = window.fetch;
-      window.fetch = async (url, opts) => {
-        if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
-        const body = JSON.parse(opts.body);
+      const end = openAI((body) => {
         asked.push(body.input.length);
         if (body.store !== false) errs.push('OpenAI is not told to keep nothing of a question');
         if (!body.tools.length || body.tools.some((t) => t.strict !== false)) errs.push('OpenAI may make a tool of the Coach strict, and its patch empty');
         const answer = answers.shift();
         if (!answer) throw new TypeError('Failed to fetch');
-        return new Response(JSON.stringify(answer));
-      };
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+        return answer;
+      });
       tab('coach');
       type('#coach-input', Q);
       tab('today');
@@ -861,14 +899,14 @@ function inPage() {
         type('#coach-input', Q);
         tap('[data-action="coach-send"]');
         await answered();
-        if (box() !== Q || !document.querySelector('.errors.show')) errs.push('a question ' + what + ' is gone, or the Coach does not say that it failed');
+        if (box() !== Q || !$('.errors.show')) errs.push('a question ' + what + ' is gone, or the Coach does not say that it failed');
       }
       type('#coach-input', Q);
       tap('[data-action="coach-send"]');
       tab('moves');
       type('#mv-name', 'half a na');
       await answered();
-      if (document.querySelector('#mv-name').value !== 'half a na') errs.push('the Coach\'s answer emptied the add-a-move form');
+      if ($('#mv-name').value !== 'half a na') errs.push('the Coach\'s answer emptied the add-a-move form');
       if (asked.join() !== '1,1,1') errs.push('a question asked again went along more than once: ' + asked);
       tab('coach');
       if (document.querySelectorAll('.coach-msg').length !== 2) errs.push('the Coach\'s answer is not in the chat');
@@ -879,148 +917,125 @@ function inPage() {
       if (lines !== 'Why|Do it slowly, 3 * 10 * 2.|1.Squeeze|>•ribs down|2.Hold|<b>End</b>') errs.push('an answer of the Coach is drawn wrong: ' + lines);
       if (drawn.querySelectorAll('strong').length !== 2 || drawn.querySelectorAll('em').length !== 1) errs.push('bold or italic is missing in an answer of the Coach');
       tap('[data-action="coach-new"]');
-      window.fetch = realFetch;
-      localStorage.removeItem('tumbleTrainer.openaiKey');
+      end();
       return errs;
     },
     // The buttons that ask the Coach for him, on the Gym tab, and Discard under what it then proposes.
     async coachButtons() {
       const errs = [];
-      const tap = (sel) => document.querySelector(sel).click();
-      const gym = () => tap('[data-action="tab"][data-view="today"]');
-      const realFetch = window.fetch;
+      const goal = trainingGoal();
       let asked = '';
-      window.fetch = async (url, opts) => {
-        if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
-        const input = JSON.parse(opts.body).input;
-        const first = input.length === 1;
-        if (first) asked = input[0].content;
-        return new Response(JSON.stringify({ status: 'completed', output: [first
-          ? { type: 'function_call', call_id: 'c1', name: 'set_goal_weight', arguments: JSON.stringify({ goalId: goal.id, weight: goal.weight === 7 ? 6 : 7 }) }
-          : { type: 'message', content: [{ type: 'output_text', text: 'Fine.' }] }] }));
-      };
-      const goal = state().routine.goals.find((g) => g.kind === 'training');
+      const end = openAI(({ input }) => {
+        if (input.length > 1) return { status: 'completed', output: [says('Fine.')] };
+        asked = input[0].content;
+        return { status: 'completed', output: [toolCall('c1', 'set_goal_weight', { goalId: goal.id, weight: goal.weight === 7 ? 6 : 7 })] };
+      });
       const proposes = async (button, about) => {
         const before = JSON.stringify(state().routine);
         asked = '';
         tap(button);
-        for (let i = 0; ui.coach.busy && i < 200; i++) await new Promise((ok) => setTimeout(ok, 20));
+        await answered();
         if (state().view !== 'coach' || !asked.includes(about)) errs.push(button + ' does not ask the Coach about "' + about + '", but: ' + asked);
-        if (!document.querySelector('.coach-pending')) return errs.push(button + ': what the Coach proposes is not on screen');
+        if (!$('.coach-pending')) return errs.push(button + ': what the Coach proposes is not on screen');
         tap('[data-action="coach-discard"]');
-        if (document.querySelector('.coach-pending') || ui.coach.pending) errs.push('Discard leaves the proposal of the Coach there');
+        if ($('.coach-pending') || ui.coach.pending) errs.push('Discard leaves the proposal of the Coach there');
         if (JSON.stringify(state().routine) !== before) errs.push('Discard changed the routine');
       };
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      tap('[data-action="tab"][data-view="coach"]');
+      tab('coach');
       tap('[data-action="coach-new"]');
-      gym();
-      if (!document.querySelector('[data-action="coach-explain"]')) tap('.card-main');
-      const explain = document.querySelector('[data-action="coach-explain"]');
+      tab('today');
+      if (!$('[data-action="coach-explain"]')) tap('.card-main');
+      const explain = $('[data-action="coach-explain"]');
       await proposes('[data-action="coach-explain"]', '"' + explain.dataset.name + '"');
       tap('[data-action="coach-new"]');
-      gym();
-      if (!document.querySelector('[data-action="coach-review"]')) tap('[data-action="toggle-adjust"]');
+      tab('today');
+      if (!$('[data-action="coach-review"]')) tap('[data-action="toggle-adjust"]');
       await proposes('[data-action="coach-review"]', 'TODAY\'S GENERATED SESSION');
       tap('[data-action="coach-new"]');
-      gym();
+      tab('today');
       tap('[data-action="toggle-adjust"]');
-      window.fetch = realFetch;
-      localStorage.removeItem('tumbleTrainer.openaiKey');
+      end();
       return errs;
     },
     // Ask the Coach something. Its first answer waits until coachAnswer.
     coachAsk() {
-      const tap = (sel) => document.querySelector(sel).click();
-      const slide = (action, last) => {
-        const els = document.querySelectorAll('[data-action="' + action + '"]');
-        const el = els[last ? els.length - 1 : 0];
-        el.value = +el.value > 3 ? 2 : 4;
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-      };
       const answers = [];
-      const realFetch = window.fetch;
       let release;
       const thinking = new Promise((ok) => { release = ok; });
       // OpenAI keeps nothing (store: false), so each round must bring along whole what it answered before.
       const said = [];
       let forgot = false;
-      window.fetch = (url, opts) => {
-        if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
-        const input = JSON.parse(opts.body).input;
+      const end = openAI(async ({ input }) => {
         if (!said.every((item) => input.some((x) => same(x, item)))) forgot = true;
-        return thinking.then(() => {
-          const output = [{ type: 'reasoning', id: 'r' + answers.length, summary: [], encrypted_content: 'smoke' }].concat(answers.shift());
-          said.push(...output);
-          return new Response(JSON.stringify({ output: output }));
-        });
-      };
+        await thinking;
+        const output = [{ type: 'reasoning', id: 'r' + answers.length, summary: [], encrypted_content: 'smoke' }].concat(answers.shift());
+        said.push(...output);
+        return { output };
+      });
       // ▲ on Gym cards, until three pool moves are up their ladder: the Coach will delete one of them, and
       // the delete and the new text below may take the other two.
       const names = () => state().routine.blocks.moves.map((m) => m.name);
       const stepped = () => names().filter((n) => state().intensity[n]);
-      tap('[data-action="tab"][data-view="today"]');
-      const cards = () => Array.from(document.querySelectorAll('.card')).filter((el) => el.querySelector('[data-action="expand"]'));
+      tab('today');
+      const cards = () => $$('.card').filter((el) => el.querySelector('[data-action="expand"]'));
       for (let i = 0; cards()[i] && stepped().length < 3; i++) {
         if (!cards()[i].querySelector('[data-action="prog"]')) cards()[i].querySelector('[data-action="expand"]').click();
         const up = cards()[i].querySelector('[data-action="prog"][data-dir="1"]:not([disabled])');
         if (up) up.click();
       }
       const addTag = (name) => {
-        document.querySelector('#mv-new-tag').value = name;
+        $('#mv-new-tag').value = name;
         tap('[data-action="mv-add-tag"]');
       };
-      tap('[data-action="tab"][data-view="moves"]');
+      tab('moves');
       addTag('smoke before');                              // the Coach will change its priority
       const tag = state().routine.tags[state().routine.tags.length - 1].id;
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      tap('[data-action="tab"][data-view="coach"]');
+      tab('coach');
       type('#coach-input', 'Change something');
       tap('[data-action="coach-send"]');
       // While it thinks: a deleted move, a heart, a new tag and its slider.
       const had = names();
-      tap('[data-action="tab"][data-view="moves"]');
+      tab('moves');
       tap('[data-action="mv-delete"]');
       tap('[data-action="mv-enjoy"]');
       addTag('smoke');
-      tap('[data-action="tab"][data-view="settings"]');
-      slide('tag-priority', true);
+      tab('settings');
+      slide($$('[data-action="tag-priority"]').pop());
       // Then it proposes, in two rounds, a goal weight, a tag priority, a new text on a move, one on the
       // deleted move, and to delete a move that is up its ladder.
       const goal = state().routine.goals.filter((g) => g.kind === 'training').pop();
       const c = this.coach = { goal: goal.id, weight: goal.weight === 7 ? 6 : 7, move: names().pop(), gone: had.find((n) => !names().includes(n)) };
       c.cut = stepped().find((n) => n !== c.move);
       // With the text a dose. The proposal says it beside the one on the move's card, which goes by its ladder step.
-      const mv = state().routine.blocks.moves.find((m) => m.name === c.move);
+      const mv = poolMove(c.move);
       state().intensity[c.move] = { level: 1 };
       c.dose = Object.assign({}, mv.dose, { sets: mv.dose.sets === 2 ? 3 : 2 });
       c.doses = c.move + ': ' + fmt(progressionLadder(mv)[1] ? Object.assign({ unit: mv.dose.unit }, progressionLadder(mv)[1]) : mv.dose).replace(' ' + mv.dose.unit, '') + ', now ' + fmt(c.dose);
       c.tag = tag;
-      const call = (id, name, args) => ({ type: 'function_call', call_id: id, name: name, arguments: JSON.stringify(args) });
       const off = c.off = state().routine.blocks.warmupModules[0].moves[0].name;
-      answers.push([call('x', 'update_module_move', { block: 'warmup', name: off, patch: { disabled: true } })],
-        [call('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight }), call('d', 'set_tag_priority', { tagId: c.tag, priority: 5 }),
-        call('e', 'delete_move', { name: c.cut })],
-        [call('b', 'update_move', { name: c.move, patch: { why: 'smoke', dose: c.dose } }), call('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
-        [{ type: 'message', content: [{ type: 'output_text', text: 'Done.' }] }]);
-      this.coachAnswer = () => { tap('[data-action="tab"][data-view="coach"]'); release(); };
-      this.coachReady = () => !document.querySelector('.coach-typing');
+      answers.push([toolCall('x', 'update_module_move', { block: 'warmup', name: off, patch: { disabled: true } })],
+        [toolCall('a', 'set_goal_weight', { goalId: c.goal, weight: c.weight }), toolCall('d', 'set_tag_priority', { tagId: c.tag, priority: 5 }),
+          toolCall('e', 'delete_move', { name: c.cut })],
+        [toolCall('b', 'update_move', { name: c.move, patch: { why: 'smoke', dose: c.dose } }), toolCall('c', 'update_move', { name: c.gone, patch: { why: 'smoke' } })],
+        [says('Done.')]);
+      this.coachAnswer = () => { tab('coach'); release(); };
+      this.coachReady = () => !$('.coach-typing');
       this.coachApply = () => {
         const errs = [];
         if (forgot) errs.push('a round of the Coach\'s goes without what it answered before');
-        const card = (document.querySelector('.coach-pending') || {}).textContent || '';
+        const card = ($('.coach-pending') || {}).textContent || '';
         [c.goal, c.move, c.gone, c.tag, c.cut].forEach((t) => { if (card.indexOf(t) === -1) errs.push('the Coach\'s proposal does not list its change of "' + t + '": ' + card); });
         if (card.indexOf(c.doses) === -1) errs.push('the Coach\'s proposal does not say "' + c.doses + '": ' + card);
         if (card.indexOf(c.off) !== -1) errs.push('the Coach may switch off "' + c.off + '", which does nothing in the warm-up: ' + card);
-        tap('[data-action="tab"][data-view="settings"]');
-        slide('goal-weight');                               // the first goal: the Coach changes the last
+        tab('settings');
+        slide($('[data-action="goal-weight"]'));   // the first goal: the Coach changes the last
         sessionStorage.setItem('smoke.before', JSON.stringify(this.undoable()));   // for coachUndo, a reload later
-        const want = JSON.parse(JSON.stringify(state()));
+        const want = copy(state());
         want.routine.goals.find((g) => g.id === c.goal).weight = c.weight;
         want.settings.tagPriority[c.tag] = 5;
         want.routine.blocks.moves = want.routine.blocks.moves.filter((m) => m.name !== c.cut);
         Object.assign(want.routine.blocks.moves.find((m) => m.name === c.move), { why: 'smoke', dose: c.dose });
-        tap('[data-action="tab"][data-view="coach"]');
+        tab('coach');
         tap('[data-action="coach-apply"]');
         const got = state();
         if (!same(sorted(got.routine.goals), sorted(want.routine.goals))) errs.push('Apply left other goals or weights than his and the Coach\'s');
@@ -1028,9 +1043,8 @@ function inPage() {
         const lost = want.routine.blocks.moves.filter((m) => !got.routine.blocks.moves.some((x) => same(sorted(x), sorted(m)))).map((m) => m.name);
         if (lost.length) errs.push('Apply undid a change of: ' + lost);
         if (!same(names(), want.routine.blocks.moves.map((m) => m.name))) errs.push('Apply brought back or lost a move; deleted was "' + c.gone + '"');
-        if (Array.from(document.querySelectorAll('.coach-msg')).pop().textContent.indexOf(c.gone) === -1) errs.push('the Coach does not say that "' + c.gone + '" could not be changed');
-        window.fetch = realFetch;
-        localStorage.removeItem('tumbleTrainer.openaiKey');
+        if ($$('.coach-msg').pop().textContent.indexOf(c.gone) === -1) errs.push('the Coach does not say that "' + c.gone + '" could not be changed');
+        end();
         return errs;
       };
     },
@@ -1038,10 +1052,8 @@ function inPage() {
     undoable: () => sorted({ routine: state().routine, 'tag priorities': state().settings.tagPriority, 'ladder steps': state().intensity }),
     // Roll back the Coach's Apply: everything must be as it was just before it.
     coachUndo() {
-      const tap = (sel) => document.querySelector(sel).click();
       const was = JSON.parse(sessionStorage.getItem('smoke.before'));
-      tap('[data-action="tab"][data-view="settings"]');
-      tap('[data-action="rollback"]');
+      undo();
       const now = this.undoable();
       const errs = Object.keys(was).filter((k) => !same(was[k], now[k])).map((k) => 'a roll back of the Coach\'s changes left another ' + k +
         (k === 'routine' ? '' : ': ' + JSON.stringify(now[k]) + ', it was ' + JSON.stringify(was[k])));
@@ -1053,94 +1065,66 @@ function inPage() {
     },
     // The Coach renames a move that is up its ladder and completed today.
     rename() {
-      const tap = (sel) => document.querySelector(sel).click();
       const NEW = 'smoke renamed';
-      tap('[data-action="tab"][data-view="today"]');
+      tab('today');
       const main = () => kept('gym').find((x) => x.block === 'main' && progressionLadder(x.moves[0]).length > 2);   // it goes up twice
       for (let i = 0; !main(); i++) document.querySelectorAll('[data-action="check"]')[i].click();
       const old = main().key;
       const dose = main().dose;
       state().intensity[old] = { level: 1 };
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      ui.coach.pending = { calls: [{ name: 'update_move', args: { name: old, patch: { name: NEW } }, summary: 'Rename' }], day: state().dayStamp };
-      tap('[data-action="tab"][data-view="coach"]');
-      tap('[data-action="coach-apply"]');
-      localStorage.removeItem('tumbleTrainer.openaiKey');
-      tap('[data-action="tab"][data-view="today"]');
+      coachDoes([rename(old, NEW)]);
+      tab('today');
       const errs = [];
       if (!same(state().intensity[NEW], { level: 1 })) errs.push('a renamed move lost its ladder step');
       if (!state().checks[NEW] || !same((kept('gym').find((x) => x.key === NEW) || {}).dose, dose)) errs.push('a renamed move lost what was done of it today');
-      const planned = (n) => window.TumbleTrainer.buildSession().blocks.some((b) => b.exercises.some((x) => x.name === n));
+      const planned = (n) => session().blocks.some((b) => b.exercises.some((x) => x.name === n));
       if (planned(old)) errs.push('today\'s plan still has "' + old + '", renamed');
       // One step further under the new name, then a roll back of the rename.
       state().intensity[NEW] = { level: 2 };
-      tap('[data-action="tab"][data-view="settings"]');
-      tap('[data-action="rollback"]');
+      undo();
       if (!same(state().intensity[old], { level: 2 })) errs.push('a rename rolled back lost the ladder step');
       if (planned(NEW) || !state().checks[old] || !same((kept('gym').find((x) => x.key === old) || {}).dose, dose)) errs.push('a rename rolled back lost what was done of the move today');
-      if (!(state().routine.blocks.moves.find((m) => m.name === old).was || []).includes(NEW)) errs.push('a rename rolled back does not know what the log calls the move');
+      if (!(poolMove(old).was || []).includes(NEW)) errs.push('a rename rolled back does not know what the log calls the move');
       return errs;
     },
     // In one go the Coach gives a move the name another had until then: once that one is renamed, once deleted.
     nameTaken() {
-      const tap = (sel) => document.querySelector(sel).click();
       const [a, b, c, d] = state().routine.blocks.moves.map((m) => m.name).filter((n) => !state().checks[n] && !state().setsDone[n]);
       if (!d) return ['no four moves left to do, so a name taken over was not tried'];
       const steps = (want) => Object.keys(want).filter((n) => (state().intensity[n] || { level: 0 }).level !== want[n]);
       const was = { [a]: 2, [b]: 0, [c]: 0, [d]: 1 };
       Object.keys(was).forEach((n) => { if (was[n]) state().intensity[n] = { level: was[n] }; else delete state().intensity[n]; });
-      const rename = (from, to) => ({ name: 'update_move', args: { name: from, patch: { name: to } }, summary: 'Rename' });
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      ui.coach.pending = { day: state().dayStamp, calls: [rename(a, 'smoke third'), rename(b, a),
-        { name: 'delete_move', args: { name: c }, summary: 'Delete' }, rename(d, c)] };
-      tap('[data-action="tab"][data-view="coach"]');
-      tap('[data-action="coach-apply"]');
-      localStorage.removeItem('tumbleTrainer.openaiKey');
+      coachDoes([rename(a, 'smoke third'), rename(b, a), ['delete_move', { name: c }], rename(d, c)]);
       const errs = steps({ 'smoke third': 2, [a]: 0, [c]: 1 }).map((n) => 'a move took the name of another, and "' + n + '" is on the wrong step');
-      tap('[data-action="tab"][data-view="settings"]');
-      tap('[data-action="rollback"]');
+      undo();
       return errs.concat(steps(was).map((n) => 'a name taken over and rolled back left "' + n + '" on the wrong step'));
     },
     // In one go the Coach renames two moves, the second to the name the first had, and changes both for today. The first
     // has a dose for today already.
     todayRenamed() {
-      const tap = (sel) => document.querySelector(sel).click();
       const NEW = 'smoke today';
-      const plan = () => [].concat(...window.TumbleTrainer.buildSession().blocks.filter((b) => ['floor', 'weights', 'machines'].includes(b.key)).map((b) => b.exercises));
-      const [a, b] = plan().map((ex) => ex.name).filter((n) => !state().checks[n] && !state().setsDone[n] && state().routine.blocks.moves.some((m) => m.name === n));
+      const [a, b] = toDo().map((ex) => ex.name);
       if (!b) return ['no two moves left to do, so a rename with a change for today was not tried'];
-      const dose = (name, amount) => ({ name: 'tweak_today_dose', args: { name, dose: { sets: 2, amount, unit: 'reps', weight: null } }, summary: 'Dose' });
-      const rename = (from, to) => ({ name: 'update_move', args: { name: from, patch: { name: to } }, summary: 'Rename' });
-      const apply = (calls) => {
-        ui.coach.pending = { day: state().dayStamp, calls };
-        tap('[data-action="tab"][data-view="coach"]');
-        tap('[data-action="coach-apply"]');
-      };
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      apply([dose(a, 5)]);
-      apply([rename(a, NEW), dose(NEW, 7), rename(b, a), dose(a, 9)]);
-      localStorage.removeItem('tumbleTrainer.openaiKey');
-      const amount = (n) => ((plan().find((ex) => ex.name === n) || {}).tweakDose || {}).amount;
+      coachDoes([doseToday(a, { amount: 5 })]);
+      coachDoes([rename(a, NEW), doseToday(NEW, { amount: 7 }), rename(b, a), doseToday(a, { amount: 9 })]);
+      const amount = (n) => ((mainMoves().find((ex) => ex.name === n) || {}).tweakDose || {}).amount;
       const errs = [[NEW, 7], [a, 9]].filter(([n, want]) => amount(n) !== want)
         .map(([n, want]) => 'renamed and set to ' + want + ' for today in one go, "' + n + '" is at ' + amount(n));
-      tap('[data-action="tab"][data-view="settings"]');
-      tap('[data-action="rollback"]');
+      undo();
       return errs;
     },
     // A move the Coach changed for today is deleted, on the Moves tab and in the raw editor: the change goes with it.
     todayDeleted() {
-      const tap = (sel) => document.querySelector(sel).click();
-      const plan = () => [].concat(...window.TumbleTrainer.buildSession().blocks.filter((b) => ['floor', 'weights', 'machines'].includes(b.key)).map((b) => b.exercises));
       const errs = [];
       const ways = {
         'on the Moves tab': (name) => {
-          tap('[data-action="tab"][data-view="moves"]');
-          const row = () => Array.from(document.querySelectorAll('[data-action="mv-open"]')).find((el) => renderedMoves[+el.dataset.idx].name === name);
+          tab('moves');
+          const row = () => $$('[data-action="mv-open"]').find((el) => renderedMoves[+el.dataset.idx].name === name);
           if (!ui.openMoves.has(name)) row().click();
           tap('[data-action="mv-delete"][data-idx="' + row().dataset.idx + '"]');
         },
         'in the raw editor': (name) => {
-          tap('[data-action="tab"][data-view="settings"]');
+          tab('settings');
           const box = document.getElementById('routine-json');
           const routine = JSON.parse(box.value);
           routine.blocks.moves = routine.blocks.moves.filter((m) => m.name !== name);
@@ -1149,100 +1133,82 @@ function inPage() {
         }
       };
       Object.keys(ways).forEach((where) => {
-        const move = plan().find((ex) => !state().checks[ex.name] && !state().setsDone[ex.name] && state().routine.blocks.moves.some((m) => m.name === ex.name));
+        const move = toDo()[0];
         if (!move) { errs.push('no move left to do, so deleting one changed for today was not tried'); return; }
-        tap('[data-action="tab"][data-view="settings"]');
+        tab('settings');
         state().sessionTweaks = null;
-        localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-        ui.coach.pending = { day: state().dayStamp, calls: [
-          { name: 'tweak_today_dose', args: { name: move.name, dose: { sets: 2, amount: 5, unit: 'reps', weight: null } }, summary: 'Dose' }] };
-        tap('[data-action="tab"][data-view="coach"]');
-        tap('[data-action="coach-apply"]');
-        localStorage.removeItem('tumbleTrainer.openaiKey');
+        coachDoes([doseToday(move.name, { amount: 5 })]);
         if (!sessionTweaksActive(state())) errs.push('a dose for today only was not taken');
         ways[where](move.name);
-        if (state().routine.blocks.moves.some((m) => m.name === move.name)) errs.push('"' + move.name + '" was not deleted ' + where);
+        if (this.hasMove(move.name)) errs.push('"' + move.name + '" was not deleted ' + where);
         if (sessionTweaksActive(state())) errs.push('"' + move.name + '" was deleted ' + where + ', and its change for today is still there');
-        tap('[data-action="tab"][data-view="settings"]');
-        tap('[data-action="rollback"]');
-        if (!state().routine.blocks.moves.some((m) => m.name === move.name)) errs.push('a roll back did not bring "' + move.name + '" back');
+        undo();
+        if (!this.hasMove(move.name)) errs.push('a roll back did not bring "' + move.name + '" back');
       });
       return errs;
     },
     // The Coach gives a move that is up its ladder the dose of step 1, and another name to a warm-up module done today.
     coachDose() {
-      const tap = (sel) => document.querySelector(sel).click();
       const NEW = 'smoke module';
-      const cards = (name) => Array.from(document.querySelectorAll('.card')).filter((el) => title(el.querySelector('.card-name')) === name);
-      const doneOnce = (name) => cards(name).length === 1 && cards(name)[0].classList.contains('is-done');
+      const cards = (name) => $$('.card').filter((el) => title(el.querySelector('.card-name')) === name);
+      const doneOnce = (name) => cards(name).length === 1 && isDone(cards(name)[0]);
       const shown = (name) => {
-        const row = Array.from(document.querySelectorAll('.ss-move')).find((el) => title(el.querySelector('.ss-move-name')) === name);
+        const row = $$('.ss-move').find((el) => title(el.querySelector('.ss-move-name')) === name);
         return (row ? row.querySelector('.ss-move-dose') : cards(name)[0].querySelector('.dose')).textContent;
       };
-      const build = window.TumbleTrainer.buildSession().blocks;
-      const move = [].concat(...build.filter((b) => b.key !== 'warmup' && b.key !== 'cooldown').map((b) => b.exercises))
-        .find((ex) => !state().checks[ex.name] && !ex.tweakDose);
-      const module = state().routine.blocks.warmupModules.find((m) => m.name === build[0].exercises[0].group);
+      const move = mainMoves().find((ex) => !state().checks[ex.name] && !ex.tweakDose);
+      const module = state().routine.blocks.warmupModules.find((m) => m.name === session().blocks[0].exercises[0].group);
       if (!move || !module) return ['no move left to do or no warm-up today, so a dose from the Coach was not tried'];
       const was = module.name;
       state().intensity[move.name] = { level: 1 };
-      tap('[data-action="tab"][data-view="today"]');
-      if (!cards(was)[0].classList.contains('is-done')) cards(was)[0].querySelector('[data-action="check"]').click();
+      tab('today');
+      if (!isDone(cards(was)[0])) cards(was)[0].querySelector('[data-action="check"]').click();
       const climbed = shown(move.name);
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      ui.coach.pending = { day: state().dayStamp, calls: [
-        { name: 'update_move', args: { name: move.name, patch: { dose: move.dose } }, summary: 'Dose' },
-        { name: 'update_module', args: { block: 'warmup', moduleId: module.id, patch: { name: NEW } }, summary: 'Rename' }] };
-      tap('[data-action="tab"][data-view="coach"]');
-      tap('[data-action="coach-apply"]');
-      localStorage.removeItem('tumbleTrainer.openaiKey');
-      tap('[data-action="tab"][data-view="today"]');
+      coachDoes([['update_move', { name: move.name, patch: { dose: move.dose } }],
+        ['update_module', { block: 'warmup', moduleId: module.id, patch: { name: NEW } }]]);
+      tab('today');
       const errs = [];
       if (climbed === fmt(move.dose) || shown(move.name) !== fmt(move.dose)) errs.push('the Coach set "' + move.name + '" to ' + fmt(move.dose) + ' and its card shows ' + shown(move.name));
       if (!doneOnce(NEW) || cards(was).length) errs.push('a warm-up module done today and renamed by the Coach is asked for again');
-      tap('[data-action="tab"][data-view="settings"]');
-      tap('[data-action="rollback"]');
-      tap('[data-action="tab"][data-view="today"]');
+      undo();
+      tab('today');
       if (shown(move.name) !== climbed) errs.push('a dose rolled back left "' + move.name + '" at ' + shown(move.name) + ', it was ' + climbed);
       if (!doneOnce(was) || cards(NEW).length) errs.push('a warm-up module renamed back is asked for again');
       return errs;
     },
-    // A superset and a card of its own, all sets done but the last; the Coach then cuts them to the sets done.
-    cutToDone() {
-      const tap = (sel) => document.querySelector(sel).click();
-      // The random clicks may have left settings that make no superset.
+    // The random clicks may have left settings that make no superset.
+    superset() {
       state().autoSuperset = state().settings.atGym = true;
       state().settings.moves = 12;
+    },
+    // A superset and a card of its own, all sets done but the last; the Coach then cuts them to the sets done.
+    cutToDone() {
+      this.superset();
       state().sessionIntent = 'default';
       Object.assign(state().readiness, { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good', energy: 'normal', classSoon: false });
-      tap('[data-action="tab"][data-view="today"]');
-      const names = (el) => (el.querySelector('.ss-move') ? Array.from(el.querySelectorAll('.ss-move-name')) : [el.querySelector('.card-name')]).map(title);
-      const find = (dots) => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelectorAll(dots).length > 1);
+      tab('today');
+      const find = (dots) => $$('.card').find((el) => el.querySelectorAll(dots).length > 1);
       // Nothing done to begin with. First of all, as a superset un-ticked may be regrouped.
-      const isDone = () => Array.from(document.querySelectorAll('.card.is-done')).find((el) => el.querySelectorAll('.set-dot, [data-action="round-done"]').length > 1);
-      while (isDone()) isDone().querySelector('[data-action="check"]').click();
-      const calls = [];
+      const ticked = () => $$('.card.is-done').find((el) => el.querySelectorAll('.set-dot, [data-action="round-done"]').length > 1);
+      while (ticked()) ticked().querySelector('[data-action="check"]').click();
+      const cuts = [];
       const cut = ['[data-action="round-done"]', '[data-action="set-done"]:not([data-block="cooldown"])'].map((dots) => {
         if (!find(dots)) return null;
-        const which = names(find(dots));
-        const card = () => Array.from(document.querySelectorAll('.card')).find((el) => same(names(el), which));
-        const all = Array.from(card().querySelectorAll(dots));
+        const which = members(find(dots));
+        const card = () => $$('.card').find((el) => same(members(el), which));
+        const all = $$(dots, card());
         for (let k = all.filter((el) => el.classList.contains('filled')).length; k < all.length - 1; k++) card().querySelectorAll(dots)[k].click();
-        const plan = [].concat(...window.TumbleTrainer.buildSession().blocks.map((b) => b.exercises));
+        const plan = [].concat(...session().blocks.map((b) => b.exercises));
         which.forEach((name) => {
           const d = plan.find((ex) => ex.name === name).dose;
-          calls.push({ name: 'tweak_today_dose', summary: 'Cut', args: { name, dose: Object.assign({}, d, { sets: Math.min(d.sets, all.length - 1) }) } });   // one with fewer sets than the card has rounds keeps them
+          cuts.push(doseToday(name, Object.assign({}, d, { sets: Math.min(d.sets, all.length - 1) })));   // one with fewer sets than the card has rounds keeps them
         });
-        return { card, which, early: card().classList.contains('is-done') };
+        return { card, which, early: isDone(card()) };
       });
       if (cut.includes(null)) return ['no superset or no card of its own today, so a move cut short was not tried'];
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      ui.coach.pending = { calls, day: state().dayStamp };
-      tap('[data-action="tab"][data-view="coach"]');
-      tap('[data-action="coach-apply"]');
-      localStorage.removeItem('tumbleTrainer.openaiKey');
-      tap('[data-action="tab"][data-view="today"]');
-      const open = () => cut.filter((c) => c.early || !c.card() || !c.card().classList.contains('is-done') ||
+      coachDoes(cuts);
+      tab('today');
+      const open = () => cut.filter((c) => c.early || !c.card() || !isDone(c.card()) ||
         !c.which.every((name) => state().checks[name] && kept('gym').some((e) => e.key === name))).map((c) => c.which.join(' + '));
       const errs = open().map((n) => 'cut by the Coach to the sets done already, "' + n + '" is not done');
       tap('[data-action="tweak-clear"]');
@@ -1250,95 +1216,83 @@ function inPage() {
     },
     // A superset done today, one of its moves then renamed to a name with the character that joins the names in its key.
     renameInSuperset() {
-      const tap = (sel) => document.querySelector(sel).click();
       const NEW = 'smoke | side';
-      // The random clicks may have left settings that make no superset.
-      state().autoSuperset = state().settings.atGym = true;
-      state().settings.moves = 12;
-      tap('[data-action="tab"][data-view="today"]');
-      const card = () => Array.from(document.querySelectorAll('.card')).find((el) => el.querySelector('.ss-move'));
+      this.superset();
+      tab('today');
+      const card = () => $$('.card').find((el) => el.querySelector('.ss-move'));
       if (!card()) return ['no superset today, so a rename in one was not tried'];
-      if (!card().classList.contains('is-done')) card().querySelector('[data-action="check"]').click();
-      const names = () => Array.from(card().querySelectorAll('.ss-move-name')).map((el) => el.firstChild.textContent.trim());
-      const was = names();
-      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
-      ui.coach.pending = { calls: [{ name: 'update_move', args: { name: was[0], patch: { name: NEW } }, summary: 'Rename' }], day: state().dayStamp };
-      tap('[data-action="tab"][data-view="coach"]');
-      tap('[data-action="coach-apply"]');
-      localStorage.removeItem('tumbleTrainer.openaiKey');
-      tap('[data-action="tab"][data-view="today"]');
-      return card() && card().classList.contains('is-done') && same(names(), [NEW].concat(was.slice(1))) ? []
+      if (!isDone(card())) card().querySelector('[data-action="check"]').click();
+      const was = members(card());
+      coachDoes([rename(was[0], NEW)]);
+      tab('today');
+      return card() && isDone(card()) && same(members(card()), [NEW].concat(was.slice(1))) ? []
         : ['a completed superset fell apart when "' + was[0] + '" was renamed "' + NEW + '"'];
     },
     // Every other control of the Moves tab, with the add-a-move form half filled in; then a name that is taken.
     addForm() {
       const errs = [];
-      const at = (sel) => document.querySelector(sel);
-      const ticked = () => Array.from(document.querySelectorAll('[data-mv-tag]')).filter((el) => el.checked).map((el) => el.dataset.mvTag);
-      at('[data-action="tab"][data-view="moves"]').click();
+      const ticked = () => $$('[data-mv-tag]').filter((el) => el.checked).map((el) => el.dataset.mvTag);
+      tab('moves');
       // A row and the form open by a tap and close by the next; each heart sets its own number, 3 leaves no field.
-      const shown = (sel) => at(sel).offsetHeight > 0;
+      const shown = (sel) => $(sel).offsetHeight > 0;
       ['.mv-line', '[data-action="mv-form"]'].forEach((sel, i) => {
         const box = ['.mv-more', '.add-move'][i];
-        const seen = [shown(box), at(sel).click(), shown(box), at(sel).click(), shown(box)].filter((v) => v !== undefined);
+        const seen = [shown(box), tap(sel), shown(box), tap(sel), shown(box)].filter((v) => v !== undefined);
         if (seen.join() !== 'false,true,false') errs.push(sel + ' does not open and close ' + box + ': ' + seen);
       });
       const first = renderedMoves[0];
       [6, 1, 5, 3].forEach((n) => {
-        at('[data-action="mv-enjoy"][data-level="' + n + '"]').click();
-        const on = document.querySelector('.mv-hearts').querySelectorAll('.is-on').length;
+        $('[data-action="mv-enjoy"][data-level="' + n + '"]').click();
+        const on = $('.mv-hearts').querySelectorAll('.is-on').length;
         if (first.enjoyment !== (n === 3 ? undefined : n) || on !== (n === 6 ? 1 : n)) errs.push('heart ' + n + ' sets ' + first.enjoyment + ' and shows ' + on);
       });
       // Each kind of box filled in and put back as it was is nothing unsaved.
-      [['#mv-name', 'x', ''], ['#mv-sets', '4', '3'], ['#mv-unit', 'steps', at('#mv-unit').value]].forEach(([box, some, none]) => {
+      [['#mv-name', 'x', ''], ['#mv-sets', '4', '3'], ['#mv-unit', 'steps', $('#mv-unit').value]].forEach(([box, some, none]) => {
         type(box, some);
         if (!unsaved()) errs.push('what is typed in ' + box + ' is not kept');
         type(box, none);
         if (unsaved()) errs.push(box + ' put back as it was still counts as unsaved');
       });
-      at('[data-mv-tag]').click();
-      at('[data-mv-tag]').click();
+      tap('[data-mv-tag]');
+      tap('[data-mv-tag]');
       if (unsaved()) errs.push('a tag ticked and unticked still counts as unsaved');
       const fill = () => {
         type('#mv-name', 'half a na');
         type('#mv-unit', 'steps');
         type('.mv-goal-field input', '7');
-        if (!at('[data-mv-tag]').checked) at('[data-mv-tag]').click();
+        if (!$('[data-mv-tag]').checked) tap('[data-mv-tag]');
       };
-      const filled = () => [at('#mv-name').value, at('#mv-unit').value, at('.mv-goal-field input').value].concat(ticked());
+      const filled = () => [$('#mv-name').value, $('#mv-unit').value, $('.mv-goal-field input').value].concat(ticked());
       fill();
       const want = filled();
       ['mv-enjoy', 'mv-toggle', 'mv-toggle-superset', 'mv-delete', 'mv-add-tag', 'tab'].forEach((action) => {
         if (action === 'mv-add-tag') type('#mv-new-tag', 'smoke form');
-        at('[data-action="' + action + '"]').click();
-        if (action === 'tab') at('[data-action="tab"][data-view="moves"]').click();   // the first tab, and back
+        $('[data-action="' + action + '"]').click();
+        if (action === 'tab') tab('moves');   // the first tab, and back
         if (!same(filled(), want)) errs.push(action + ' emptied the add-a-move form');
         fill();
       });
-      const chips = Array.from(document.querySelectorAll('.mv-tag-chip')).map((el) => el.textContent.trim());
-      if (chips.filter((t) => t === 'smoke form').length !== 1 || at('#mv-new-tag').value) errs.push('a new tag is not on the form, or still in its box');
+      const chips = $$('.mv-tag-chip').map((el) => el.textContent.trim());
+      if (chips.filter((t) => t === 'smoke form').length !== 1 || $('#mv-new-tag').value) errs.push('a new tag is not on the form, or still in its box');
       const b = state().routine.blocks;
       const count = b.moves.length;
       ['warmupModules', 'cooldownModules', 'dailyModules'].forEach((k) => {
         type('#mv-name', b[k][0].moves[0].name);
-        at('[data-action="mv-add"]').click();
-        if (b.moves.length !== count || !at('#mv-errors.show')) errs.push('the form took a name that one of the ' + k + ' has');
+        tap('[data-action="mv-add"]');
+        if (b.moves.length !== count || !$('#mv-errors.show')) errs.push('the form took a name that one of the ' + k + ' has');
       });
       type('#mv-name', 'smoke added');
-      at('[data-action="mv-add"]').click();
+      tap('[data-action="mv-add"]');
       const added = state().routine.blocks.moves.find((m) => m.name === 'smoke added') || { dose: {}, goalScores: {} };
       if (added.dose.unit !== 'steps' || !Object.values(added.goalScores).includes(7)) errs.push('an added move is not what the form said');
-      if (!this.hasMove('smoke added') || at('#mv-name').value || ticked().length || at('#mv-errors.show')) errs.push('a move with a name of its own was not added, or its form not emptied');
+      if (!this.hasMove('smoke added') || $('#mv-name').value || ticked().length || $('#mv-errors.show')) errs.push('a move with a name of its own was not added, or its form not emptied');
       return errs;
     },
     // A key and a routine edit half typed in Settings, while a slider, a heart and a delete change the routine.
     settingsBoxes() {
       const errs = [];
-      const at = (sel) => document.querySelector(sel);
-      const tab = (view) => at('[data-action="tab"][data-view="' + view + '"]').click();
-      const text = () => at('#routine-json').value;
+      const text = () => $('#routine-json').value;
       const moves = () => state().routine.blocks.moves;
-      const goal = () => state().routine.goals.find((g) => g.kind === 'training');
       const last = moves()[moves().length - 1].name;
       tab('settings');
       type('#coach-key', 'half a k');
@@ -1347,88 +1301,83 @@ function inPage() {
       const typed = JSON.stringify(edited, null, 2);
       type('#routine-json', typed.slice(0, -1));           // its last bracket is still to come
       const stays = (after) => {
-        if (at('#coach-key').value !== 'half a k') errs.push(after + ' emptied the box of the key');
+        if ($('#coach-key').value !== 'half a k') errs.push(after + ' emptied the box of the key');
         if (text() !== typed.slice(0, -1)) errs.push(after + ' undid what was typed in the routine editor');
       };
-      const slider = at('[data-action="goal-weight"]');
-      slider.value = goal().weight > 3 ? 2 : 4;
-      const weight = +slider.value;
-      slider.dispatchEvent(new Event('change', { bubbles: true }));
+      const weight = slide($('[data-action="goal-weight"]'));
       stays('a slider');
       tab('moves');
       const gone = moves().map((m) => m.name);
-      at('[data-action="mv-delete"]').click();
+      tap('[data-action="mv-delete"]');
       gone.splice(0, gone.length, ...gone.filter((n) => !moves().some((m) => m.name === n)));
-      at('[data-action="mv-enjoy"]').click();
+      tap('[data-action="mv-enjoy"]');
       tab('settings');
       stays('a look at another tab');
-      at('[data-action="save-routine"]').click();
-      at('[data-action="toggle-at-gym"]').click();
+      tap('[data-action="save-routine"]');
+      tap('[data-action="toggle-at-gym"]');
       stays('a refusal');
-      if (!at('#routine-errors.show')) errs.push('the routine editor does not say why it refused');
+      if (!$('#routine-errors.show')) errs.push('the routine editor does not say why it refused');
       const before = JSON.stringify(state().routine);
-      ['', state().routine.blocks.warmupModules[0].moves[0].name].forEach((name) => {
+      const taken = (name) => ['a move named "' + name + '"', (r) => { r.blocks.moves.find((m) => m.name === last).name = name; }];
+      [taken(''), taken(state().routine.blocks.warmupModules[0].moves[0].name),
+        ['a dose without a unit', (r) => { delete r.blocks.moves[0].dose.unit; }],
+        ['goals that are no list', (r) => { r.blocks.moves[0].goals = 5; }],
+        ['care goals that are no list', (r) => { r.blocks.warmupModules[0].moves[0].care = 'posture'; }],
+        ['a slider without a range', (r) => { r.structure.sliders.moves = 15; }]
+      ].forEach(([what, spoil]) => {
         const bad = JSON.parse(typed);
-        bad.blocks.moves.find((m) => m.name === last).name = name;
+        spoil(bad);
         type('#routine-json', JSON.stringify(bad));
-        at('[data-action="save-routine"]').click();
-        if (JSON.stringify(state().routine) !== before || !at('#routine-errors.show')) errs.push('the routine editor took a move named "' + name + '"');
+        tap('[data-action="save-routine"]');
+        if (JSON.stringify(state().routine) !== before || !$('#routine-errors.show')) errs.push('the routine editor took ' + what);
       });
-      const faults = {
-        'a dose without a unit': (r) => { delete r.blocks.moves[0].dose.unit; },
-        'goals that are no list': (r) => { r.blocks.moves[0].goals = 5; },
-        'care goals that are no list': (r) => { r.blocks.warmupModules[0].moves[0].care = 'posture'; },
-        'a slider without a range': (r) => { r.structure.sliders.moves = 15; }
-      };
-      Object.keys(faults).forEach((what) => {
-        const bad = JSON.parse(typed);
-        faults[what](bad);
-        type('#routine-json', JSON.stringify(bad));
-        at('[data-action="save-routine"]').click();
-        if (JSON.stringify(state().routine) !== before || !at('#routine-errors.show')) errs.push('the routine editor took ' + what);
-      });
-      const want = JSON.parse(JSON.stringify(state().routine));
+      const want = copy(state().routine);
       want.blocks.moves.find((m) => m.name === last).why = 'smoke typed';
       type('#routine-json', typed);
-      at('[data-action="save-routine"]').click();
-      if (!same(sorted(state().routine), sorted(want)) || goal().weight !== weight || gone.length !== 1 || this.hasMove(gone[0])) {
+      tap('[data-action="save-routine"]');
+      if (!same(sorted(state().routine), sorted(want)) || trainingGoal().weight !== weight || gone.length !== 1 || this.hasMove(gone[0])) {
         errs.push('the routine saved from the editor is not the edit on top of what was changed since');
       }
       const now = JSON.stringify(state().routine, null, 2);
-      if (text() !== now || at('#routine-errors.show')) errs.push('after a save the routine editor does not show the routine');
+      if (text() !== now || $('#routine-errors.show')) errs.push('after a save the routine editor does not show the routine');
       type('#routine-json', 'x');
-      at('[data-action="routine-discard"]').click();
-      if (text() !== now || !at('#routine-discard').hidden) errs.push('Discard does not bring the routine back');
-      at('[data-action="coach-save-key"]').click();
-      if (localStorage.getItem('tumbleTrainer.openaiKey') !== 'half a k' || at('#coach-key').value) errs.push('the key was not saved, or is still in its box');
-      at('[data-action="coach-clear-key"]').click();
+      tap('[data-action="routine-discard"]');
+      if (text() !== now || !$('#routine-discard').hidden) errs.push('Discard does not bring the routine back');
+      tap('[data-action="coach-save-key"]');
+      if (localStorage.getItem(KEY) !== 'half a k' || $('#coach-key').value) errs.push('the key was not saved, or is still in its box');
+      tap('[data-action="coach-clear-key"]');
       return errs;
     },
     // Typed in the athlete profile, and the box not left yet.
     typeProfile() {
-      document.querySelector('[data-action="tab"][data-view="settings"]').click();
+      tab('settings');
       type('#coach-profile', 'smoke profile');
     },
-    profileStored: () => (JSON.parse(localStorage.getItem('tumbleTrainer.v2')).settings.coachProfile === 'smoke profile' ? []
+    profileStored: () => (JSON.parse(localStorage.getItem(STORE)).settings.coachProfile === 'smoke profile' ? []
       : ['the athlete profile is not saved when the app goes out of view']),
     // What another open copy of the app would store: one more tick. This page gets no event of its own
     // write, as an app the phone had frozen gets none.
     otherCopyTicks(name) {
-      const st = JSON.parse(localStorage.getItem('tumbleTrainer.v2'));
+      const st = JSON.parse(localStorage.getItem(STORE));
       st.checks[name] = true;
-      localStorage.setItem('tumbleTrainer.v2', JSON.stringify(st));
+      localStorage.setItem(STORE, JSON.stringify(st));
     },
     typeName: () => {
-      document.querySelector('[data-action="tab"][data-view="moves"]').click();
+      tab('moves');
       type('#mv-name', 'half a na');
     },
     // Back in view: that tick is here and stays through a save, and the text is still in its box.
     otherCopySeen(name) {
       const errs = [];
-      if (document.querySelector('#mv-name').value !== 'half a na') errs.push('half-typed text was lost');
-      document.querySelector('[data-action="mv-enjoy"]').click();
-      if (!JSON.parse(localStorage.getItem('tumbleTrainer.v2')).checks[name]) errs.push('a save undid what another open copy had saved');
+      if ($('#mv-name').value !== 'half a na') errs.push('half-typed text was lost');
+      tap('[data-action="mv-enjoy"]');
+      if (!JSON.parse(localStorage.getItem(STORE)).checks[name]) errs.push('a save undid what another open copy had saved');
       return errs;
+    },
+    goalWeight: () => trainingGoal().weight,
+    slideGoal() {
+      tab('settings');
+      return slide($('[data-action="goal-weight"]'));
     },
     // A second copy beside this one, tapped in turn: both hear of a save at once.
     async twoCopies() {
@@ -1437,100 +1386,82 @@ function inPage() {
       document.body.appendChild(f);
       await soon(() => f.contentWindow.__smoke && f.contentWindow.TumbleTrainer && f.contentWindow.__smoke.ready());
       const errs = [];
-      const goal = () => state().routine.goals.find((g) => g.kind === 'training').weight;
-      const slide = (doc) => {
-        doc.querySelector('[data-action="tab"][data-view="settings"]').click();
-        const el = doc.querySelector('[data-action="goal-weight"]');
-        el.value = +el.value > 3 ? 2 : 4;
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-        return +el.value;
-      };
-      const there = () => f.contentWindow.TumbleTrainer.getState().routine.goals.find((g) => g.kind === 'training').weight;
-      const one = slide(document);
-      if (!await soon(() => there() === one)) errs.push('a second open copy did not take over a change');
-      const two = slide(f.contentDocument);
-      if (!await soon(() => goal() === two)) errs.push('a change in a second open copy did not come here');
+      const other = f.contentWindow.__smoke;
+      const one = this.slideGoal();
+      if (!await soon(() => other.goalWeight() === one)) errs.push('a second open copy did not take over a change');
+      const two = other.slideGoal();
+      if (!await soon(() => this.goalWeight() === two)) errs.push('a change in a second open copy did not come here');
       f.remove();
       return errs;
     },
     // Fill the store, change something: the app must say it is not saved, until it is.
     storageFull() {
-      const tap = () => document.querySelector('[data-action="tab"][data-view="settings"]').click();
-      const said = () => /Not saved/.test(document.querySelector('#app-header').textContent);
+      const said = () => /Not saved/.test($('#app-header').textContent);
       let n = 0;
       for (let s = 'x'.repeat(1 << 20); s;) {
         try { localStorage.setItem('smoke.fill' + n, s); n++; } catch (e) { s = s.slice(Math.ceil(s.length / 2)); }
       }
       state().dismissed['smoke'.repeat(50)] = 1;            // the state itself must not fit any more
-      tap();
+      tab('settings');
       const errs = said() ? [] : ['a save failed and the app did not say so'];
       while (n) localStorage.removeItem('smoke.fill' + --n);
       delete state().dismissed['smoke'.repeat(50)];
-      tap();
+      tab('settings');
       if (said()) errs.push('the app says "Not saved" after it saved');
       return errs;
     },
     // Cut the stored state off half way. After a reload it must still be there, and said to be unreadable.
     // Cut off half way, or whole but with a fault its tab cannot be drawn with.
     spoilStored(cut) {
-      const whole = localStorage.getItem('tumbleTrainer.v2');
+      const whole = localStorage.getItem(STORE);
       const odd = JSON.parse(whole);
       odd.view = 'moves';
       odd.routine.blocks.moves.forEach((m) => { m.care = 5; });
       const bad = cut ? whole.slice(0, whole.length / 2) : JSON.stringify(odd);
       sessionStorage.setItem('smoke.whole', whole);
       sessionStorage.setItem('smoke.bad', bad);
-      localStorage.setItem('tumbleTrainer.v2', bad);
+      localStorage.setItem(STORE, bad);
     },
     spoiltKept() {
-      const errs = localStorage.getItem('tumbleTrainer.v2') === sessionStorage.getItem('smoke.bad') && document.querySelector('#unreadable-save')
+      return this.stored() === sessionStorage.getItem('smoke.bad') && $('#unreadable-save')
         ? [] : ['a stored state that cannot be read or drawn was written over, or there is no way to save it'];
-      return errs;
     },
     // The two buttons of that page: the first gives the stored text as it is, the second starts empty, after a reload.
     async spoiltSaved() {
-      const real = [URL.createObjectURL, HTMLAnchorElement.prototype.click];
-      let blob, name;
-      URL.createObjectURL = (b) => { blob = b; return 'blob:smoke'; };
-      HTMLAnchorElement.prototype.click = function () { name = this.download; };
-      document.querySelector('#unreadable-save').click();
-      [URL.createObjectURL, HTMLAnchorElement.prototype.click] = real;
-      return blob && /\.json$/.test(name) && await blob.text() === sessionStorage.getItem('smoke.bad') ? []
+      return await download('#unreadable-save') === sessionStorage.getItem('smoke.bad') ? []
         : ['"Save it to a file" does not give the stored text as it is'];
     },
     startEmpty() {
       window.__old = true;
-      localStorage.setItem('tumbleTrainer.openaiKey', 'smoke-key');
-      document.querySelector('#unreadable-clear').click();
+      localStorage.setItem(KEY, 'smoke-key');
+      tap('#unreadable-clear');
     },
     startedEmpty() {
       const st = state();
-      const errs = st && st.session === 1 && !st.log.length && !document.querySelector('.init-error') ? [] : ['"Start empty" does not start empty'];
-      if (localStorage.getItem('tumbleTrainer.openaiKey') !== 'smoke-key') errs.push('"Start empty" took the OpenAI key away');
-      localStorage.removeItem('tumbleTrainer.openaiKey');
+      const errs = st && st.session === 1 && !st.log.length && !$('.init-error') ? [] : ['"Start empty" does not start empty'];
+      if (localStorage.getItem(KEY) !== 'smoke-key') errs.push('"Start empty" took the OpenAI key away');
+      localStorage.removeItem(KEY);
       return errs;
     },
-    unspoil: () => localStorage.setItem('tumbleTrainer.v2', sessionStorage.getItem('smoke.whole')),
-    stored: () => localStorage.getItem('tumbleTrainer.v2'),
+    unspoil: () => localStorage.setItem(STORE, sessionStorage.getItem('smoke.whole')),
+    stored: () => localStorage.getItem(STORE),
     // The start failed: the page says so, and what is stored stays as it was.
-    startFailed: (was) => (/Couldn’t start/.test((document.querySelector('.init-error') || document.body).textContent) ? []
+    startFailed: (was) => (/Couldn’t start/.test(($('.init-error') || document.body).textContent) ? []
       : ['the routine file did not come and the app does not say that it could not start'])
-      .concat(localStorage.getItem('tumbleTrainer.v2') === was ? [] : ['a start that failed changed what is stored']),
+      .concat(localStorage.getItem(STORE) === was ? [] : ['a start that failed changed what is stored']),
     // Delete a move, then roll back to the routine that had it. Returns its name.
     undoDelete() {
-      const tap = (sel) => document.querySelector(sel).click();
       const names = () => state().routine.blocks.moves.map((m) => m.name);
-      tap('[data-action="tab"][data-view="settings"]');
+      tab('settings');
       tap('[data-action="save-routine"]');                 // as it is: that puts it in the history
       const had = names();
-      tap('[data-action="tab"][data-view="moves"]');
+      tab('moves');
       tap('[data-action="mv-delete"]');
       const gone = had.filter((n) => !names().includes(n));
-      tap('[data-action="tab"][data-view="settings"]');
-      tap('[data-action="rollback"]');
+      undo();
       return gone.length === 1 ? gone[0] : null;
     },
-    hasMove: (name) => state().routine.blocks.moves.some((m) => m.name === name),
+    hasMove: (name) => !!poolMove(name),
     // The policy in index.html. Both addresses are answered by `main`, so nothing leaves the PC. What it refuses the
     // app itself is an error in the console, which fails the run at any other time.
     async locked() {
@@ -1552,19 +1483,14 @@ function inPage() {
     // Export, damaged files, Clear, and the backup put back. The file is caught on its way to the downloads.
     async backup() {
       const errs = [];
-      const KEY = 'tumbleTrainer.openaiKey';
-      const real = [URL.createObjectURL, HTMLAnchorElement.prototype.click, window.alert];
-      let blob, name, said = 0;
-      URL.createObjectURL = (b) => { blob = b; return 'blob:smoke'; };
-      HTMLAnchorElement.prototype.click = function () { name = this.download; };
+      const real = window.alert;
+      let said = 0;
       window.alert = () => { said++; };
       localStorage.setItem(KEY, 'smoke-key');
-      const tap = (sel) => document.querySelector(sel).click();
-      tap('[data-action="tab"][data-view="settings"]');
+      tab('settings');
       const was = this.state();
-      tap('[data-action="export"]');
-      const text = blob ? await blob.text() : '';
-      if (!/\.json$/.test(name) || !text) errs.push('Export gives no file');
+      const text = await download('[data-action="export"]');
+      if (!text) errs.push('Export gives no file');
       if (text.includes('smoke-key')) errs.push('the OpenAI key is in the backup');
       pick(text.slice(0, text.length / 2));
       if (!await soon(() => said) || this.state() !== was) errs.push('a backup cut off half way is not refused, or changed something');
@@ -1575,7 +1501,7 @@ function inPage() {
       }
       tap('[data-action="clear"]');
       if (!await soon(() => !state().log.length && state().session === 1)) errs.push('Clear left the log');
-      tap('[data-action="tab"][data-view="settings"]');
+      tab('settings');
       pick(text);
       if (!await soon(() => this.state() === was)) {
         const old = JSON.parse(was);
@@ -1583,14 +1509,14 @@ function inPage() {
       }
       if (localStorage.getItem(KEY) !== 'smoke-key') errs.push('a backup put back took the OpenAI key away');
       localStorage.removeItem(KEY);
-      [URL.createObjectURL, HTMLAnchorElement.prototype.click, window.alert] = real;
+      window.alert = real;
       return errs;
     },
     // Import this state as a backup of data version 15 (no warm-up, cool-down or daily modules yet),
     // with that same old routine in its history.
     importOld() {
-      document.querySelector('[data-action="tab"][data-view="settings"]').click();
-      const old = JSON.parse(JSON.stringify(state()));
+      tab('settings');
+      const old = copy(state());
       const b = old.routine.blocks;
       ['warmupModules', 'cooldownModules', 'dailyModules'].forEach((k) => { delete b[k]; });
       b.warmup = [];
@@ -1601,13 +1527,13 @@ function inPage() {
       return pick(JSON.stringify(old));
     },
     imported: () => state().session === 4242,
-    rollBack: () => document.querySelector('[data-action="rollback"]').click(),
+    rollBack: () => tap('[data-action="rollback"]'),
     // The first set of the new day, tapped on the Gym tab as it was drawn when the app came back.
     firstSet() {
-      if (document.querySelector('.set-dot.filled, .card.is-done')) return ['back in view, the app still showed the day before'];
+      if ($('.set-dot.filled, .card.is-done')) return ['back in view, the app still showed the day before'];
       if (scrollY) return ['back in view, the new day opened ' + Math.round(scrollY) + ' px down'];
       const logs = state().log.length;
-      document.querySelector('.set-dot[data-round="0"], .set-dot[data-set="0"]').click();
+      tap('.set-dot[data-round="0"], .set-dot[data-set="0"]');
       return state().log.length === logs && document.querySelectorAll('.set-dot.filled').length === 1 ? []
         : ['the first set of the new day was lost or logged for the day before'];
     }
@@ -1663,11 +1589,20 @@ function differences(a, b, at) {
   return [].concat(...[...new Set(Object.keys(a).concat(Object.keys(b)))].map((k) => differences(a[k], b[k], at + ' > ' + k)));
 }
 
+const app = require('./app.js');
+const SEED_FILE = fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8');
+// The state of a new install, which the app then works on.
+const fresh = () => {
+  const st = app.freshState(JSON.parse(SEED_FILE));
+  app._set(st);
+  return st;
+};
+const fail = (errs) => { if (errs.length) throw new Error(errs.join('\n')); };
+
 // The seed never reaches an install that is there already; only a migration does. Runs in Node, without the browser.
 function oldInstalls() {
   const git = (args, input) => execFileSync('git', ['-C', ROOT, ...args], { input: input, windowsHide: true, maxBuffer: 1e8 });
-  const app = require('./app.js');
-  const now = JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8'));
+  const now = JSON.parse(SEED_FILE);
   app._setSeed(now);
   // Known and left alone: until version 5 a move of one day only was so by its block, and kept the tag of that day.
   const dayTag = /^ > blocks > moves > (Face pulls or band pull-aparts > tags > day-a|Leg press \(light-moderate\) > tags > day-b) /;
@@ -1698,14 +1633,13 @@ function oldInstalls() {
     if (has('Dead bug').dose.amount !== bug.dose.amount) errs.push(where + 'a dose he changed is not kept');
     if ((st.intensity['Hollow body hold'] || {}).level !== 1) errs.push(where + 'a ladder step is lost');
   });
-  if (errs.length) throw new Error(errs.slice(0, 12).join('\n') + (errs.length > 12 ? '\n... ' + errs.length + ' in all' : ''));
+  fail(errs.length > 12 ? errs.slice(0, 12).concat('... ' + errs.length + ' in all') : errs);
   return commits.length;
 }
 
 // One wrong number, typed, from the Coach or in a backup, must not freeze the app: it would again at every start.
 // Numbers that end, if late, so that a fault fails here and does not hang the test.
 function wrongNumbers() {
-  const app = require('./app.js');
   const errs = [];
   const dose = (sets, amount) => ({ sets: sets, amount: amount, unit: 'reps' });
   [[dose(3, 1e5)], [dose(3, 10), { step: 0.0001 }], [dose(3, 10), { max: 1e5 }], [dose(3, 10), { maxSets: 1e5 }],
@@ -1718,27 +1652,23 @@ function wrongNumbers() {
     Object.keys(app.normalizeSessionTweaks({ session: 1, doses: { x: d } }, 1).doses).length].join();
   if (kept(dose(8, 10)) !== '1,1') errs.push('a dose of 8 sets, done or for today, is lost at the next start');
   if (kept(dose(1e6, 10)) !== '0,0') errs.push('a stored dose of a million sets is drawn');
-  if (errs.length) throw new Error(errs.join('\n'));
+  return errs;
 }
 
 // Three of four sets done, then ▼ down to a dose of two: both dots are filled, and a tap on the last must do something.
 function fewerSets() {
-  const app = require('./app.js');
   const ex = { name: 'x', dose: { sets: 2, amount: 10, unit: 'reps' } };
-  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
-  app._set(st);
+  const st = fresh();
   st.setsDone.x = 3;
   app.setDone(ex, 'floor', 1);
-  if (st.setsDone.x !== 1) throw new Error('three sets done of a dose now two: a tap on the last dot leaves ' + st.setsDone.x);
+  if (st.setsDone.x !== 1) return ['three sets done of a dose now two: a tap on the last dot leaves ' + st.setsDone.x];
   app.setDone(ex, 'floor', 1);
-  if (st.setsDone.x !== 2 || !st.checks.x) throw new Error('that dot tapped again does not complete the move');
+  return st.setsDone.x === 2 && st.checks.x ? [] : ['that dot tapped again does not complete the move'];
 }
 
 // A dose of the Coach's for today only stays on the card when ▲ is tapped: the line under the buttons says what the step is.
 function todayOnly() {
-  const app = require('./app.js');
-  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
-  app._set(st);
+  const st = fresh();
   const errs = [];
   st.routine.blocks.moves.forEach((move) => {
     const today = Object.assign({}, move.dose, { amount: move.dose.amount + 1000 });
@@ -1752,15 +1682,13 @@ function todayOnly() {
     if (!html.includes('next time ' + app.formatDose(Object.assign({ unit: move.dose.unit }, ladder[1])))) errs.push('"' + move.name + '", with a dose for today, does not say what step 2 is');
     if (html.includes('ready-pip')) errs.push('"' + move.name + '" is marked ready for more by a dose for one day');
   });
-  if (errs.length) throw new Error(errs.join('\n'));
+  return errs;
 }
 
 // Each goal the Coach may delete is gone from every move, and what is left is a routine the app takes. One that a move
 // of a module cannot do without, and the last training goal, it is refused.
 function goalGone() {
-  const app = require('./app.js');
-  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
-  app._set(st);
+  const st = fresh();
   const errs = [];
   const moves = (routine) => [].concat(...app.collectPools(routine));
   const users = (routine, id) => moves(routine).filter((m) => id in (m.goalScores || {}) || (m.care || []).concat(m.goals || []).includes(id));
@@ -1782,31 +1710,29 @@ function goalGone() {
   const last = app.coachTrialBase();
   last.routine.goals = last.routine.goals.filter((g) => g.kind !== 'training').concat(app.trainingGoals(st.routine)[0]);
   if (app.applyCoachTool('delete_goal', { goalId: app.trainingGoals(st.routine)[0].id }, last).ok) errs.push('the last training goal can be deleted');
-  if (errs.length) throw new Error(errs.join('\n'));
+  return errs;
 }
 
 // What a session logs of the settings is a copy of its own, without the athlete profile.
 function logsSettings() {
-  const app = require('./app.js');
-  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
-  app._set(st);
+  const st = fresh();
   st.settings.coachProfile = 'smoke profile';
   st.settings.tagPriority.smoke = 2;
   app.finishSession();
   st.settings.tagPriority.smoke = 5;
   const logged = st.log[0].settings;
-  if (logged.moves !== st.settings.moves || logged.tagPriority.smoke !== 2) throw new Error('a logged session has not the settings it was done with');
-  if (JSON.stringify(st.log).includes('smoke profile')) throw new Error('a logged session has a copy of the athlete profile');
-  if (st.settings.coachProfile !== 'smoke profile') throw new Error('logging a session took the athlete profile out of Settings');
+  const errs = [];
+  if (logged.moves !== st.settings.moves || logged.tagPriority.smoke !== 2) errs.push('a logged session has not the settings it was done with');
+  if (JSON.stringify(st.log).includes('smoke profile')) errs.push('a logged session has a copy of the athlete profile');
+  if (st.settings.coachProfile !== 'smoke profile') errs.push('logging a session took the athlete profile out of Settings');
+  return errs;
 }
 
 // What makes a Daily day, and what the Coach is told of it. The gym and the Daily tab share the tick of a card both show.
 function dailyDay() {
-  const app = require('./app.js');
   const errs = [];
   const day = (tick, want) => {
-    const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
-    app._set(st);
+    const st = fresh();
     // So that the Daily tab has a warm-up card the gym has not.
     st.sessionIntent = 'short';
     st.settings.dailyMode = 'long';
@@ -1837,19 +1763,17 @@ function dailyDay() {
   [[cool.told, cool.cool], [main.told, main.main]].forEach(([told, ex]) => {
     if (!told.includes(ex.name + ' ' + app.formatDose(ex.dose))) errs.push('the Coach is not told at what dose "' + ex.name + '" was done');
   });
-  if (errs.length) throw new Error(errs.join('\n'));
+  return errs;
 }
 
 // One move more or fewer is offered only when it makes the session longer or shorter: at home the moves that fit run out
 // long before the slider does. At each number of moves, at the gym and at home, after all done and after little done.
 function offersCount() {
-  const app = require('./app.js');
   const errs = [];
   const seen = {};
   [true, false].forEach((atGym) => [1, 0].forEach((all) => {
     for (let moves = 4; moves <= 14; moves++) {
-      const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
-      app._set(st);
+      const st = fresh();
       Object.assign(st.settings, { moves: moves, atGym: atGym });
       const length = (n) => app.sessionMoveCost(app.selectMoves(Object.assign({}, st, { settings: Object.assign({}, st.settings, { moves: n }) })), true, st.routine);
       for (let i = 0; i < 3; i++) {
@@ -1866,15 +1790,13 @@ function offersCount() {
     }
   }));
   if (Object.keys(seen).length < 4) errs.push('the offer of one move more or fewer was not tried both ways');
-  if (errs.length) throw new Error(errs.join('\n'));
+  return errs;
 }
 
 // What steers his sessions from day to day. Two moves are the same but for one thing, and there is room for one: the
 // first wins a draw, so the second in the session means that thing counts. The rest is on the routine of a new install.
 function steers() {
-  const app = require('./app.js');
   const errs = [];
-  const fresh = () => app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
   const did = (name) => ({ exercises: [{ name: name, done: true }] });
   const wins = (set) => {
     const st = fresh();
@@ -1987,7 +1909,6 @@ function steers() {
 
   // ▲ is marked once a dose was done four times.
   const st = fresh();
-  app._set(st);
   const move = st.routine.blocks.moves.find((m) => app.progressionLadder(m).length > 1);
   [3, 4].forEach((times) => {
     st.log = Array.from({ length: times }, () => ({ exercises: [{ name: move.name, done: true, dose: move.dose }] }));
@@ -2004,7 +1925,7 @@ function steers() {
     st.log = log;
     if (app.renderProgression(move, 0).includes('ready-pip') !== ready) errs.push(what + ', a move is ' + (ready ? 'not ' : '') + 'marked ready for more');
   });
-  if (errs.length) throw new Error(errs.join('\n'));
+  return errs;
 }
 
 async function main() {
@@ -2018,14 +1939,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
-  wrongNumbers();
-  fewerSets();
-  todayOnly();
-  goalGone();
-  offersCount();
-  logsSettings();
-  dailyDay();
-  steers();
+  [wrongNumbers, fewerSets, todayOnly, goalGone, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.
@@ -2047,24 +1961,20 @@ async function main() {
       if (r.exceptionDetails) throw new Error(expr.slice(0, 60) + ': ' + (r.exceptionDetails.exception || {}).description);
       return r.result.value;
     };
-    const ready = async () => {
-      for (let i = 0; i < 600; i++) {
-        if (await ev('!!(window.__smoke && window.TumbleTrainer && __smoke.ready())').catch(() => false)) return;
-        await new Promise((ok) => setTimeout(ok, 50));
-      }
-      throw new Error('the app did not draw within 30 s');
-    };
-    const until = async (expr, err) => {
-      for (let i = 0; i < 200; i++) {
+    const until = async (expr, err, tries = 200) => {
+      for (let i = 0; i < tries; i++) {
         if (await ev(expr).catch(() => false)) return;
         await new Promise((ok) => setTimeout(ok, 50));
       }
       throw new Error(err);
     };
-    const check = (errs) => {
-      errs = errs.concat(problems.splice(0));
-      if (errs.length) throw new Error(errs.join('\n'));
-    };
+    const ready = () => until('!!(window.__smoke && window.TumbleTrainer && __smoke.ready())', 'the app did not draw within 30 s', 600);
+    const reload = async () => { await cdp.send('Page.reload'); await ready(); };
+    // Call a function of __smoke in the page; `test` one that gives back what is wrong.
+    const page = (name, ...args) => ev('__smoke.' + name + '(' + args.map((a) => JSON.stringify(a)).join() + ')');
+    const check = (errs) => fail(errs.concat(problems.splice(0)));
+    const test = async (name, ...args) => check(await page(name, ...args));
+    const expected = (text) => problems.splice(0, problems.length, ...problems.filter((p) => !text.test(p)));   // an error this test makes on purpose
     cdp.on('Runtime.exceptionThrown', (p) => problems.push('exception: ' + (p.exceptionDetails.exception || {}).description));
     cdp.on('Runtime.consoleAPICalled', (p) => { if (p.type === 'error') problems.push('console.error: ' + p.args.map((a) => a.value || a.description).join(' ')); });
     // favicon.ico is the browser's own wish, no file of the app: Chromium asks for it offline too.
@@ -2074,21 +1984,17 @@ async function main() {
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', { source: '(' + inPage + ')()' });
 
     // Bring a browser tab to the front, and wait until the app's page knows it is hidden or shown.
-    const app = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'page').targetId;
+    const mine = (await cdp.send('Target.getTargets')).targetInfos.find((t) => t.type === 'page').targetId;
     const other = (await cdp.send('Target.createTarget', { url: 'about:blank' })).targetId;
     const show = async (targetId, hidden) => {
       await cdp.send('Target.activateTarget', { targetId });
-      for (let i = 0; i < 600; i++) {
-        if (await ev('document.hidden') === hidden) return;
-        await new Promise((ok) => setTimeout(ok, 50));
-      }
-      throw new Error('the browser did not ' + (hidden ? 'hide' : 'show') + ' the app within 30 s');
+      await until('document.hidden === ' + hidden, 'the browser did not ' + (hidden ? 'hide' : 'show') + ' the app within 30 s', 600);
     };
-    await show(app, false);
+    await show(mine, false);
 
     await cdp.send('Page.navigate', { url });
     await ready();
-    check((await ev('__smoke.snap()')).failed ? ['the app fell back to its error page on first load'] : []);
+    check((await page('snap')).failed ? ['the app fell back to its error page on first load'] : []);
     const cached = await ev('Promise.race([navigator.serviceWorker.ready.then(() => caches.open(' + JSON.stringify(cache) +
       ')).then((c) => c.keys()).then((k) => k.length), new Promise((ok) => setTimeout(() => ok(-1), 15000))])');
     // More is fine: it also keeps what the page asked for since (the browser's favicon.ico).
@@ -2098,191 +2004,182 @@ async function main() {
       responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }] }));
     await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://example.com/*' }, { urlPattern: 'https://api.openai.com/*' }] });
     check([]);
-    const open = await ev('__smoke.locked()');
+    const open = await page('locked');
     await cdp.send('Fetch.disable');
-    problems.splice(0, problems.length, ...problems.filter((p) => !/Content Security Policy/.test(p)));   // the two it refused
+    expected(/Content Security Policy/);
     check(open);
 
-    check(await ev('__smoke.controls()'));
-    check(await ev('__smoke.mixes(' + SEED + ')'));
-    check(await ev('__smoke.coachTold()'));
+    await test('controls');
+    await test('mixes', SEED);
+    await test('coachTold');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
-    check(await ev('__smoke.fits()'));
-    check(await ev('__smoke.homeWay()'));
+    await test('fits');
+    await test('homeWay');
     check(await ev('scrollTo(0, 0), __smoke.places()'));
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
     await cdp.send('Emulation.clearDeviceMetricsOverride');
 
     for (let day = 1; day <= DAYS; day++) {
-      await ev('__smoke.startSession()');
-      let prev = await ev('__smoke.snap()');
+      await page('startSession');
+      let prev = await page('snap');
       const seen = Object.assign({}, prev.sets);
       for (let i = -2; i < CLICKS; i++) {
-        trail.push(await ev(i < 0 ? '__smoke.flipGym()' : '__smoke.click(' + rng() + ',' + rng() + ',' + rng() + ')'));
+        trail.push(await (i < 0 ? page('flipGym') : page('click', rng(), rng(), rng())));
         clicks++;
-        const cur = await ev('__smoke.snap()');
+        const cur = await page('snap');
         check(compare(prev, cur).concat(compareSets(seen, cur, trail[trail.length - 1])));
         kept = Math.max(kept, cur.done.gym.length + cur.done.daily.length);
         prev = cur;
       }
-      const late = await ev('__smoke.stepDone()');
+      const late = await page('stepDone');
       steps += late.steps;
       trail.push('(▲ on ' + late.steps + ' completed cards)');
       check(late.errs);
-      const last = await ev('__smoke.snap()');
+      const last = await page('snap');
       check(compare(prev, last));
-      const stored = await ev('__smoke.state()');
-      await cdp.send('Page.reload');
-      await ready();
+      const stored = await page('state');
+      await reload();
       trail.push('(reload)');
-      check((await ev('__smoke.state()')) === stored ? [] : ['state changed across a reload']);
-      check(compare(last, await ev('__smoke.snap()')));
+      check((await page('state')) === stored ? [] : ['state changed across a reload']);
+      check(compare(last, await page('snap')));
       trail.push('(end of day ' + day + ')');
       const overnight = day % 2 === 1;
       if (overnight) {
-        await ev('__smoke.tapTab(), scrollTo(0, 500)');
+        await ev('__smoke.tab("today"), scrollTo(0, 500)');
         await show(other, true);
-        await ev('__smoke.midnight()');
-        await show(app, false);
+        await page('midnight');
+        await show(mine, false);
       } else {
-        await ev('__smoke.midnight(), __smoke.tapTab()');
+        await ev('__smoke.midnight(), __smoke.tab("today")');
       }
-      const end = await ev('__smoke.dayEnded()');
+      const end = await page('dayEnded');
       doses += end.doses;
       check(end.errs);
-      if (overnight) check(await ev('__smoke.firstSet()'));
+      if (overnight) await test('firstSet');
     }
 
-    check(await ev('__smoke.lookAhead()'));
+    await test('lookAhead');
     trail.push('(a session with the intent "Upper", all done)');
-    check(await ev('__smoke.flownWest()'));
-    await ev('__smoke.midnight(), __smoke.tapTab()');
-    check((await ev('__smoke.dayEnded()')).errs.concat(await ev('__smoke.lookedRight()')));
+    await test('flownWest');
+    await ev('__smoke.midnight(), __smoke.tab("today")');
+    check((await page('dayEnded')).errs.concat(await page('lookedRight')));
     trail.push('(a rest day)');
-    check(await ev('__smoke.restDay()'));
+    await test('restDay');
     trail.push('(sessions left undone)');
-    check(await ev('__smoke.fewerMoves()'));
+    await test('fewerMoves');
 
     // The Coach, then getting things back. Each time the state must be what the next start makes of it.
     yes = true;
     const whole = async (what) => {
-      const plan = (await ev('__smoke.snap()')).plan;
+      const plan = (await page('snap')).plan;
       check(Object.keys(plan).filter((block) => !plan[block].length).map((block) => what + ', the session has no ' + block + ' moves'));
-      const stored = await ev('__smoke.state()');
-      await cdp.send('Page.reload');
-      await ready();
-      const now = await ev('__smoke.state()');
+      const stored = await page('state');
+      await reload();
+      const now = await page('state');
       check(now === stored ? [] : [what + ', the state changed across a reload: ' + changed(JSON.parse(stored), JSON.parse(now), '').slice(0, 5).join('; ')]);
     };
     trail.push('(questions to the Coach that fail)');
-    check(await ev('__smoke.coachTyping()'));
-    check(await ev('__smoke.coachButtons()'));
+    await test('coachTyping');
+    await test('coachButtons');
     await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
     trail.push('(the Coach proposed changes, applied)');
-    for (let i = 0; i < 200 && !(await ev('__smoke.coachReady()')); i++) await new Promise((ok) => setTimeout(ok, 50));
-    check(await ev('__smoke.coachApply()'));
+    await until('__smoke.coachReady()', 'the Coach never came to an end');
+    await test('coachApply');
     await whole('after the Coach\'s changes were applied');
     trail.push('(rolled the Coach\'s changes back)');
-    check(await ev('__smoke.coachUndo()'));
+    await test('coachUndo');
     await whole('after the Coach\'s changes were rolled back');
-    const back = await ev('__smoke.undoDelete()');
+    const back = await page('undoDelete');
     trail.push('(deleted ' + back + ', rolled back)');
-    check(back && await ev('__smoke.hasMove(' + JSON.stringify(back) + ')') ? [] : ['the roll back did not bring the deleted move back']);
+    check(back && await page('hasMove', back) ? [] : ['the roll back did not bring the deleted move back']);
     await whole('after a deleted move was rolled back');
-    check(await ev('__smoke.rename()'));
+    await test('rename');
     trail.push('(the Coach renamed a move, rolled back)');
     await whole('after a rename was rolled back');
-    check(await ev('__smoke.nameTaken()'));
+    await test('nameTaken');
     trail.push('(the Coach gave two moves the names of others, rolled back)');
     await whole('after names taken over were rolled back');
-    check(await ev('__smoke.todayRenamed()'));
-    check(await ev('__smoke.todayDeleted()'));
+    await test('todayRenamed');
+    await test('todayDeleted');
     trail.push('(the Coach renamed two moves and changed them for today, rolled back)');
     await whole('after a rename with a change for today was rolled back');
-    check(await ev('__smoke.coachDose()'));
+    await test('coachDose');
     trail.push('(the Coach set a dose and renamed a module, rolled back)');
     await whole('after a dose was rolled back');
-    check(await ev('__smoke.cutToDone()'));
+    await test('cutToDone');
     trail.push('(the Coach cut two cards to the sets done, cleared)');
     await whole('after the Coach cut a card to the sets done');
-    check((await ev('__smoke.renameInSuperset()')).concat(await ev('__smoke.addForm()')));
+    check((await page('renameInSuperset')).concat(await page('addForm')));
     trail.push('(a move of a superset renamed, a move added)');
     await whole('after a move was added');
-    check(await ev('__smoke.settingsBoxes()'));
+    await test('settingsBoxes');
     trail.push('(a routine edit typed and saved)');
     await whole('after a routine edit was saved');
-    check(await ev('__smoke.backup()'));
+    await test('backup');
     trail.push('(a backup, Clear, and the backup put back)');
     await whole('after a backup was put back');
-    await ev('__smoke.typeProfile()');
+    await page('typeProfile');
     await show(other, true);
-    check(await ev('__smoke.profileStored()'));
-    await show(app, false);
+    await test('profileStored');
+    await show(mine, false);
     trail.push('(another open copy of the app)');
-    const theirs = JSON.stringify('smoke tick');
-    await ev('__smoke.typeName()');
+    await page('typeName');
     await show(other, true);
-    await ev('__smoke.otherCopyTicks(' + theirs + ')');
-    await show(app, false);
-    check(await ev('__smoke.otherCopySeen(' + theirs + ')'));
-    check(await ev('__smoke.twoCopies()'));
+    await page('otherCopyTicks', 'smoke tick');
+    await show(mine, false);
+    await test('otherCopySeen', 'smoke tick');
+    await test('twoCopies');
     trail.push('(the store is full, then unreadable)');
-    check(await ev('__smoke.storageFull()'));
+    await test('storageFull');
     for (const cut of [true, false]) {
-      await ev('__smoke.spoilStored(' + cut + ')');
-      await cdp.send('Page.reload');
-      await ready();
-      check(await ev('__smoke.spoiltKept()'));
-      check(await ev('__smoke.spoiltSaved()'));
+      await page('spoilStored', cut);
+      await reload();
+      await test('spoiltKept');
+      await test('spoiltSaved');
       if (!cut) {
-        await ev('__smoke.startEmpty()');
+        await page('startEmpty');
         await until('!window.__old', '"Start empty" did not start the app anew');
         await ready();
-        check(await ev('__smoke.startedEmpty()'));
+        await test('startedEmpty');
       }
-      await ev('__smoke.unspoil()');
-      await cdp.send('Page.reload');
-      await ready();
+      await page('unspoil');
+      await reload();
     }
     trail.push('(the routine file does not come)');
-    const before = await ev('__smoke.stored()');
+    const before = await page('stored');
     await ev('caches.open("' + cache + '").then((c) => c.delete("routine-seed.json")).then(() => 1)');
     net.gone = 'routine-seed.json';
-    await cdp.send('Page.reload');
-    await ready();
-    problems.splice(0, problems.length, ...problems.filter((p) => !/404 .*routine-seed\.json$/.test(p)));   // the one meant to fail
-    check(await ev('__smoke.startFailed(' + JSON.stringify(before) + ')'));
+    await reload();
+    expected(/404 .*routine-seed\.json$/);
+    await test('startFailed', before);
     net.gone = '';
-    await cdp.send('Page.reload');
-    await ready();
-    check(await ev('__smoke.stored()') === before && !(await ev('__smoke.snap()')).failed ? [] : ['after a start that failed, the next one does not have what was stored']);
-    check(await ev('__smoke.importOld()'));
+    await reload();
+    check(await page('stored') === before && !(await page('snap')).failed ? [] : ['after a start that failed, the next one does not have what was stored']);
+    await test('importOld');
     trail.push('(imported an old backup)');
-    for (let i = 0; i < 200 && !(await ev('__smoke.imported()')); i++) await new Promise((ok) => setTimeout(ok, 50));
-    check(await ev('__smoke.imported()') ? [] : ['the app refused a backup of an older version']);
+    await until('__smoke.imported()', 'the app refused a backup of an older version');
     await whole('after importing an old backup');
-    await ev('__smoke.rollBack()');
+    await page('rollBack');
     trail.push('(rolled back to an old routine)');
     await whole('after a roll back to an old routine');
     trail.push('(a new release, with the app left open)');
-    await ev('__smoke.tapTab(), window.__old = true, caches.open("another-app").then(() => 1)');
+    await ev('__smoke.tab("today"), window.__old = true, caches.open("another-app").then(() => 1)');
     net.next = '.next';
     await show(other, true);
-    await show(app, false);
+    await show(mine, false);
     await until('caches.keys().then((k) => k.includes("' + cache + '.next") && !k.includes("' + cache + '"))', 'an app left open did not take the new release');
     check(await ev('caches.has("another-app")') ? [] : ['the new release deleted the cache of another app']);
     await show(other, true);
-    await ev('__smoke.midnight()');
-    await show(app, false);
+    await page('midnight');
+    await show(mine, false);
     await until('!window.__old', 'the app did not start the new release on a new day');
     await ready();
     trail.push('(no network, and the cache deleted)');
     await ev('caches.keys().then((k) => Promise.all(k.map((name) => caches.delete(name)))).then(() => 1)');
     net.down = true;
-    await cdp.send('Page.reload');
-    await ready();
-    check((await ev('__smoke.snap()')).failed ? ['with its cache deleted, the app does not open without a network'] : []);
+    await reload();
+    check((await page('snap')).failed ? ['with its cache deleted, the app does not open without a network'] : []);
     console.log('smoke: ok. v' + version + ', ' + DAYS + ' days, ' + clicks + ' clicks, up to ' + kept +
       ' completed cards held at once, ' + steps + ' stepped up after the tick, ' + doses + ' logged doses checked, ' +
       versions + ' old data versions updated (seed ' + SEED + ').');

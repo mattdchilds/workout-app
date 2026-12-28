@@ -133,7 +133,8 @@ node smoke.js 10 200 7     # more: days, clicks per day, seed
 `smoke.js` serves the folder itself on a free port, with a throwaway browser profile; its header lists what
 it proves. Run it before every push. A failure prints the seed, which replays it exactly. It knows nothing
 of a new feature: for that, `require('./app.js')` in Node and assert on the engine functions, or add a check
-to it, and see the check fail on a copy of the app with the fault put in. A change to the rules of the
+to it, and see the check fail on a copy of the app with the fault put in. A new check in the page is a function in `__smoke` that gives back what is wrong, called
+by `test('name')` in `main`; what most need (`tap`, `tab`, `slide`, `coachDoes`, `undo`, `openAI`, `download`) stands at the top of `inPage`. A change to the rules of the
 session (dials, budgets, families, Always, the slider) is also made in its `broken`, which has them written out; one to what a pick goes by (goals, hearts, tags, turns, supersets) in `steers`. To look with your own eyes, serve
 the folder (`python -m http.server PORT`) and open it in the browser pane.
 

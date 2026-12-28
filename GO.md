@@ -67,6 +67,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-28, Check, simplify: the app's own test, `smoke.js` (no release).** Free time: the queue was empty. The last file not looked at for this.
+  2,301 lines are now 2,198, 147 thousand characters 133. What stood in up to 13 checks each for itself is there once: a tap, a tab, a slider, the Coach's Apply,
+  the roll back, the stand-in for OpenAI, a file caught at its download, waiting, a reload. No check went out.
+  Proof: old and new on copies of the app, 2 days with seed 1 and 1 day with seed 2: every click and the state at 29 points the same, line for line. All messages of
+  the old one are in the new one, but for one that two checks now share. On three copies with a fault each (the dot always on, OpenAI allowed to keep a question, the key in the backup) it fails and says so.
+  The waiting change for Settings (For Matthew) no longer fitted: its part for `smoke.js` is made anew, and the test passes with it (1 day, seed 2), also with the one for the dials.
+  Left on purpose: the long list at its top, which `AGENT.md` sends to. `smoke.js` says the same thing twice on two runs with one seed, so a trace of it proves such a change.
+  Not covered: Chrome and Edge, as it ran in Playwright's Chromium only.
+
 - **2026-12-28, free time: every screen with larger text; the Coach's headings and lists (v4.18.8).** The queue was empty. Larger text was never looked at before.
   By running, in a hidden browser: 11 screens at 412 and 360 px with all text at 130 %, at 360 px also at 150 %. Nothing is cut off or runs over the edge at 130 %. At 150 %
   only the word Energy sticks out of its gauge and the label of the look ahead breaks into six lines: left. Sideways was not looked at, the installed app is locked upright.
@@ -188,26 +197,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Lead of Computer health: a hidden Edge fills Windows' taskbar. `smoke.js` was not seen to do it; since later that day it uses no Edge any more (above).
   Not covered: a real phone, the real OpenAI, what the Coach makes of the doses.
 
-- **2026-12-28, free time: the dot on Harder came back right after a step down (v4.17.2).** From the Menu; another go had both to-dos of the queue.
-  Now it counts since the last session at another dose (`progressionReady`, SPEC v4.17.2).
-  Proof: on the real functions in Node, each of the 41 pool moves done 4 times, once a step higher, then back: the dot was on at once for 41 of 41, now for none;
-  after 3 times more still none, after 4 all 41. `smoke.js` has the check (in `steers`) and passes (3 days, seed 1); that check was not run on the old `app.js`.
-  Decided here: a fix, not a proposal, as the code itself said that the count starts anew at a new step.
-  Left: a step up, tried and taken back on the same day leaves no trace in the log, so there the dot stays on; a slip of the finger looks the same.
-  Not covered: a real phone, his own log.
-
-- **2026-12-28, Check, bugs: the Moves tab of v4.17, by hand and by reading (v4.17.1).** Free time: another go had both to-dos of the queue.
-  Found: a box of the add form filled in and put back as it was still counted as unsaved, so Home asked before it left and a new release did not start by itself; with
-  the form closed nothing showed why. Older than v4.17, mended now (`keepAddMoveBox`, SPEC v4.17.1).
-  Proof: the same taps in a hidden browser at 412 x 840 before and after: unsaved, now not; a half-filled form is still kept through Close, an emptied number stays
-  empty, a refusal keeps the form, a move is added. `smoke.js` has the check (in `addForm`) and passes (3 days, seed 1); that check was not run on the old `app.js`.
-  Nothing found, by reading: the changes of v4.16, import, roll back, the new day, ticks and rounds.
-  Left: a routine edit typed and undone by hand in Settings still counts as unsaved, but there Discard is on screen to say so.
-  Not covered: a real phone.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -250,15 +242,16 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
 - Where the raw editor and a slider changed the same thing, the editor wins.
+- A step up, tried and taken back on the same day, leaves no trace in the log, so the dot on Harder stays on (v4.17.2). A routine edit undone by hand still counts as unsaved.
 
 **What the checks have looked at** (12-27: the entries above)
-- Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
-- Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6), the migrations 12-28 (above).
+- Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
+- Security 12-28 (above). Simplify: the three block builders 12-27 (v4.15.6), the migrations, the styles and `smoke.js` 12-28 (above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - Larger text, 130 and 150 %: 12-28 (above).
-- Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: `smoke.js`.
+- Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
 - `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
@@ -270,5 +263,6 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - `smoke.js` in a copy without git: `GIT_DIR="I:/Workout App/.git" node smoke.js`. Its `serve` wants the folder with backslashes, or each file is a 404.
 - GitHub sends `max-age=600`: serve with `max-age=0` to see a fault of the cache. Edge sends a POST again when a kept connection drops.
 - A page of your own that puts data in needs `<meta charset="utf-8">`, or the arrows in it are garbled.
+- A Bash command with two dollar signs in a row in it (the test's own `$$`) may be refused as a dangerous delete: put the script in a file with the Write tool.
 - `eval` in DevTools' `Runtime.evaluate` runs whatever the page's policy says. `frame-src 'none'` breaks `smoke.js`.
 - The seed has no tag of its own but `gym-only`, and its moves have a `max`: a test of tag priorities or of huge doses adds its own.
