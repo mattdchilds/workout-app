@@ -6,6 +6,9 @@ Written by `/go` sessions (`.claude/skills/go/SKILL.md`). Matthew's own queue is
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
+- **Short really short, and Harder in place of Progress?** 1. The button beside Easier says Harder (1b): both strangers wondered what Progress does.
+  2. Short makes the warm-up and cool-down short too: on the pictured day 13 cards, not 16 (2b). I:/go/data/shown/tumble-stranger-20261227. Yes, or which ones. (Half a minute.)
+
 - **A Moves tab you can take in at a glance?** 1. One line a move: name, dose, and your heart or Off when set; a tap opens the rest (1b, 1c).
   2. Five hearts and Always to tap, in place of one button that steps through them; the nine lines of help go (1c). 3. Add move is a button at the top, not
   a form 7,400 pixels down (2b). I:/go/data/shown/tumble-design-20261225. Yes, or which ones. (One minute.)
@@ -41,10 +44,33 @@ Candidate free-time work, one line each.
   A change he would notice: a proposal.
 - **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names of the five. By reading. The
   names of the rest make each question longer: goes with the question about doses above.
+- **Jumping jacks stay in with the knee at Skip.** The move has no `loads`, so no dial keeps it out; both strangers doubted it at Light. By reading. With loads, Upper
+  would drop it too and leave no pulse raiser, so it needs one that spares the legs. Changes his warm-up: a proposal.
+- **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
+- **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it.
+
+- **2026-12-27, Check, stranger: the Gym tab, its dots and the look ahead (v4.15.3).** The first check of this kind here. A copy with made-up training data and the health
+  words reworded; one Claude (Explore) and Codex, a hidden phone browser each, the same five errands: sore knee, tick and undo a round, a move too easy, at home
+  with little time, next session and back. Both did all five; neither lost a tick.
+  Mended: both pressed Short and saw nothing change. On the real functions in Node, 30 sessions in a row: at home with the slider at 12, 30 of 30 were the same
+  with Short as without, at 10 five were, as the moves that fit run out before the slider does. Now Short is two fewer than that day has (SPEC v4.15.3):
+  43 sets become 35 at both. At the gym at 6, 8, 10 and 12 the averages are as before.
+  Proof: that script before and after; 616 ticks in Short sessions with the knee at each level, none changed the plan; `smoke.js` has the check (`broken`) and
+  passes (3 days, seed 1). The check was not run on the old `app.js`.
+  Presented: Harder, and Short for warm-up and cool-down (above). `change.patch` applies on v4.15.3, and `smoke.js` passes on the copy; the release is still to do.
+  Both stumbled on: Progress, no word that it lasts beyond today, no minutes, jumping jacks with a sore knee, the numbers on the tags, the bars over Knee.
+  Only Claude's: the house taken for "I am at home", At home still set in the next session. Only Codex: Giant set, the circles beside the square box; it also told of a step
+  that did not move, but its own picture shows step 2.
+  Left alone: the house, the gauges, the tags' numbers and the dots are his picks, and he knows them.
+  Claude's stranger had seen the app's name and that it is for workouts, so what it took the screen for is no fair test.
+  Also looked at, before: 60 sessions in a row in 12 settings, each warm-up and cool-down move gets its turn (Doorway pec stretch only on days without impact, as
+  meant); `node smoke.js 6 200 41` passes; no key in the repo's history.
+  Not covered: a real phone.
+  Trap: a page of your own that puts the data in needs `<meta charset="utf-8">`, or the arrows in it are garbled.
 
 - **2026-12-27, free time: every second session had no wind-down (v4.15.2).** Found by playing 240 sessions in a row on the real functions in Node.
   With the knee at Skip or the intent Upper, each Day B ended without a wind-down: it was the turn of Child's pose, which loads the knee, and
