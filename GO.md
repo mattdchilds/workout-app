@@ -54,10 +54,23 @@ Candidate free-time work, one line each.
   change. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
 - **The phone's Back button leaves the app from every tab.** So also out of the look ahead or a talk with the Coach, which is lost when the phone then ends the
   app. By reading: nothing in `app.js` listens to it. Back could go to the Gym tab first. He would notice: a proposal.
+- **The Coach cannot see the warm-up of the Daily tab.** It is told today's gym session and the Daily practice moves only, and since v4.19 the warm-up cards may
+  hold other moves on each tab. By reading. A line more in each question: a proposal.
+- **Routine history opens to an empty row when there is none.** The row in Settings says "none" and opens all the same, on nothing. By reading. Rare: any change to the routine fills it.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, bugs: v4.19 gone over once more (v4.19.1).** Free time: the queue was empty. Six changes had gone out in one release.
+  Found by playing it: the Daily tab still repeated. Sessions and Daily days since the last one were added up, so the last rest day before a gym day and the first after it were alike. On the
+  real functions in Node, 56 days of eight weekly patterns, days the same as the Daily day before: two rest days and a gym day in turns 18 of 38, both tabs every other day 27 of 56, now 0 in all eight.
+  The turn is now the number of Daily days logged. (The dead end in the entry on the Daily tab below was that number added to the sessions, not by itself.)
+  And a weight that rises in fractions (2.2 lb) showed "60.400000000000006 lb" from its seventh rise on: rounded (`tidy`); the 41 ladders of the seed are the same as before.
+  Proof: `smoke.js` passes (2 days, seed 1) with new checks in `steers` and `wrongNumbers`, which were not run on the old `app.js`. In a hidden browser 40 random days before the mend and 15 after it, on
+  both tabs, with ticks, dials, lengths and intents in any order: no ticked card lost or changed on either tab, no error.
+  Looked at with it, by reading, nothing found: the five warm-up moves with loads, Find a harder move, the rows of Settings, the numbers beside the sliders.
+  Not covered: the real OpenAI, his own data, a real phone.
 
 - **2026-12-28, his to-dos: the six questions he said yes to (v4.19.0).** 1e8f, 2e51, f0d7, 8a85, de6b, 5ea4: each had its mend ready, so one release has them all (SPEC v4.19).
   All five patches went on without a clash. Only a comment that had come to stand over the wrong function was put right; `REDESIGN.md` is out (`git show 9ec760c:REDESIGN.md`).
@@ -248,7 +261,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
-- A year of training, and ten days on the Daily tab alone: 12-28 (above).
+- A year of training, ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28 (above).
 - Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).
 - Never tried: a real phone, the real OpenAI, his own data.
 

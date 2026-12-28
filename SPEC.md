@@ -2841,3 +2841,14 @@ The cache is `tumble-trainer-v4.19.0`; data schema 25. Each was asked with its m
   (`renderFold`), each with how it stands. The number beside a slider goes along with the finger, behind the dots too (`showSliderValue`); what it sets waits until the finger lifts.
 - **`REDESIGN.md` is gone** (5ea4). Where a section above names it: `git show 9ec760c:REDESIGN.md`.
 - `smoke.js` looks at the first five (`steers`, `coachButtons`, `wrongNumbers`, `settingsBoxes`, and its stand-in for OpenAI).
+
+## v4.19.1 — The Daily tab does not repeat after a gym day
+
+The cache is `tumble-trainer-v4.19.1`; no data-schema change. Two faults found by going over v4.19 once more.
+
+- **Each Daily day has another turn than the one before.** `dailyRotationIndex` added the sessions so far to the Daily days since the last one, so the last
+  rest day before a gym day and the first after it were alike: with two rest days and a gym day in turns, 18 of 38 Daily days were the same as the one
+  before. Now it counts the days done on the Daily tab and nothing else. A day on which nothing was done there takes no turn, as before.
+- **A weight or an amount that rises in fractions shows no long tail.** With a rise of 2.2 lb a card said "60.400000000000006 lb"; since v4.19 a weight rises often enough to get
+  there. `tidy` rounds each step of a ladder. The seed has no fractions, its ladders are the same.
+- `smoke.js` looks at both (`steers`, `wrongNumbers`).

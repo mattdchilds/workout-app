@@ -1703,6 +1703,10 @@ function wrongNumbers() {
   });
   const heavy = app.progressionLadder({ name: 'x', dose: Object.assign(dose(3, 10), { weight: 135 }), progression: { step: 1, max: 12, weightStep: 10 } });
   if (heavy.length < 100 || heavy[14].weight !== 175 || heavy[15].weight !== 185) errs.push('a weight does not go on past its fifth step up');
+  [[{ weight: 45 }, { weightStep: 2.2 }], [{ amount: 0.5 }, { step: 0.1, max: 3 }]].forEach(([d, p]) => {
+    const odd = app.progressionLadder({ name: 'x', dose: Object.assign(dose(3, 10), d), progression: p }).find((e) => /\d{7}/.test(e.amount + ' ' + e.weight));
+    if (odd) errs.push('a ladder in fractions has a step of ' + odd.amount + ' at ' + odd.weight);
+  });
   const kept = (d) => [
     app.normalizeDone({ gym: [{ block: 'main', key: 'x', moves: [{ name: 'x', dose: dose(3, 10) }], dose: d }] }).gym.length,
     Object.keys(app.normalizeSessionTweaks({ session: 1, doses: { x: d } }, 1).doses).length].join();
@@ -1911,18 +1915,21 @@ function steers() {
     if (String(block(key, 'gym-impact', hurry('long'))) !== String(block(key, 'gym-impact', (st) => { st.settings[setting] = 'short'; }))) errs.push('the intent Short does not make the ' + key + ' short');
     if (String(block(key, 'daily', hurry('short'))) !== String(block(key, 'daily', (st) => { st.settings.dailyMode = 'long'; }))) errs.push('the intent Short changes the ' + key + ' of the Daily tab');
   });
-  // On the Daily tab too, with no gym session in between; a day on which nothing was done there takes no turn.
+  // On the Daily tab each day done there has another turn than the one before, however many gym sessions (`gym`) lie between.
   const rest = (n, gym) => (st) => {
     st.settings.dailyMode = 'standard';
-    if (gym) { st.log = [{ date: '2026-01-31', exercises: [] }]; st.session = 2; }
-    st.dailyLog = Array.from({ length: n }, (x, i) => ({ date: '2026-0' + (gym ? 1 : 2) + '-1' + i, exercises: [] }));
+    st.log = Array.from({ length: gym || 0 }, (x, i) => ({ date: '2026-01-1' + i, exercises: [] }));
+    st.session = 1 + st.log.length;
+    st.dailyLog = Array.from({ length: n }, (x, i) => ({ date: '2026-01-1' + i, exercises: [] }));
   };
   [['warmup', 'warmupModules'], ['cooldown', 'cooldownModules']].forEach(([key, list]) => {
     const seen = new Set([].concat(...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => block(key, 'daily', rest(n)))));
     b[list].filter((m) => !m.contexts || m.contexts.includes('daily')).forEach((m) => {
       if (![...seen].some((x) => x.indexOf(m.name + ': ') === 0)) errs.push('ten Daily days in a row and "' + m.name + '" was never in the ' + key);
     });
-    if (String(block(key, 'daily', rest(3, true))) !== String(block(key, 'daily', rest(0, true)))) errs.push('Daily days before the last gym session move the ' + key + ' on');
+    for (let n = 0; n < 10; n++) [0, 1, 2].forEach((gym) => {
+      if (String(block(key, 'daily', rest(n, 3))) === String(block(key, 'daily', rest(n + 1, 3 + gym)))) errs.push('two Daily days with ' + gym + ' gym sessions between them have the same ' + key);
+    });
   });
   // A warm-up card ticked on one tab has the moves done there on the other too.
   ['today', 'daily'].forEach((view) => {

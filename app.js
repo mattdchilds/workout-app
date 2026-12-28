@@ -2285,11 +2285,10 @@ function moduleList(routine, key) {
 function warmupRotationIndex(st) {
   return Math.max(0, ((st && st.session) | 0) - 1);
 }
-// The same for the Daily tab, where the days done on it since the last gym session count too: else rest days in a
-// row are all alike. The Daily day of a gym day is logged just before its session, so it is not among them. Pure.
+// The same for the Daily tab: the days done on it, whatever was done at the gym. With the sessions counted in, the last
+// rest day before a gym day and the first one after it were alike (v4.19.1). Pure.
 function dailyRotationIndex(st) {
-  const last = (st.log || [])[(st.log || []).length - 1];
-  return warmupRotationIndex(st) + (st.dailyLog || []).filter((e) => e && (!last || e.date > last.date)).length;
+  return (st.dailyLog || []).length;
 }
 // Is a module eligible in `context`? (contexts omitted = all three.) Pure.
 function warmupModuleEligible(m, context) {
@@ -2692,13 +2691,14 @@ function progressionParams(ex) {
  * `max` by `step` at a fixed set count, then the weight bumps by `weightStep`
  * and reps reset, WEIGHT_TIERS times: more than anyone gets through, as a weight has
  * no last step. Sets stay at the base count (maxSets is ignored).
- * Each entry is { sets, amount, weight }.
+ * Each entry is { sets, amount, weight }, the numbers without the tail that adding fractions leaves (`tidy`).
  *
  * v4.14.4: no ladder is longer than LADDER_MAX, whatever the numbers. One with millions of steps (a slip in
  * the amount, a tiny step) froze the app, and a move above step 1 has its ladder built at every start.
  */
 const LADDER_MAX = 1000;           // the longest of the seed has 240
 const WEIGHT_TIERS = 40;
+const tidy = (n) => +n.toFixed(6);  // 45 + 7 × 2.2 is 60.400000000000006
 function progressionLadder(ex) {
   const d = ex.dose || {};
   const startAmt = d.amount;
@@ -2708,11 +2708,11 @@ function progressionLadder(ex) {
   if (params.weight != null) {
     const ladder = [];
     for (let tier = 0; tier < WEIGHT_TIERS && ladder.length < LADDER_MAX; tier++) {
-      const weight = params.weight + tier * params.weightStep;
+      const weight = tidy(params.weight + tier * params.weightStep);
       let amount = startAmt;
       ladder.push({ sets: d.sets, amount: amount, weight: weight });
       while (amount < max && step > 0 && ladder.length < LADDER_MAX) {
-        amount = Math.min(max, amount + step);
+        amount = Math.min(max, tidy(amount + step));
         ladder.push({ sets: d.sets, amount: amount, weight: weight });
       }
     }
@@ -2727,7 +2727,7 @@ function progressionLadder(ex) {
     let amount = startAmt;
     ladder.push({ sets: sets, amount: amount });
     while (amount < max && step > 0 && ladder.length < LADDER_MAX) {
-      amount = Math.min(max, amount + step);
+      amount = Math.min(max, tidy(amount + step));
       ladder.push({ sets: sets, amount: amount });
     }
     if (sets >= topSets || ladder.length >= LADDER_MAX) break;
