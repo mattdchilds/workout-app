@@ -70,7 +70,8 @@ only pick it up if the service-worker cache name was bumped.
   reshuffle the unfinished ones. Log doses through `loggedDose` and draw them through `cardDose` /
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
 - **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots in the header `renderDots` and what they
-  open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards, Settings, Coach (OpenAI chat; context
+  open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards,
+  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings, Coach (OpenAI chat; context
   builders summarize state into prose).
 - **Action dispatch**: one delegated click handler switching on `data-action`.
 - **Mutations**: `setReadiness`, mode cyclers, `finishSession` (logging,

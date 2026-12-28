@@ -2680,3 +2680,14 @@ The cache is `tumble-trainer-v4.16.0`; no data-schema change. Approved by Matthe
 - **The button beside Easier says Harder**, not Progress. It does what it did.
 - The Coach is told what Short does.
 - `smoke.js` holds both blocks against their short length, also when set to Long (`steers`).
+
+## v4.17 — A Moves tab to take in at a glance
+
+The cache is `tumble-trainer-v4.17.0`; no data-schema change. Approved by Matthew on 2026-12-27 (his to-do 065f).
+
+- **One line a move** (`renderMoveRow`): its name, its dose, and what is not as usual: a heart other than 3, or Off in place of the dose.
+  A tap opens the rest, the next one closes it (`ui.openMoves`, by name, until the app is loaded again).
+- **Five hearts and Always, each to tap** (`setMoveEnjoyment`), in place of one button that stepped through them. What is stored is the same.
+- **Add move is a button at the top**, no longer a form below all the moves. The form keeps what is typed in it while closed.
+- The nine lines of help are gone, and nothing to press there is under 44 px high.
+- `smoke.js` opens and closes a row and the form, taps each heart (`addForm`), and holds every row, opened, to the width of the phone.

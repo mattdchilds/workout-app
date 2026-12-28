@@ -532,7 +532,8 @@ function inPage() {
       const errs = [];
       const was = JSON.stringify(state());
       state().routine.blocks.moves[0].name = 'Hyperextensions (back bench)';
-      ui.adjustOpen = true;
+      ui.adjustOpen = ui.newMove.open = true;
+      ui.openMoves = new Set(state().routine.blocks.moves.map((m) => m.name));
       ['today', 'daily', 'moves', 'coach', 'settings'].forEach((tab) => {
         document.querySelector('[data-action="tab"][data-view="' + tab + '"]').click();
         const out = [document.scrollingElement].concat(...document.querySelectorAll('.card, .panel, .adjust-panel, .mv-row'))
@@ -541,7 +542,8 @@ function inPage() {
       });
       const high = document.querySelector('.tab').clientHeight;
       if (high < 44) errs.push('a phone with a bar of its own at the bottom leaves the tabs ' + high + ' px');
-      ui.adjustOpen = false;
+      ui.adjustOpen = ui.newMove.open = false;
+      ui.openMoves.clear();
       this.back(was);
       return errs;
     },
@@ -1139,6 +1141,19 @@ function inPage() {
       const at = (sel) => document.querySelector(sel);
       const ticked = () => Array.from(document.querySelectorAll('[data-mv-tag]')).filter((el) => el.checked).map((el) => el.dataset.mvTag);
       at('[data-action="tab"][data-view="moves"]').click();
+      // A row and the form open by a tap and close by the next; each heart sets its own number, 3 leaves no field.
+      const shown = (sel) => at(sel).offsetHeight > 0;
+      ['.mv-line', '[data-action="mv-form"]'].forEach((sel, i) => {
+        const box = ['.mv-more', '.add-move'][i];
+        const seen = [shown(box), at(sel).click(), shown(box), at(sel).click(), shown(box)].filter((v) => v !== undefined);
+        if (seen.join() !== 'false,true,false') errs.push(sel + ' does not open and close ' + box + ': ' + seen);
+      });
+      const first = renderedMoves[0];
+      [6, 1, 5, 3].forEach((n) => {
+        at('[data-action="mv-enjoy"][data-level="' + n + '"]').click();
+        const on = document.querySelector('.mv-hearts').querySelectorAll('.is-on').length;
+        if (first.enjoyment !== (n === 3 ? undefined : n) || on !== (n === 6 ? 1 : n)) errs.push('heart ' + n + ' sets ' + first.enjoyment + ' and shows ' + on);
+      });
       const fill = () => {
         type('#mv-name', 'half a na');
         type('#mv-unit', 'steps');

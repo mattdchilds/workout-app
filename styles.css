@@ -542,17 +542,24 @@ textarea {
   letter-spacing: 0.6px;
   color: var(--muted);
 }
-.mv-row {
-  background: var(--surface-2);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
+.mv-top { display: flex; align-items: center; justify-content: space-between; }
+.mv-top .btn { min-height: 44px; }
+.mv-row { border-bottom: 1px solid var(--line); }
+.mv-line {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 2px;
+  background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer;
 }
-.mv-row-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-/* As narrow as its longest word: when that does not fit beside the controls, they drop below the name. */
-.mv-name { font-weight: 600; font-size: 15px; flex: 1 1 auto; width: min-content; min-width: 0; overflow-wrap: break-word; }
-.mv-meta { font-size: 12.5px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.mv-name { flex: 1 1 0; min-width: 0; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
+.mv-rated { flex: none; font-size: 13px; color: var(--accent); }
+.mv-dose { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mv-more { padding: 0 2px 10px; }
+.mv-more[hidden] { display: none; }
+.mv-meta { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.mv-hearts { display: flex; margin: 6px 0 0 -10px; }
+.mv-heart { min-width: 44px; height: 44px; padding: 0 10px; background: none; border: 0; color: var(--line); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.mv-heart:not(:last-child) { font-size: 22px; }
+.mv-heart:last-child { color: var(--muted); }
+.mv-heart.is-on { color: var(--accent); }
 .mv-scores { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .mv-score {
   font-size: 12px;
@@ -564,20 +571,22 @@ textarea {
   border: 1px solid color-mix(in srgb, var(--cat) 35%, transparent);
   font-variant-numeric: tabular-nums;
 }
-.mv-why { font-size: 12px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+.mv-why { font-size: 13px; color: var(--muted); line-height: 1.35; }
 .add-move .row.wrap .field { flex: 1 1 130px; margin-bottom: 10px; }
 .mv-goal-scores { display: flex; flex-wrap: wrap; gap: 10px; }
 .mv-goal-field { display: flex; align-items: center; gap: 6px; }
 .mv-goal-field input[type="number"] { width: 64px; min-width: 64px; }
 
 /* --- v3.4 Moves-tab enable/disable + joint-friendly flag --- */
-.mv-row-disabled { opacity: 0.55; }
-.mv-row-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.mv-row-disabled .mv-name { color: var(--muted); font-weight: 400; }
+.mv-row-actions { display: flex; align-items: center; gap: 18px; }
+.mv-row-actions .btn { margin-left: auto; min-height: 44px; }
 .mv-enable {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 12px;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 13px;
   color: var(--muted);
   cursor: pointer;
   user-select: none;
@@ -589,19 +598,6 @@ textarea {
   accent-color: var(--accent);
   cursor: pointer;
 }
-.mv-off {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 1px 5px;
-  margin-left: 6px;
-  vertical-align: middle;
-}
-
 /* --- v3.7 tags: inline meta pill + add-move tag chips --- */
 .mv-tag {
   display: inline-block;
@@ -869,16 +865,3 @@ textarea {
 }
 #coach-profile { min-height: 96px; }
 
-/* --- v4.9 Moves-tab enjoyment cycler (♥ 1–5, v4.10 Always) --- */
-.mv-enjoy {
-  font-size: 12px;
-  padding: 3px 8px;
-  min-height: 0;
-  white-space: nowrap;
-  color: var(--muted);
-}
-.mv-enjoy-set { color: var(--accent); border-color: var(--accent); }
-/* .btn prefix outranks .btn.ghost's background: none */
-.btn.mv-enjoy-always { background: var(--accent); color: #0f172a; font-weight: 600; }
-/* the wider label: the controls drop below any name that would need a second line */
-.mv-row-head:has(.mv-enjoy-always) .mv-name { width: auto; }

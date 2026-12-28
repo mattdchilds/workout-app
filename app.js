@@ -90,8 +90,9 @@ const ui = {
   // (ephemeral chat — never persisted, resets on reload). pending = a staged changeset
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
   coach: { messages: [], busy: false, pending: null, error: null, draft: '' },   // draft: what is typed in its box
-  // The add-a-move form: what is typed and ticked in it, by box (boxKey), and why it was refused.
-  newMove: { boxes: {}, errors: [] },
+  openMoves: new Set(),           // the rows of the Moves tab he opened, by name
+  // The add-a-move form: what is typed and ticked in it, by box (boxKey), why it was refused, and if it is open.
+  newMove: { boxes: {}, errors: [], open: false },
   // Typed in Settings and not saved yet: the key, and the routine as { base: the one it was typed on, text, scroll, errors }.
   keyDraft: '',
   routineDraft: null
@@ -4137,14 +4138,9 @@ function renderMoves() {
   const moves = (state.routine.blocks && state.routine.blocks.moves) || [];
   let html = '<div class="moves-viewer">';
 
-  html += '<section class="panel"><h3>Moves (' + moves.length + ')</h3>' +
-    '<p class="muted">Everything the session generator can pick from, with its 0–10 goal scores ' +
-    '(a goal at weight 0 is left out). ' +
-    'Delete removes a move for good (it won\'t come back on updates); Add creates a new one. ' +
-    'The ♥ button rates how much you enjoy a move (1–5, 3 is neutral) — it nudges the generator ' +
-    'a little towards your favourites, without overriding the session structure. Tap past 5 for ' +
-    '<strong>Always</strong>: the move goes into every session, even past the moves limit. Only Off, ' +
-    'At home (for gym-only moves), a hard-avoid tag or today\'s readiness check-in and session intent can leave it out.</p>';
+  html += '<div class="mv-top"><span class="muted">' + moves.length + ' moves</span>' +
+    '<button class="btn small" data-action="mv-form" aria-expanded="' + ui.newMove.open + '">' +
+    (ui.newMove.open ? 'Close' : '+ Add move') + '</button></div>' + renderAddMoveForm(training);
   MOVE_SECTIONS.forEach((sec) => {
     const inSec = moves.filter((m) => (m.section || 'floor') === sec.key);
     if (!inSec.length) return;
@@ -4155,10 +4151,7 @@ function renderMoves() {
       html += renderMoveRow(m, idx, training);
     });
   });
-  if (!moves.length) html += '<p class="muted">No moves yet — add one below.</p>';
-  html += '</section>';
-
-  html += renderAddMoveForm(training);
+  if (!moves.length) html += '<p class="muted">No moves yet</p>';
   return html + '</div>';
 }
 
@@ -4170,7 +4163,7 @@ function renderMoveRow(m, idx, training) {
       escapeHtml(g.name) + ' ' + gs[g.id] + '</span>').join(' ');
   const careChips = (m.care || []).map((id) =>
     '<span class="chip c-' + escapeHtml(goalColor(id)) + '">' + escapeHtml(goalName(id)) + '</span>').join(' ');
-  const meta = [escapeHtml(formatDose(m.dose || { sets: 0, amount: 0, unit: '' }))];
+  const meta = [];
   // v4.0 (Phase 1): show the move's functional family as a subtle muted chip.
   if (m.family) {
     const fam = familyById(m.family);
@@ -4190,41 +4183,34 @@ function renderMoveRow(m, idx, training) {
   const noSuperset = !!m.noSuperset;
   const enjoyment = moveEnjoyment(m);   // v4.9: 1–5 or 6 = Always, missing/invalid → 3
   const always = isAlwaysMove(m);
+  const open = ui.openMoves.has(m.name);
+  const heart = (n, on, text) => '<button class="mv-heart' + (on ? ' is-on' : '') + '" data-action="mv-enjoy" data-idx="' + idx +
+    '" data-level="' + n + '" aria-pressed="' + on + '" aria-label="' + (n > 5 ? 'Always' : 'Enjoyment ' + n) + '">' + text + '</button>';
+  // A row is one line: what is not as usual (a heart that is not 3, Off) and the dose. A tap opens the rest.
   return '<div class="mv-row' + (disabled ? ' mv-row-disabled' : '') + '">' +
-    '<div class="mv-row-head">' +
-      '<span class="mv-name">' + escapeHtml(m.name) +
-        (disabled ? ' <span class="mv-off">disabled</span>' : '') + '</span>' +
+    '<button class="mv-line" data-action="mv-open" data-idx="' + idx + '" aria-expanded="' + open + '">' +
+      '<span class="mv-name">' + escapeHtml(m.name) + '</span>' +
+      (enjoyment === ENJOYMENT_DEFAULT ? '' : '<span class="mv-rated">♥ ' + enjoymentLabel(enjoyment) + '</span>') +
+      '<span class="mv-dose">' + (disabled ? 'Off' : escapeHtml(formatDose(m.dose || { sets: 0, amount: 0, unit: '' }))) + '</span>' +
+    '</button>' +
+    '<div class="mv-more"' + (open ? '' : ' hidden') + '>' +
+      (m.why ? '<div class="mv-why">' + escapeHtml(m.why) + '</div>' : '') +
+      (scoreChips || careChips ? '<div class="mv-scores">' + scoreChips + careChips + '</div>' : '') +
+      (meta.length ? '<div class="mv-meta">' + meta.join(' · ') + '</div>' : '') +
+      '<div class="mv-hearts">' + [1, 2, 3, 4, 5].map((n) => heart(n, !always && n <= enjoyment, '♥')).join('') +
+        heart(ENJOYMENT_ALWAYS, always, 'Always') + '</div>' +
       '<div class="mv-row-actions">' +
-        // v4.9: enjoyment cycler (default 3) — tap to step 1→2→…→5→Always→1. 1–5 nudge the
-        // generator gently (see enjoymentFactor), Always forces the move in; stored as `enjoyment`.
-        '<button class="btn small ghost mv-enjoy' + (enjoyment === 3 ? '' : ' mv-enjoy-set') +
-          (always ? ' mv-enjoy-always' : '') + '" ' +
-          'data-action="mv-enjoy" data-idx="' + idx + '" title="How much you enjoy this move ' +
-          '(1 = avoid, 3 = neutral, 5 = favourite, Always = in every session) — tap to change" ' +
-          'aria-label="Enjoyment of ' + escapeHtml(m.name) + ': ' +
-          (always ? 'Always, in every session' : enjoyment + ' of 5') + ' (tap to change)">' +
-          '♥ ' + enjoymentLabel(enjoyment) + '</button>' +
-        (supersetable ?
-          '<label class="mv-enable" title="Keep this move out of supersets">' +
-            '<input type="checkbox" data-action="mv-toggle-superset" data-idx="' + idx + '"' +
-              (noSuperset ? ' checked' : '') + ' aria-label="Keep ' + escapeHtml(m.name) + ' out of supersets">' +
-            '<span>No SS</span></label>' : '') +
-        '<label class="mv-enable" title="Include this move in generated sessions">' +
-          '<input type="checkbox" data-action="mv-toggle" data-idx="' + idx + '"' +
-            (disabled ? '' : ' checked') + ' aria-label="Enable ' + escapeHtml(m.name) + '">' +
-          '<span>' + (disabled ? 'Off' : 'On') + '</span></label>' +
+        '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle" data-idx="' + idx + '"' +
+          (disabled ? '' : ' checked') + '><span>On</span></label>' +
+        (supersetable ? '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle-superset" data-idx="' + idx + '"' +
+          (noSuperset ? ' checked' : '') + '><span>No superset</span></label>' : '') +
         '<button class="btn small danger" data-action="mv-delete" data-idx="' + idx + '">Delete</button>' +
       '</div>' +
-    '</div>' +
-    '<div class="mv-meta">' + meta.join(' · ') + '</div>' +
-    (scoreChips ? '<div class="mv-scores">' + scoreChips + '</div>' : '') +
-    (careChips ? '<div class="mv-scores">' + careChips + '</div>' : '') +
-    (m.why ? '<div class="mv-why">' + escapeHtml(m.why) + '</div>' : '') +
-    '</div>';
+    '</div></div>';
 }
 
 function renderAddMoveForm(training) {
-  let h = '<section class="panel add-move"><h3>Add a move</h3>';
+  let h = '<section class="panel add-move"' + (ui.newMove.open ? '' : ' hidden') + '><h3>Add a move</h3>';
   h += '<div class="field"><label for="mv-name">Name</label>' +
     '<input type="text" id="mv-name" placeholder="e.g. Pike push-up"></div>';
   h += '<div class="row wrap">' +
@@ -4309,17 +4295,22 @@ function toggleMoveNoSuperset(i) {
   render();
 }
 
-// v4.9: cycle a move's enjoyment 1 → 2 → … → 5 → Always → 1 (Moves tab ♥ button). Stored as
-// `enjoyment` on the move; the field is DELETED at the neutral 3 so untouched moves stay
-// clean in backups (moveEnjoyment reads a missing value back as 3). `m` is a live reference
-// into state.routine.blocks.moves, so mutating it persists.
-function cycleMoveEnjoyment(i) {
+// How much he likes a move: 1 to 5, or 6 = Always (the hearts of its row). The field is DELETED at the neutral 3
+// so untouched moves stay clean in backups (moveEnjoyment reads a missing value back as 3). `m` is a live
+// reference into state.routine.blocks.moves, so mutating it persists.
+function setMoveEnjoyment(i, level) {
   const m = renderedMoves[i];
   if (!m) return;
-  const next = isAlwaysMove(m) ? 1 : moveEnjoyment(m) + 1;
-  if (next === ENJOYMENT_DEFAULT) delete m.enjoyment;
-  else m.enjoyment = next;
+  if (level === ENJOYMENT_DEFAULT) delete m.enjoyment;
+  else m.enjoyment = level;
   saveState();
+  render();
+}
+
+function toggleMoveRow(i) {
+  const m = renderedMoves[i];
+  if (!m) return;
+  if (!ui.openMoves.delete(m.name)) ui.openMoves.add(m.name);
   render();
 }
 
@@ -4386,7 +4377,7 @@ function addMove() {
   state.routine.blocks.moves = state.routine.blocks.moves || [];
   state.routine.blocks.moves.push(move);
   delete state.intensity[name];            // a deleted move of that name may have left its step
-  ui.newMove = { boxes: {}, errors: [] };
+  ui.newMove = { boxes: {}, errors: [], open: false };
   saveState();
   render();
 }
@@ -6011,7 +6002,9 @@ function onClick(e) {
     case 'suggest-apply': applySuggestion(+el.dataset.sidx); break;
     case 'suggest-dismiss': dismissSuggestion(+el.dataset.sidx); break;
     case 'mv-delete': deleteMove(+el.dataset.idx); break;   // idx into renderedMoves
-    case 'mv-enjoy': cycleMoveEnjoyment(+el.dataset.idx); break;   // v4.9 enjoyment 1–5 / Always cycler
+    case 'mv-enjoy': setMoveEnjoyment(+el.dataset.idx, +el.dataset.level); break;   // the hearts, 1–5, and Always
+    case 'mv-open': toggleMoveRow(+el.dataset.idx); break;
+    case 'mv-form': ui.newMove.open = !ui.newMove.open; render(); break;
     case 'mv-add': addMove(); break;
     case 'mv-add-tag': addTag(); break;                     // v3.7 create a routine tag
     case 'coach-send': coachSend(); break;                  // v3.9 Coach

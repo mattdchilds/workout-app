@@ -7,10 +7,6 @@ entries, fold the oldest into **In short** (what still binds or saves a next go 
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **A Moves tab you can take in at a glance?** 1. One line a move: name, dose, and your heart or Off when set; a tap opens the rest (1b, 1c).
-  2. Five hearts and Always to tap, in place of one button that steps through them; the nine lines of help go (1c). 3. Add move is a button at the top, not
-  a form 7,400 pixels down (2b). I:/go/data/shown/tumble-design-20261225. Yes, or which ones. (One minute.)
-
 - **Should a day with only the Daily tab's warm-up or cool-down ticked count as a Daily day?** Today it leaves no
   trace: such a day is not in the count in Settings, and the Coach is told you rested. Seen by running it. Yes: any tick on
   the Daily tab logs the day. No: it stays as it is, only a tick on the daily practice itself counts. (Half a minute.)
@@ -52,6 +48,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, his to-do 065f: the Moves tab at a glance (v4.17).** He approved the pictures of 12-25. The waiting patch went in as it was, but for one
+  mend: a screen reader called Always "Enjoyment 6".
+  Proof: in a hidden browser at 412 x 840 it looks like the pictures; hearts 5, 2 and Always and an Off set by taps are still there after a reload, a move
+  added by the form is in the list, no error in the console. With the seed's 41 moves the tab is 2,342 px high (was 8,396) and has 329 words (was 1,702).
+  `smoke.js` passes with its new checks (2 days, seed 1, beside it 1 day, seed 2); those checks were not run on the old `app.js`.
+  Not covered: a real phone.
+  Trap: `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
 
 - **2026-12-27, his to-do 88a8: Short really short, Harder in place of Progress (v4.16).** He approved both pictures. The waiting patch went in, with
   the rule for the length in one place (`blockLength`) and a line for the Coach on what Short does.
@@ -195,15 +199,6 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   `home-page` in localStorage has no `tumbleTrainer.` in front: all his apps at this address share it, on purpose.
   Not covered: a real phone, the installed app there, and his real Home.
 
-- **2026-12-25, Check, design: the Moves tab (nothing shipped).** The first check of this kind here. Measured on the seed's 41 moves in a hidden browser at
-  412 x 840, today against new: 8,396 px high against 2,342, 1,702 words against 321, 82 buttons under 44 px high against none, seven text sizes
-  against three (rows closed); the first move at 311 px against 169. Off the Menu with it: the nine lines of help, and the small things to tap.
-  Built in a copy of v4.14.4; pictures and `change.patch` (app.js, styles.css, smoke.js) are in the folder named above.
-  Proof on the copy: the whole `smoke.js` passes (3 days, seed 1), with new checks for the rows, the form and each heart, and with every row
-  open at 360 px nothing is wider than its place. Not tried: a real phone; the new checks against a broken copy.
-  For the go that lays it in: `git apply --ignore-whitespace` takes it on v4.14.4. The release (`sw.js`, `SPEC.md`, the ♥ line in `AGENT.md`) is still to do.
-  Closed rows and the closed form stay in the page when closed (`hidden`), so the test's taps on them work as before.
-
 ## In short: 2026-12-19 to 12-26
 
 39 entries, folded on 2026-12-27. In full: `git show 3cbfa1e:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
@@ -249,7 +244,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26.
-- Tests: the rules of a session, new day, backups 12-24. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25. Free time on the layout at
+- Tests: the rules of a session, new day, backups 12-24. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`, `styles.css`.
 
