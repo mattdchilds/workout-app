@@ -15,6 +15,7 @@
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
+ *   - a goal the Coach deletes is gone from every move, and one that something cannot do without stays (`goalGone`);
  *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
  *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
@@ -59,6 +60,7 @@
  *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
  *     steps and Daily modules as they are now, why a session lists more moves than the slider says, and that a past
  *     one was made short, light or at home on purpose (once);
+ *   - Explain and Coach review ask the Coach what they say, and Discard drops what it proposes (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
  *   - a move the Coach renames keeps its ladder step and what is done of it today, also when the rename is
@@ -817,6 +819,10 @@ function inPage() {
       if (offer()) errs.push('fewer moves are offered for sessions the Coach had changed');
       two(1);
       if (!offer()) return errs.concat('fewer moves are not offered after two sessions left undone');
+      document.querySelector('.suggest-lower [data-action="suggest-dismiss"]').click();
+      if (offer() || state().settings.moves !== 6) errs.push('Dismiss does not just take the offer of fewer moves away');
+      state().dismissed = {};
+      this.tapTab();
       offer().click();
       if (offer() || state().settings.moves !== 5) errs.push('fewer moves are offered again right after a tap on it');
       return errs;
@@ -864,6 +870,52 @@ function inPage() {
       tab('coach');
       if (document.querySelectorAll('.coach-msg').length !== 2) errs.push('the Coach\'s answer is not in the chat');
       tap('[data-action="coach-new"]');
+      window.fetch = realFetch;
+      localStorage.removeItem('tumbleTrainer.openaiKey');
+      return errs;
+    },
+    // The buttons that ask the Coach for him, on the Gym tab, and Discard under what it then proposes.
+    async coachButtons() {
+      const errs = [];
+      const tap = (sel) => document.querySelector(sel).click();
+      const gym = () => tap('[data-action="tab"][data-view="today"]');
+      const realFetch = window.fetch;
+      let asked = '';
+      window.fetch = async (url, opts) => {
+        if (String(url).indexOf('https://api.openai.com/') !== 0) return realFetch(url, opts);
+        const input = JSON.parse(opts.body).input;
+        const first = input.length === 1;
+        if (first) asked = input[0].content;
+        return new Response(JSON.stringify({ status: 'completed', output: [first
+          ? { type: 'function_call', call_id: 'c1', name: 'set_goal_weight', arguments: JSON.stringify({ goalId: goal.id, weight: goal.weight === 7 ? 6 : 7 }) }
+          : { type: 'message', content: [{ type: 'output_text', text: 'Fine.' }] }] }));
+      };
+      const goal = state().routine.goals.find((g) => g.kind === 'training');
+      const proposes = async (button, about) => {
+        const before = JSON.stringify(state().routine);
+        asked = '';
+        tap(button);
+        for (let i = 0; ui.coach.busy && i < 200; i++) await new Promise((ok) => setTimeout(ok, 20));
+        if (state().view !== 'coach' || !asked.includes(about)) errs.push(button + ' does not ask the Coach about "' + about + '", but: ' + asked);
+        if (!document.querySelector('.coach-pending')) return errs.push(button + ': what the Coach proposes is not on screen');
+        tap('[data-action="coach-discard"]');
+        if (document.querySelector('.coach-pending') || ui.coach.pending) errs.push('Discard leaves the proposal of the Coach there');
+        if (JSON.stringify(state().routine) !== before) errs.push('Discard changed the routine');
+      };
+      localStorage.setItem('tumbleTrainer.openaiKey', 'not-a-key');
+      tap('[data-action="tab"][data-view="coach"]');
+      tap('[data-action="coach-new"]');
+      gym();
+      if (!document.querySelector('[data-action="coach-explain"]')) tap('.card-main');
+      const explain = document.querySelector('[data-action="coach-explain"]');
+      await proposes('[data-action="coach-explain"]', '"' + explain.dataset.name + '"');
+      tap('[data-action="coach-new"]');
+      gym();
+      if (!document.querySelector('[data-action="coach-review"]')) tap('[data-action="toggle-adjust"]');
+      await proposes('[data-action="coach-review"]', 'TODAY\'S GENERATED SESSION');
+      tap('[data-action="coach-new"]');
+      gym();
+      tap('[data-action="toggle-adjust"]');
       window.fetch = realFetch;
       localStorage.removeItem('tumbleTrainer.openaiKey');
       return errs;
@@ -1666,6 +1718,36 @@ function todayOnly() {
   if (errs.length) throw new Error(errs.join('\n'));
 }
 
+// Each goal the Coach may delete is gone from every move, and what is left is a routine the app takes. One that a move
+// of a module cannot do without, and the last training goal, it is refused.
+function goalGone() {
+  const app = require('./app.js');
+  const st = app.freshState(JSON.parse(fs.readFileSync(path.join(ROOT, 'routine-seed.json'), 'utf8')));
+  app._set(st);
+  const errs = [];
+  const moves = (routine) => [].concat(...app.collectPools(routine));
+  const users = (routine, id) => moves(routine).filter((m) => id in (m.goalScores || {}) || (m.care || []).concat(m.goals || []).includes(id));
+  st.routine.goals.forEach((goal) => {
+    const trial = app.coachTrialBase();
+    const only = moves(trial.routine).filter((m) => m.goals && m.goals.length && m.goals.every((id) => id === goal.id));
+    const drop = () => app.applyCoachTool('delete_goal', { goalId: goal.id }, trial);
+    if (only.length) {
+      if (drop().ok) errs.push('the goal "' + goal.name + '" can be deleted, though a move serves no other');
+      only.forEach((m) => { m.goals.push(st.routine.goals.find((g) => g !== goal).id); });
+    }
+    const res = drop();
+    if (!res.ok) errs.push(res.error);
+    const left = users(trial.routine, goal.id).map((m) => m.name);
+    if (left.length || trial.routine.goals.some((g) => g.id === goal.id)) errs.push('the goal "' + goal.name + '", deleted, is still there, in ' + left);
+    if (moves(trial.routine).length !== moves(st.routine).length) errs.push('the goal "' + goal.name + '" took moves along');
+    errs.push(...app.validateRoutine(trial.routine).errors);
+  });
+  const last = app.coachTrialBase();
+  last.routine.goals = last.routine.goals.filter((g) => g.kind !== 'training').concat(app.trainingGoals(st.routine)[0]);
+  if (app.applyCoachTool('delete_goal', { goalId: app.trainingGoals(st.routine)[0].id }, last).ok) errs.push('the last training goal can be deleted');
+  if (errs.length) throw new Error(errs.join('\n'));
+}
+
 // What a session logs of the settings is a copy of its own, without the athlete profile.
 function logsSettings() {
   const app = require('./app.js');
@@ -1902,6 +1984,7 @@ async function main() {
   wrongNumbers();
   fewerSets();
   todayOnly();
+  goalGone();
   offersCount();
   logsSettings();
   dailyDay();
@@ -2050,6 +2133,7 @@ async function main() {
     };
     trail.push('(questions to the Coach that fail)');
     check(await ev('__smoke.coachTyping()'));
+    check(await ev('__smoke.coachButtons()'));
     await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
     trail.push('(the Coach proposed changes, applied)');
     for (let i = 0; i < 200 && !(await ev('__smoke.coachReady()')); i++) await new Promise((ok) => setTimeout(ok, 50));

@@ -44,10 +44,22 @@ Candidate free-time work, one line each.
   may be used to it: a proposal.
 - **Clear all data leaves the OpenAI key on the phone.** It asks "Erase all data", but only Remove key takes the key out. By reading. It may be handy
   when he only wants to start over, so either it goes too or the question says that it stays: a proposal.
+- **The test never runs two old corners of the app.** The start from data of version 1 (`migrateFromV1`) and the page that says the app could not
+  start (`initFailed`). By running, with the browser's count of functions run. A check of each in `smoke.js`.
 
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, Check, simplify: what in the styles and the code is dead (v4.18.3).** Free time: the queue was empty. `styles.css` had not been looked at before.
+  By running: each line of it was taken out in turn on some 25 screens in a hidden browser, to see if anything changed. Out went 14 lines that did nothing (SPEC v4.18.3).
+  Proof: on 24 screens at 412 px, 12,285 elements before and after: none moved or changed size. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2).
+  In `app.js` nothing is dead: every function has a caller, but for the slider of the superset bias, kept on purpose, and every button has its tap.
+  The browser's count of functions run showed what the test never did: Explain, Coach review, Discard, Dismiss, and a goal deleted by the Coach. Now it does
+  (`coachButtons`, `goalGone`, in `fewerMoves`), and all five do what they say. These checks were not tried on a broken copy.
+  Left on purpose: lines that repeat a colour the parent gives already. Two parts still never run: Menu.
+  Not covered: the look ahead and widths other than 412 px in that comparison; a real phone.
+  Trap: putting a rule back by its own `cssText` loses a `border` with a `var()` in it, so that `border` looks dead: write back the text of the file.
 
 - **2026-12-28, Check, security: is his key and his data safe here (v4.18.2).** Free time: the queue was empty. The first check of this kind.
   Found, by reading, held against OpenAI's docs: it keeps each request to the Coach for 30 days unless told not to, and his profile, log and routine are in every
@@ -222,7 +234,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: the rules of a session, new day, backups 12-24. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
-- Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`, `styles.css`.
+- Never tried: a real phone, the real OpenAI, his own data. Not simplified yet: the migrations, `smoke.js`.
 
 **Traps**
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may

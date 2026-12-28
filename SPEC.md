@@ -2741,3 +2741,10 @@ The cache is `tumble-trainer-v4.18.2`; no data-schema change. Found by a securit
   logs against abuse stay, up to 30 days; no request can turn those off.
 - With nothing kept there, the model's reasoning comes along encrypted (`include`) and `coachRun` sends all of the output back, as it did before.
 - `smoke.js` looks at both (`coachTyping`, `coachAsk`).
+
+## v4.18.3 — Dead lines out of the stylesheet
+
+The cache is `tumble-trainer-v4.18.3`; no data-schema change.
+Nothing looks or works otherwise. Out of `styles.css` went what no screen showed any more: the size and the padding of the length
+buttons (`.wu-mode`), which `.btn.small` sets after them; the font of the hearts, a line the browser refuses (`inherit` within `font`); the
+row layout of the tag boxes in the add-a-move form, which `.field label` overrules; and a few lines that said what already held.

@@ -123,13 +123,7 @@ html, body {
 .block.is-collapsed .block-cards { display: none; }
 /* v4.3: warm-up length toggle on the warm-up block header. Sits at the far right; its own
    tap cycles short/standard/long without collapsing the block. */
-.block-title .wu-mode {
-  margin-left: 8px;
-  padding: 3px 10px;
-  font-size: 11px;
-  text-transform: none;
-  letter-spacing: 0;
-}
+.block-title .wu-mode { margin-left: 8px; }
 
 /* --- Exercise card --- */
 .card {
@@ -191,7 +185,6 @@ html, body {
 }
 .chip {
   font-size: 10px;
-  font-weight: 600;
   opacity: 0.85;
   background: color-mix(in srgb, var(--cat) 10%, transparent);
 }
@@ -553,10 +546,9 @@ textarea {
 .mv-rated { flex: none; font-size: 13px; color: var(--accent); }
 .mv-dose { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mv-more { padding: 0 2px 10px; }
-.mv-more[hidden] { display: none; }
 .mv-meta { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .mv-hearts { display: flex; margin: 6px 0 0 -10px; }
-.mv-heart { min-width: 44px; height: 44px; padding: 0 10px; background: none; border: 0; color: var(--line); font: 600 13px/1 inherit; font-family: inherit; cursor: pointer; }
+.mv-heart { min-width: 44px; height: 44px; padding: 0 10px; background: none; border: 0; color: var(--line); font-family: inherit; cursor: pointer; }
 .mv-heart:not(:last-child) { font-size: 22px; }
 .mv-heart:last-child { color: var(--muted); }
 .mv-heart.is-on { color: var(--accent); }
@@ -594,7 +586,6 @@ textarea {
 .mv-enable input[type="checkbox"] {
   width: 22px;
   height: 22px;
-  min-height: 0;
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -622,10 +613,6 @@ textarea {
 }
 .mv-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 .mv-tag-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
   padding: 5px 10px;
   border-radius: 99px;
   border: 1px solid var(--line);
@@ -636,7 +623,6 @@ textarea {
 .mv-tag-chip input[type="checkbox"] {
   width: 18px;
   height: 18px;
-  min-height: 0;
   accent-color: var(--accent);
   cursor: pointer;
 }
@@ -798,7 +784,6 @@ textarea {
   border-radius: 14px;
   font-size: 14.5px;
   line-height: 1.5;
-  word-wrap: break-word;
   overflow-wrap: anywhere;
 }
 .coach-msg p { margin: 0 0 8px; }
