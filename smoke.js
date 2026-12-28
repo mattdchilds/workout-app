@@ -19,7 +19,7 @@
  *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
  *   - what steers a session does: goal weights, hearts, tags, day A or B, what was done last and a helper for a region at
- *     Light; the warm-up and cool-down take turns, go by their length and the dials; only moves that may do so share a
+ *     Light; the warm-up and cool-down take turns, go by their length, the intent Short and the dials; only moves that may do so share a
  *     superset; ▲ is marked after four times (`steers`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
@@ -239,7 +239,7 @@ function inPage() {
       const most = Math.min(m.pick, m.moves.filter((x) => !over(x)).length);
       if (shown < most && (shown || (tab === 'gym' && m.role === 'downshift' && mode !== 'short'))) errs.push(tab + ': the cool-down shows ' + shown + ' of "' + m.name + '", ' + most + ' would do');
     });
-    turns('gym', of('cooldown'), st.settings.cooldownMode);
+    turns('gym', of('cooldown'), intent === 'short' ? 'short' : st.settings.cooldownMode);
     turns('daily', buildCooldown(st, 'daily'));
 
     const main = [].concat(...['floor', 'weights', 'machines'].map(of));
@@ -1668,6 +1668,12 @@ function steers() {
     if (!more(short, standard, 1) || !more(standard, long, key === 'warmup' ? 1 : 0)) {
       errs.push(setting + ' changes nothing or the wrong thing in the ' + key + ' (' + context + '): ' + [short, standard, long].map((x) => x.length) + ' moves');
     }
+  });
+  // The intent Short makes the warm-up and cool-down of the gym short, also when set to Long, and leaves the Daily tab alone.
+  [['warmup', 'warmupMode'], ['cooldown', 'cooldownMode']].forEach(([key, setting]) => {
+    const hurry = (to) => (st) => { st.settings[setting] = to; st.settings.dailyMode = 'long'; st.sessionIntent = 'short'; };
+    if (String(block(key, 'gym-impact', hurry('long'))) !== String(block(key, 'gym-impact', (st) => { st.settings[setting] = 'short'; }))) errs.push('the intent Short does not make the ' + key + ' short');
+    if (String(block(key, 'daily', hurry('short'))) !== String(block(key, 'daily', (st) => { st.settings.dailyMode = 'long'; }))) errs.push('the intent Short changes the ' + key + ' of the Daily tab');
   });
   // In twelve sessions every move that takes turns has had one.
   [['warmup', 'gym-impact', 'warmupModules'], ['cooldown', 'gym-impact', 'cooldownModules']].forEach(([key, context, list]) => {

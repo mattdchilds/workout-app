@@ -7,9 +7,6 @@ entries, fold the oldest into **In short** (what still binds or saves a next go 
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **Short really short, and Harder in place of Progress?** 1. The button beside Easier says Harder (1b): both strangers wondered what Progress does.
-  2. Short makes the warm-up and cool-down short too: on the pictured day 13 cards, not 16 (2b). I:/go/data/shown/tumble-stranger-20261227. Yes, or which ones. (Half a minute.)
-
 - **A Moves tab you can take in at a glance?** 1. One line a move: name, dose, and your heart or Off when set; a tap opens the rest (1b, 1c).
   2. Five hearts and Always to tap, in place of one button that steps through them; the nine lines of help go (1c). 3. Add move is a button at the top, not
   a form 7,400 pixels down (2b). I:/go/data/shown/tumble-design-20261225. Yes, or which ones. (One minute.)
@@ -55,6 +52,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-27, his to-do 88a8: Short really short, Harder in place of Progress (v4.16).** He approved both pictures. The waiting patch went in, with
+  the rule for the length in one place (`blockLength`) and a line for the Coach on what Short does.
+  Proof: 30 sessions in a row on the real functions in Node: a Short day has 21 moves, warm-up and cool-down counted, where it had 31 (at home 23, had 33);
+  a usual day is as before. In a hidden browser at 412 x 840: 22 cards become 14, with one ticked before that stays; after a reload the same; back at Default all 22.
+  `smoke.js` has the check (in `steers`) and passes (3 days, seed 1); the check was not run on the old `app.js`.
+  The patch for the Moves tab still passes `git apply --check` on this version, `sw.js` and `SPEC.md` left out.
+  Not covered: a real phone, the real OpenAI.
 
 - **2026-12-27, Check, bugs: the Coach's tools not tried before (v4.15.9).** Tag priorities, clearing today's changes, a new module and the Daily tools, mixed
   with renames, deletions and changes for today: random batches on the real functions in Node, many on a day with a change for today already; applied, drawn, stored

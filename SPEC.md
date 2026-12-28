@@ -2669,3 +2669,14 @@ The cache is `tumble-trainer-v4.15.9`; no data-schema change.
   move it had added for today, or could not add back one it had taken out.
 - **A deleted move takes its change for today with it:** a new move of that name was left out for the day when the old one was.
 - `smoke.js` renames two moves, the second to the old name of the first, with a dose for today for both (`todayRenamed`).
+
+## v4.16 — Short is short all through, and Harder for Progress
+
+The cache is `tumble-trainer-v4.16.0`; no data-schema change. Approved by Matthew on 2026-12-27 (his to-do 88a8).
+
+- **The intent Short makes the warm-up and cool-down of the Gym tab short too, for that day** (`blockLength`). It took off two moves only,
+  so half of the cards of a short day were warm-up and cool-down. Their own buttons keep what they were set to and are not shown
+  meanwhile. A region at Light still brings its preparation in, what is completed stays, and the Daily tab keeps its own length.
+- **The button beside Easier says Harder**, not Progress. It does what it did.
+- The Coach is told what Short does.
+- `smoke.js` holds both blocks against their short length, also when set to Long (`steers`).

@@ -2738,6 +2738,12 @@ function lengthMode(settings, key) {
   const m = settings && settings[key];
   return WARMUP_MODES.indexOf(m) >= 0 ? m : 'standard';
 }
+// The length of the warm-up or cool-down (`key`) where it is shown. The Daily tab has one length for all; at the gym
+// the intent Short makes both short for the day (v4.16), whatever their buttons were left at. Pure.
+function blockLength(st, context, key) {
+  if (context === 'daily') return lengthMode(st.settings, 'dailyMode');
+  return sessionIntent(st) === 'short' ? 'short' : lengthMode(st.settings, key);
+}
 // A module list of a routine, never null: `key` is 'warmupModules', 'cooldownModules' or 'dailyModules'. Pure.
 function moduleList(routine, key) {
   return (routine && routine.blocks && Array.isArray(routine.blocks[key])) ? routine.blocks[key] : [];
@@ -2812,12 +2818,12 @@ function assembleModules(st, context, block, all, roles, choose, fits) {
   return out;
 }
 /*
- * The warm-up. v4.8.5: on the Daily tab its length is the tab's one (dailyMode), else warmupMode.
+ * The warm-up, as long as blockLength says.
  *   short: pinned, and at the gym the raise modules; standard: also rotating mobilize slots (two at the gym,
  *   one on the Daily tab), and at the gym glutes + potentiate where eligible (impact days only); long: all.
  */
 function buildWarmup(st, context) {
-  const mode = lengthMode(st.settings, context === 'daily' ? 'dailyMode' : 'warmupMode');
+  const mode = blockLength(st, context, 'warmupMode');
   const caps = readinessCaps(st);
   const isGym = context !== 'daily';
   const backEasy = !!(st.readiness && st.readiness.back && st.readiness.back !== 'good');
@@ -2849,12 +2855,12 @@ function warmupContext(selected) {
 }
 
 /*
- * The cool-down. v4.8.5: on the Daily tab its length is the tab's one (dailyMode), else cooldownMode.
+ * The cool-down, as long as blockLength says.
  *   short: pinned only (the splits routine is, in every context); standard: also ONE rotating flex/care module
  *   and, at the gym, the downshift modules; long: all.
  */
 function buildCooldown(st, context) {
-  const mode = lengthMode(st.settings, context === 'daily' ? 'dailyMode' : 'cooldownMode');
+  const mode = blockLength(st, context, 'cooldownMode');
   const caps = readinessCaps(st);
   const choose = (rest, R) => {
     if (mode !== 'standard') return mode === 'long' ? rest : [];
@@ -3597,9 +3603,9 @@ function renderToday(build) {
     }
     if (!inner) return;   // every move here was absorbed into a superset anchored elsewhere
     // v4.3/v4.4: the warm-up and cool-down headers carry a length toggle (Gym tab, live only —
-    // not in preview).
+    // not in preview, and not with the intent Short, which makes both short for the day).
     let headerExtra = '';
-    if (!preview) {
+    if (!preview && sessionIntent(state) !== 'short') {
       if (bl.key === 'warmup') headerExtra = renderLengthToggle('warmup-mode', 'warmupMode', 'Warm-up');
       else if (bl.key === 'cooldown') headerExtra = renderLengthToggle('cooldown-mode', 'cooldownMode', 'Cool-down');
     }
@@ -3946,7 +3952,7 @@ function renderCard(ex, idx, blockKey) {
   const expanded = !preview && ui.expanded.has(ex.name);
   // v4.4/v4.5: cool-down and daily-practice cards expose the ladder behind expand (splits 5→8 min;
   // tibialis raises, handstand hold). Warm-up moves still surface their ladder via the group card.
-  // v4.8.5: the unified Daily tab hides the Easier/Progress ladder entirely — no card there shows
+  // v4.8.5: the unified Daily tab hides the Easier/Harder ladder entirely — no card there shows
   // progression controls (the gym Today tab keeps them).
   const showProg = expanded && blockKey !== 'warmup' && state.view !== 'daily';
 
@@ -4033,7 +4039,7 @@ function renderProgression(ex, idx, memberIdx) {
     (atBottom ? ' disabled' : '') + '>▼ Easier</button>';
   h += '<button class="btn small prog-btn prog-up' + (upReady ? ' ready' : '') + '" ' +
     'data-action="prog" data-idx="' + idx + '"' + mAttr + ' data-dir="1"' + (atTop ? ' disabled' : '') + '>' +
-    '▲ Progress' + (upReady ? '<span class="ready-pip" title="Completed 4+ times at this intensity"></span>' : '') +
+    '▲ Harder' + (upReady ? '<span class="ready-pip" title="Completed 4+ times at this intensity"></span>' : '') +
     '</button>';
   if (!atBottom) h += '<button class="btn small ghost reset" data-action="reset" data-idx="' + idx + '"' + mAttr + '>Reset</button>';
   h += '</div>';
@@ -5631,7 +5637,8 @@ function coachSystemPrompt() {
     '  So structure/diversity is handled by the generator — do not try to fix it purely by nudging scores.',
     '- A pre-session readiness check-in sets a per-region session DIAL — shins/knee/foot/back/wrist each at',
     '  good / light / skip ("go normal" / "go light on this region today" / "skip loading this region today") —',
-    '  plus energy and class-soon, and a session intent (gym prep, recovery, low-impact, short, upper). These',
+    '  plus energy and class-soon, and a session intent (gym prep, recovery, low-impact, upper, or short: two',
+    '  moves fewer, the warm-up and cool-down at their shortest). These',
     '  filter and budget TODAY\'s session only; the athlete sets them on the Gym tab and you cannot set them.',
     '  These are today\'s dials, NOT injuries or chronic conditions — do not treat a light/skip region as a',
     '  medical flag, do not be alarmed by it, and do not over-restrict future planning because of it.',

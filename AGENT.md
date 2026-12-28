@@ -155,6 +155,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - Short, and the offer of a move more or fewer, go by how long the day really is, not by the slider: the moves that fit may run out
   first (`effectiveMoveBudget`, v4.15.3; `changesLength`, v4.15.5). Sessions with a dial, an intent or a change by the Coach (`tweaked`) count for no offer.
 - In a `pick` module a move that a dial keeps out gives its turn to the next one (`moduleMoves`, v4.15.2).
+- How long the warm-up or cool-down is, ask `blockLength`, not the setting: the intent Short outranks it (v4.16).
 - The look ahead plays today through with today's dials, the days after without (`buildFutureSession`, v4.13.7).
 
 **The routine, its history and backups**
