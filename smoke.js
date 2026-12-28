@@ -253,11 +253,19 @@ function inPage() {
   const rename = (from, to) => ['update_move', { name: from, patch: { name: to } }];
   const doseToday = (name, dose) => ['tweak_today_dose', { name, dose: Object.assign({ sets: 2, unit: 'reps', weight: null }, dose) }];
   const undo = () => { tab('settings'); tap('[data-action="rollback"]'); };
-  // Stand in for OpenAI: `answer` gets each request and gives what comes back. Returns what ends it.
+  // Stand in for OpenAI: `answer` gets each request, its `input` without what the Coach is told first, and gives what comes
+  // back. Returns what ends it.
   const openAI = (answer) => {
     const real = window.fetch;
-    window.fetch = async (url, opts) => (String(url).indexOf('https://api.openai.com/') !== 0 ? real(url, opts)
-      : new Response(JSON.stringify(await answer(JSON.parse(opts.body)))));
+    window.fetch = async (url, opts) => {
+      if (String(url).indexOf('https://api.openai.com/') !== 0) return real(url, opts);
+      const body = JSON.parse(opts.body);
+      const told = body.input.shift();
+      if (body.instructions || told.role !== 'developer' || !told.content.includes('CURRENT ROUTINE')) {
+        throw new Error('the Coach is not told of the routine in the first message');
+      }
+      return new Response(JSON.stringify(await answer(body)));
+    };
     localStorage.setItem(KEY, 'not-a-key');
     return () => { window.fetch = real; localStorage.removeItem(KEY); };
   };
@@ -971,6 +979,25 @@ function inPage() {
       tap('[data-action="coach-new"]');
       tab('today');
       tap('[data-action="toggle-adjust"]');
+      // On the last step of a ladder a button asks for a harder move, and the Moves tab shows the dose of the step he is on.
+      const top = mainMoves().find((ex) => poolMove(ex.name) && !poolMove(ex.name).disabled && !poolMove(ex.name).dose.weight);
+      if (top) {
+        const steps = progressionLadder(poolMove(top.name));
+        const was = state().intensity[top.name];
+        state().intensity[top.name] = { level: steps.length - 1 };
+        tab('moves');
+        const row = $$('.mv-line').find((el) => el.querySelector('.mv-name').textContent === top.name);
+        const dose = fmt(Object.assign({ unit: top.dose.unit }, steps[steps.length - 1]));
+        if (row.querySelector('.mv-dose').textContent !== dose) errs.push('the Moves tab does not show ' + top.name + ' at ' + dose);
+        tab('today');
+        const harder = '[data-action="coach-harder"][data-name="' + top.name + '"]';
+        if (!$(harder)) $$('.card').find((c) => members(c).includes(top.name)).querySelector('.card-main').click();
+        await proposes(harder, '"' + top.name + '" (' + dose + ')');
+        if (was) state().intensity[top.name] = was;
+        else delete state().intensity[top.name];
+        tap('[data-action="coach-new"]');
+        tab('today');
+      }
       end();
       return errs;
     },
@@ -1312,6 +1339,10 @@ function inPage() {
       const moves = () => state().routine.blocks.moves;
       const last = moves()[moves().length - 1].name;
       tab('settings');
+      const shut = () => $$('.fold-body').filter((b) => b.hidden).length;
+      const all = shut();
+      $$('[data-action="settings-fold"]').forEach((b) => $('[data-fold="' + b.dataset.fold + '"]').click());
+      if (all !== 4 || shut()) errs.push('the rows of Settings do not open');
       type('#coach-key', 'half a k');
       const edited = JSON.parse(text());
       edited.blocks.moves.find((m) => m.name === last).why = 'smoke typed';
@@ -1321,8 +1352,14 @@ function inPage() {
         if ($('#coach-key').value !== 'half a k') errs.push(after + ' emptied the box of the key');
         if (text() !== typed.slice(0, -1)) errs.push(after + ' undid what was typed in the routine editor');
       };
-      const weight = slide($('[data-action="goal-weight"]'));
+      const slider = $('[data-action="goal-weight"]');
+      type('[data-action="goal-weight"]', trainingGoal().weight > 3 ? 2 : 4);
+      const weight = +slider.value;
+      if (slider.closest('.field').querySelector('.val').textContent !== String(weight)) errs.push('the number beside a slider does not go along');
+      if (trainingGoal().weight === weight) errs.push('a slider sets its goal before the finger lifts');
+      slide(slider, weight);
       stays('a slider');
+      if (shut()) errs.push('a slider closes the rows of Settings');
       tab('moves');
       const gone = moves().map((m) => m.name);
       tap('[data-action="mv-delete"]');
@@ -1664,6 +1701,8 @@ function wrongNumbers() {
     const n = app.progressionLadder({ name: 'x', dose: d, progression: p }).length;
     if (n > 1010) errs.push('a ladder of ' + n + ' steps for ' + JSON.stringify([d, p]));
   });
+  const heavy = app.progressionLadder({ name: 'x', dose: Object.assign(dose(3, 10), { weight: 135 }), progression: { step: 1, max: 12, weightStep: 10 } });
+  if (heavy.length < 100 || heavy[14].weight !== 175 || heavy[15].weight !== 185) errs.push('a weight does not go on past its fifth step up');
   const kept = (d) => [
     app.normalizeDone({ gym: [{ block: 'main', key: 'x', moves: [{ name: 'x', dose: dose(3, 10) }], dose: d }] }).gym.length,
     Object.keys(app.normalizeSessionTweaks({ session: 1, doses: { x: d } }, 1).doses).length].join();
@@ -1872,6 +1911,34 @@ function steers() {
     if (String(block(key, 'gym-impact', hurry('long'))) !== String(block(key, 'gym-impact', (st) => { st.settings[setting] = 'short'; }))) errs.push('the intent Short does not make the ' + key + ' short');
     if (String(block(key, 'daily', hurry('short'))) !== String(block(key, 'daily', (st) => { st.settings.dailyMode = 'long'; }))) errs.push('the intent Short changes the ' + key + ' of the Daily tab');
   });
+  // On the Daily tab too, with no gym session in between; a day on which nothing was done there takes no turn.
+  const rest = (n, gym) => (st) => {
+    st.settings.dailyMode = 'standard';
+    if (gym) { st.log = [{ date: '2026-01-31', exercises: [] }]; st.session = 2; }
+    st.dailyLog = Array.from({ length: n }, (x, i) => ({ date: '2026-0' + (gym ? 1 : 2) + '-1' + i, exercises: [] }));
+  };
+  [['warmup', 'warmupModules'], ['cooldown', 'cooldownModules']].forEach(([key, list]) => {
+    const seen = new Set([].concat(...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => block(key, 'daily', rest(n)))));
+    b[list].filter((m) => !m.contexts || m.contexts.includes('daily')).forEach((m) => {
+      if (![...seen].some((x) => x.indexOf(m.name + ': ') === 0)) errs.push('ten Daily days in a row and "' + m.name + '" was never in the ' + key);
+    });
+    if (String(block(key, 'daily', rest(3, true))) !== String(block(key, 'daily', rest(0, true)))) errs.push('Daily days before the last gym session move the ' + key + ' on');
+  });
+  // A warm-up card ticked on one tab has the moves done there on the other too.
+  ['today', 'daily'].forEach((view) => {
+    const st = fresh();
+    rest(1)(st);
+    st.view = view;
+    const cards = (tab) => app.warmupGroups(tab === 'today' ? app.buildSession(st).blocks.find((bl) => bl.key === 'warmup').exercises : app.buildWarmup(st, 'daily'))
+      .filter((it) => it.kind === 'group').map((it) => [it.card.name, it.card.moves.map((m) => m.name).join()]);
+    const [here, there] = [cards(view), new Map(cards(view === 'today' ? 'daily' : 'today'))];
+    const other = here.find(([name, moves]) => there.has(name) && there.get(name) !== moves);
+    if (!other) { errs.push('no warm-up card has other moves on the Gym than on the Daily tab'); return; }
+    st.checks[other[0]] = true;
+    app.syncDone();
+    const now = new Map(cards(view === 'today' ? 'daily' : 'today')).get(other[0]);
+    if (now !== other[1]) errs.push('ticked on the tab ' + view + ' with ' + other[1] + ', the card has ' + now + ' on the other');
+  });
   // In twelve sessions every move that takes turns has had one.
   [['warmup', 'gym-impact', 'warmupModules'], ['cooldown', 'gym-impact', 'cooldownModules']].forEach(([key, context, list]) => {
     const seen = new Set();
@@ -1880,6 +1947,15 @@ function steers() {
       if (!seen.has(m.name + ': ' + mv.name)) errs.push('twelve sessions at the gym and "' + mv.name + '" was never in the ' + key);
     }));
   });
+  // A region at Skip has nothing in the warm-up that jumps on it or bears weight on it; at Good each of these comes in its turn.
+  [['shins', 'raise'], ['knee', 'raise'], ['foot', 'raise'], ['wrist', 'Weight-bearing wrist rocks'], ['back', 'Leg lifts'], ['back', 'Curl + leg lift combo']].forEach(([dial, what]) => ['good', 'skip'].forEach((level) => {
+    let there = false;
+    for (let n = 1; n <= 12; n++) {
+      const list = block('warmup', 'gym-impact', (st) => { st.session = n; st.readiness[dial] = level; });
+      there = there || (what === 'raise' ? has(list, what) : list.some((x) => x.endsWith(': ' + what)));
+    }
+    if (there !== (level === 'good')) errs.push('with ' + dial + ' at ' + level + ' twelve warm-ups have ' + (there ? '' : 'never ') + '"' + what + '"');
+  }));
   // A region at Light brings its preparation into even the shortest warm-up; a sore back takes the jumps out of it.
   [['wrist', 'wrists'], ['shins', 'ankles'], ['foot', 'ankles']].forEach(([dial, id]) => ['good', 'light'].forEach((level) => {
     const there = has(block('warmup', 'gym-lift', (st) => { st.settings.warmupMode = 'short'; st.readiness[dial] = level; }), id);

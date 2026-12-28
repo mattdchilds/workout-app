@@ -7,35 +7,7 @@ entries, fold the oldest into **In short** (what still binds or saves a next go 
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-- **Should Skip also keep these warm-up moves out?** With shins, knee or foot at Skip, each gym warm-up still has you do jumping jacks or skipping.
-  With the wrist at Skip the rocks on your hands stay, with the back at Skip the leg lifts. Yes: they stay out that day, and with the legs at Skip no
-  pulse raiser takes their place; Light and Good stay as they are, and Upper loses the two jumps too. No: all stays. (Half a minute.)
-  For the go that reads his answer: I:/go/data/shown/tumble-dials-20261228/change.patch (`git apply --ignore-whitespace`), then the release.
-
-- **Shall the Daily tab change from one rest day to the next?** Now part of it moves on only after a gym session: on ten days without one you get the same shoulder
-  moves, the same two core moves and the same hip stretch ten times. Yes: those three take turns each day you do something there (shoulders, wrists, hips, ankles, upper
-  back), as long as now. The rest, and the Gym tab, stay as they are. No: all stays. (Half a minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-daily-20261228/change.patch`, then the release. No data changes.
-
-- **Shall Harder go on where a move now ends?** Each move has a last step: the deadlift at 3 × 12 with 175 lb, V-ups at 4 × 18. In a made-up year 2 to 4 of ten
-  moves you do had got there by the seventh month, and Harder then does nothing. 1. Weights go on, 5 or 10 lb at a time. 2. The other moves get a button there, Find a harder move,
-  which asks the Coach (14 to 30 cents). 3. A button that does nothing looks dim. 4. The Moves tab shows the dose you are at, not the first one.
-  Picture, left now, right new: I:/go/data/shown/tumble-ladder-20261228. Yes, or which ones. (One minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-ladder-20261228/change.patch`, then the release. No data changes: the steps he has now stay the same.
-
-- **A Settings tab with far fewer words?** 1. The help texts go, and the list of what is always covered, which has nothing to press (1b). 2. Coach, Backup, Routine
-  history and Routine editor become rows that open, each with how it stands: key set, 64 sessions, 7 (1b, 1c). 3. The number beside a slider moves along with your
-  finger, behind the dots too; now it waits until you let go. I:/go/data/shown/tumble-design-20261228. Yes, or which ones. (One minute.)
-
-- **Shall the Coach move to OpenAI's newer, cheaper model?** It runs on GPT-5.6 Sol. A question costs you some 14 to 30 cents there, and would cost some 6 to 10 on
-  GPT-6.2 Sol, if it thinks about as long (reckoned from OpenAI's prices, not from a bill). Yes: it moves. No: it stays; OpenAI has set no end date for the old one. (Half a minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-coach-20261228/change.patch`, then the release. Not only the name in `OPENAI_MODEL`: the new
-  model charges the field `instructions` in full in every round, so the patch puts it in a first message. No key here to try it: should the Coach fail after it, look at that message first.
-
-- **May the old plan of July go out of the project?** `REDESIGN.md`, 562 lines, is the plan for version 4. Most of it is built, some of it you overruled later, and three ideas in it
-  were never built: tricks as goals of their own kind, a strip with the week's impact, flexibility as a goal with a weight. Yes: the file goes, and git keeps it.
-  No: it stays, marked as outdated. Nothing in the app changes either way. (Half a minute.)
-  For the go that reads his yes: `git rm REDESIGN.md`, its line in `AGENT.md` says where it lies in git, and the comment in `app.js` that names it ("The module engine") goes with the next release.
+Nothing now.
 
 ## Menu
 
@@ -49,7 +21,7 @@ Candidate free-time work, one line each.
 - **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, and field names out of the code ("also why", "goalScores"). A proposal.
 - **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
 - **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
-  behind the dots, Settings would be five rows. Wait for his answer on the Settings tab first: a proposal.
+  behind the dots, Settings would be five rows. A proposal.
 - **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
   names of the rest make each question longer: a proposal.
 - **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
@@ -86,6 +58,13 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, his to-dos: the six questions he said yes to (v4.19.0).** 1e8f, 2e51, f0d7, 8a85, de6b, 5ea4: each had its mend ready, so one release has them all (SPEC v4.19).
+  All five patches went on without a clash. Only a comment that had come to stand over the wrong function was put right; `REDESIGN.md` is out (`git show 9ec760c:REDESIGN.md`).
+  Proof: `smoke.js` passes with all in (3 days, seed 1; 12 old data versions updated). Looked at Settings shut and open, Gym with moves on their last step, Moves
+  and Daily in a hidden browser at 412 and 360 px, 64 made-up sessions: no row too wide, no error. OpenAI's docs of today: the model takes the effort `medium` and a first
+  `developer` message, and charges `instructions` in full.
+  Not covered: the real OpenAI (no key here): should the Coach fail, look at that first message (`coachFetch`) first. His own data, a real phone.
 
 - **2026-12-28, free time: a tick is saved once, not twice (v4.18.11).** The queue was empty. From the Menu (taps get slower), the half of it that needs no new way of storing.
   A tick was saved as tapped, then again with the card as `syncDone` keeps it. Each save writes all, also the ten old routines (some 290 KB), which the Menu had not counted.
@@ -208,29 +187,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Looked at first, by reading, nothing found: the dates (summer time, the new year), how the data is kept on the phone.
   Not covered: his own data, a real phone.
 
-- **2026-12-28, Check, design: the Settings tab (a question, no release).** Free time: the queue was empty. Not looked at before.
-  Found, by running it at 412 and 360 x 840 with made-up contents (a key, 64 sessions, 7 old routines): 355 words and 2,940 px, most of it help and things used once a
-  month; the help explains tag sliders that are not there; the key, the raw editor and Clear all data are always open; a slider's number stands still until the finger lifts.
-  The mend is made and waits (For Matthew): 56 words and 1,172 px. A closed row that holds text not saved says so; the Coach's tab without a key opens the row of the key.
-  Proof, on a copy with it: `smoke.js` passes (2 days, seed 1) with its new checks in `settingsBoxes` (the rows open and a slider does not close them; the number goes along, the goal is
-  set only at the end); those were not run on the old `app.js`. A slider dragged with the mouse, in Settings and behind the dots: 6, then 14 on the way, set at the end.
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-design-20261228/change.patch`, then the release. It goes in before or after the
-  one for the dials (tried after it). Point 3 alone: `showSliderValue` and its line in the `input` listener.
-  Not covered: a real phone, his own data.
-
-- **2026-12-28, Check, bugs: does a dial at Skip keep out what loads that part (a question, no release).** Free time: the queue was empty. From the Menu.
-  By running: 60 sessions a dial on the real functions in Node (30 at the gym, 30 at home, the seed's moves), each part at Skip. The main moves keep to it. The warm-up does not: jumping
-  jacks or skipping in 60 of 60 with shins, knee or foot at Skip, and with Upper; the weight-bearing wrist rocks in 60 of 60 with the wrist at Skip; leg lifts or the
-  combo with them in most with the back at Skip. These five moves carry no `loads`, so no dial sees them.
-  The mend is made and waits (For Matthew), as it changes his warm-up: `loads` for the five, data version 25 with its migration, a check in `steers`.
-  Proof, on a copy with it: none of the five is left in those 60; `smoke.js` passes (2 days, seed 1), all 12 old data versions updated. That check was not run on the old `app.js`.
-  Left on purpose: the slow calf raises and arch curls with the foot or shins at Skip, and the wall tibialis raises on the Daily tab. They are care, light, and the
-  notes in the seed say that pinned care changes only when he asks. Leg curl with the knee at Skip: seen, not judged, its `loads` are empty by choice.
-  Not covered: his own routine, where moves may have been changed; a real phone.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -240,7 +199,11 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - The Gym tab's top: six gauges, the rest behind the dots (1a9a). Not wanted: the other two of the three pictures.
 - The Coach's proposal says "3 × 10, now 3 × 14 reps" (6a3e). To-dos live on the Go page, not in Settings (3d67).
 
+- Yes to all six on 12-28 (v4.19): Skip keeps the five warm-up moves out, Harder goes on, the Daily tab changes on rest days, the Coach on GPT-6.2 Sol, Settings with
+  few words, the July plan out.
+
 **Decided by a go, with its reason**
+- With the foot or shins at Skip the slow calf raises, arch curls and wall tibialis raises stay: care, light, changed only when he asks.
 - A move with only some of its sets done may still be planned away: else "skip" could not take it out.
 - ▼ never ticks a card, also when the sets done are enough: it may take several taps, and the first would end the move.
 - Taking a set back ends the rest clock; the one before it does not come back.
@@ -258,7 +221,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   shared by all his apps, on purpose (v4.15.0).
 - A routine or backup that has a move without a name, or two of one name, still loads; only new edits are refused.
 - Never built of the July plan for v4, and not asked for since: tricks (back tuck, aerial) as goals of their own kind that raise the weights of what they need,
-  a strip with the week's impact, flexibility as a goal with a weight. `REDESIGN.md`, sections 2.2 and 5.
+  a strip with the week's impact, flexibility as a goal with a weight. `git show 9ec760c:REDESIGN.md`, sections 2.2 and 5.
 
 **Dead ends, and what looks like a fault and is none**
 - A larger area to tap round the set dots and ticks: the browser helps a finger that lands beside already (a tick takes taps on
@@ -283,7 +246,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations and `smoke.js` 12-28 (above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
-- Tests: a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (above). Free time on the layout at
+- Tests: a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - A year of training, and ten days on the Daily tab alone: 12-28 (above).
 - Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).

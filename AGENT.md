@@ -23,7 +23,6 @@ only pick it up if the service-worker cache name was bumped.
 | `smoke.js` | The test (see Verification). Not part of the app: no release bump for a change to it. |
 | `SPEC.md` | Running changelog/spec, newest last: a later section outranks an earlier one. Append one `## vX.Y — Title` section per release (match prior sections' style). |
 | `HOW-TO-RUN.txt` | Serving, phone install, cache-refresh instructions. |
-| `REDESIGN.md` | The plan for v4, of July: carried out, overruled or never built, so do not go by it. `SPEC.md` tells what came of each part. |
 | (not in the repo) | The user's own to-do list is `I:/todo-inbox` on the PC: `python I:/todo-inbox/todo.py` prints this project's queue, `done ID "result"` takes a finished one off. He adds to it on the Go page (PC and phone); this app has no button for it. |
 
 ## Two independent version numbers
@@ -49,7 +48,7 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV3`…`V24`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
+- **Migrations**: `migrateRoutineV3`…`V25`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
   repair). A step that a later one undoes goes out.
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
@@ -71,7 +70,7 @@ only pick it up if the service-worker cache name was bumped.
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
 - **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots in the header `renderDots` and what they
   open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards,
-  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings, Coach (OpenAI chat; context
+  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings (`renderFold`: rows that open, `ui.openSettings` the ones opened), Coach (OpenAI chat; context
   builders summarize state into prose).
 - **Action dispatch**: one delegated click handler switching on `data-action`.
 - **Mutations**: `setReadiness`, mode cyclers, `finishSession` (logging,
@@ -161,6 +160,9 @@ it leaves such a rule, and a line that a later one replaces goes out.
   first (`effectiveMoveBudget`, v4.15.3; `changesLength`, v4.15.5). Sessions with a dial, an intent or a change by the Coach (`tweaked`) count for no offer.
 - In a `pick` module a move that a dial keeps out gives its turn to the next one (`moduleMoves`, v4.15.2).
 - How long the warm-up or cool-down is, ask `blockLength`, not the setting: the intent Short outranks it (v4.16).
+- The Daily tab's turn also counts the Daily days since the last gym session (`dailyRotationIndex`), the Gym tab's does not. A warm-up card
+  ticked on one tab has the moves done there on the other too (`syncDone`, v4.19).
+- A module move that jumps on a region or bears weight on it says so in its `loads`, or a dial at Skip lets it through (v4.19). Pinned care has none, on purpose.
 - The look ahead plays today through with today's dials, the days after without (`buildFutureSession`, v4.13.7).
 
 **The routine, its history and backups**
@@ -171,13 +173,14 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - An edit in the raw editor is saved on top of what was changed since it was begun (`mergeEdits`, v4.13.10); the Coach's Apply makes its
   edits on the routine as it is by then (`coachReplay`, v4.13.1).
 - Refuse what no tab can be drawn with: `validateRoutine`, and `canDraw` for a backup. Names are checked in `moveErrors`, so that an old backup still loads.
-- No number may freeze the app: a ladder has `LADDER_MAX` steps at most, a stored dose goes through `isDose` (v4.14.4).
+- No number may freeze the app: a ladder has `LADDER_MAX` steps at most (a weight has `WEIGHT_TIERS` rises, so no end he reaches: say no "of N" there), a stored dose goes through `isDose` (v4.14.4).
 - When you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which old migrations miss it: they look moves up in today's seed (v4.13.18).
 - A logged session has its own copy of the settings, without the athlete profile (`finishSession`, v4.15.7); intent and dials by `stampDay`.
 
 **The Coach**
 - A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
 - What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
+- What the Coach is told goes in the first message of `input`, never in the field `instructions`: the model charges that in full in every round (v4.19).
 - OpenAI keeps nothing (`store: false`, v4.18.2): what the model needs again, its reasoning items too, goes along whole in `coachRun`.
 - Its answer redraws the Coach's tab only; a question that fails goes back into its box (`ui.coach.draft`, v4.13.5).
 
@@ -186,6 +189,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - Text on a tint of its own colour is that colour with 40 % white, as in `.tag`: the plain colour cannot be read there (v4.18.10).
 - Anything that sticks to an edge adds the phone's own bars to its size (`env(safe-area-inset-...)`, v4.13.17).
 - Each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (v4.13.19).
+- A closed row of Settings keeps its boxes in the page, and says "not saved" when one holds text (v4.19).
 - A box whose text is only in memory goes in `unsaved`: Home (v4.15.0) and a new release (`startNewRelease`, v4.13.6) ask it first.
 
 **Gone on purpose, do not bring back:** the 24 h feedback (`regionStatus`) and the joint-stress tags (v4.6: readiness and `loads` do it), the skip-swap

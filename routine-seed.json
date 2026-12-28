@@ -1,5 +1,5 @@
 {
-  "version": 24,
+  "version": 25,
   "goals": [
     { "id": "flip", "name": "Backflip power & endurance", "kind": "training", "weight": 8, "colorId": "teal" },
     { "id": "aerial", "name": "Aerial", "kind": "training", "weight": 0, "colorId": "coral" },
@@ -53,8 +53,8 @@
         { "name": "Wall angels", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "goals": ["posture"], "why": "Opens the shoulders and grooves overhead position" }
       ] },
       { "id": "raise", "name": "Pulse raiser", "role": "raise", "contexts": ["gym-impact", "gym-lift"], "pick": 1, "moves": [
-        { "name": "Jumping jacks", "dose": { "sets": 1, "amount": 30, "unit": "sec" }, "goals": ["recovery"], "why": "Whole-body pulse-raiser to warm the blood and joints" },
-        { "name": "Skipping / light bounce", "dose": { "sets": 1, "amount": 30, "unit": "sec" }, "goals": ["recovery"], "why": "You stim by jumping — put it to work warming up" }
+        { "name": "Jumping jacks", "dose": { "sets": 1, "amount": 30, "unit": "sec" }, "loads": { "impact": 1, "shin": 1, "knee": 1, "foot": 1 }, "goals": ["recovery"], "why": "Whole-body pulse-raiser to warm the blood and joints" },
+        { "name": "Skipping / light bounce", "dose": { "sets": 1, "amount": 30, "unit": "sec" }, "loads": { "impact": 1, "shin": 1, "knee": 1, "foot": 1 }, "goals": ["recovery"], "why": "You stim by jumping — put it to work warming up" }
       ] },
       { "id": "shoulders", "name": "Shoulders", "role": "mobilize", "moves": [
         { "name": "Arm circles (small→large, both ways)", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "goals": ["posture", "recovery"], "why": "Blood into the shoulders through full range" },
@@ -64,7 +64,7 @@
       { "id": "wrists", "name": "Wrists", "role": "mobilize", "pinnedIn": ["gym-impact"], "moves": [
         { "name": "Wrist stretch", "dose": { "sets": 1, "amount": 20, "unit": "sec" }, "goals": ["recovery", "cubital"], "why": "Preps the wrists for any hand-loading" },
         { "name": "Wrist lifts", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "goals": ["recovery"], "why": "Wakes the forearms and wrist extensors" },
-        { "name": "Weight-bearing wrist rocks", "dose": { "sets": 1, "amount": 8, "unit": "reps" }, "goals": ["recovery", "gym"], "why": "On all fours, rocking over the hands to prep for handstands and tumbling" }
+        { "name": "Weight-bearing wrist rocks", "dose": { "sets": 1, "amount": 8, "unit": "reps" }, "loads": { "wrist": 1 }, "goals": ["recovery", "gym"], "why": "On all fours, rocking over the hands to prep for handstands and tumbling" }
       ] },
       { "id": "hips", "name": "Hips & knees", "role": "mobilize", "pick": 2, "moves": [
         { "name": "Knee clocks", "dose": { "sets": 1, "amount": 10, "unit": "reps/side" }, "goals": ["recovery"], "why": "Knee tracking control through full circles" },
@@ -82,8 +82,8 @@
       ] },
       { "id": "core-activate", "name": "Core activation", "role": "activate", "pinnedIn": ["gym-impact", "gym-lift", "daily"], "pick": 2, "moves": [
         { "name": "Curl-ups", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "goals": ["core"], "why": "Switches on the deep core before hollow work" },
-        { "name": "Leg lifts", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "goals": ["core"], "why": "Lower-ab activation before the main core block" },
-        { "name": "Curl + leg lift combo", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "goals": ["core"], "why": "Ties upper and lower core together before hollow work" },
+        { "name": "Leg lifts", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "loads": { "lumbar": 1 }, "goals": ["core"], "why": "Lower-ab activation before the main core block" },
+        { "name": "Curl + leg lift combo", "dose": { "sets": 1, "amount": 10, "unit": "reps" }, "loads": { "lumbar": 1 }, "goals": ["core"], "why": "Ties upper and lower core together before hollow work" },
         { "name": "Bird dog", "dose": { "sets": 1, "amount": 8, "unit": "reps/side" }, "goals": ["core", "recovery"], "why": "Anti-extension control to protect the lower back before bridges and BHS" }
       ] },
       { "id": "glutes", "name": "Glute activation", "role": "activate", "contexts": ["gym-impact"], "moves": [

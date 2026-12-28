@@ -23,7 +23,7 @@ const V2_KEY = 'tumbleTrainer.v2';
 // v3.9 Coach: the OpenAI API key lives in its OWN localStorage slot — NEVER inside
 // `state` — so export/import backups never carry the secret off-device.
 const OPENAI_KEY = 'tumbleTrainer.openaiKey';
-const OPENAI_MODEL = 'gpt-5.6-sol';             // gpt-5.x: no `temperature`; tools+reasoning need /v1/responses
+const OPENAI_MODEL = 'gpt-6.2-sol';             // since gpt-5: no `temperature`; tools+reasoning need /v1/responses
 const OPENAI_REASONING_EFFORT = 'medium';
 const COACH_TIMEOUT_MS = 300000;                // no answer by then: the connection is dead
 const COACH_MAX_ITERS = 6;                      // agentic loop cap (tool round-trips per send)
@@ -90,6 +90,7 @@ const ui = {
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
   coach: { messages: [], busy: false, pending: null, error: null, draft: '' },   // draft: what is typed in its box
   openMoves: new Set(),           // the rows of the Moves tab he opened, by name
+  openSettings: new Set(),        // the rows of the Settings tab he opened: coach, data, history, editor
   // The add-a-move form: what is typed and ticked in it, by box (boxKey), why it was refused, and if it is open.
   newMove: { boxes: {}, errors: [], open: false },
   // Typed in Settings and not saved yet: the key, and the routine as { base: the one it was typed on, text, scroll, errors }.
@@ -908,6 +909,15 @@ function migrateRoutineV24(r, seed) {
   if (seed && seed.structure) r.structure = deepClone(seed.structure);
 }
 
+// Schema 25: the warm-up moves that load a region say so, so that a dial at Skip keeps them out: the two pulse raisers are
+// jumps, the wrist rocks put weight on the hands, leg lifts pull on the lower back. Never overwrites loads that are there.
+function migrateRoutineV25(r, seed) {
+  const his = moduleList(r, 'warmupModules').flatMap((m) => (m && m.moves) || []);
+  moduleList(seed, 'warmupModules').flatMap((m) => m.moves).filter((mv) => mv.loads).forEach((mv) => {
+    his.filter((ex) => ex && ex.name === mv.name && !ex.loads).forEach((ex) => { ex.loads = deepClone(mv.loads); });
+  });
+}
+
 // What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.
 // Seed edits alone never reach an install that has its routine already. A number missing here had a step that changes nothing any more.
 const MIGRATIONS = [
@@ -915,7 +925,7 @@ const MIGRATIONS = [
   [6, (r, seed) => { try { return migrateRoutineV6(r, seed); } catch (e) { return deepClone(seed); } }],
   [8, migrateRoutineV8], [11, migrateRoutineV11], [12, migrateRoutineV12], [14, migrateRoutineV14], [15, migrateRoutineV15],
   [16, migrateRoutineV16], [17, migrateRoutineV17], [18, migrateRoutineV18], [19, migrateRoutineV19], [21, migrateRoutineV21],
-  [23, migrateRoutineV23], [24, migrateRoutineV24]
+  [23, migrateRoutineV23], [24, migrateRoutineV24], [25, migrateRoutineV25]
 ];
 function updateRoutine(routine, seed) {
   let r = routine;
@@ -2252,7 +2262,7 @@ function selectToday(st) {
 /* --- The module engine: warm-up, cool-down, daily practice ----------------- *
  * buildWarmup (v4.3), buildCooldown (v4.4) and buildDaily (v4.5) assemble their block from
  * blocks.warmupModules / cooldownModules / dailyModules, all three through assembleModules. Pure &
- * deterministic, same contract as the generator (no RNG, no Date; all state via `st`). See REDESIGN §6-§8.
+ * deterministic, same contract as the generator (no RNG, no Date; all state via `st`).
  */
 // The length set by a block's button: `key` is 'warmupMode', 'cooldownMode' or 'dailyMode'. Unknown/garbage → 'standard'.
 function lengthMode(settings, key) {
@@ -2274,6 +2284,12 @@ function moduleList(routine, key) {
 // +1 on each finish). A future preview advances st.session, so the rotation advances with it.
 function warmupRotationIndex(st) {
   return Math.max(0, ((st && st.session) | 0) - 1);
+}
+// The same for the Daily tab, where the days done on it since the last gym session count too: else rest days in a
+// row are all alike. The Daily day of a gym day is logged just before its session, so it is not among them. Pure.
+function dailyRotationIndex(st) {
+  const last = (st.log || [])[(st.log || []).length - 1];
+  return warmupRotationIndex(st) + (st.dailyLog || []).filter((e) => e && (!last || e.date > last.date)).length;
 }
 // Is a module eligible in `context`? (contexts omitted = all three.) Pure.
 function warmupModuleEligible(m, context) {
@@ -2316,7 +2332,7 @@ function moduleMoves(m, R, fits, done) {
  * warmupGroups / renderWarmupGroupCard, the 'warmup:'+group checks and the logging per group go by it.
  */
 function assembleModules(st, context, block, all, roles, choose, fits) {
-  const R = warmupRotationIndex(st);
+  const R = context === 'daily' ? dailyRotationIndex(st) : warmupRotationIndex(st);
   const done = doneEntries(st, context === 'daily' ? 'daily' : 'gym', block);
   const eligible = all.filter((m) => m && warmupModuleEligible(m, context));
   const pinned = eligible.filter((m) => warmupModulePinned(m, context));
@@ -2674,14 +2690,15 @@ function progressionParams(ex) {
  *
  * Weighted moves use DOUBLE progression instead: reps climb from base amount to
  * `max` by `step` at a fixed set count, then the weight bumps by `weightStep`
- * and reps reset — four weight tiers beyond the base (five total, so ladder
- * length = repLevels × 5). Sets stay at the base count (maxSets is ignored).
+ * and reps reset, WEIGHT_TIERS times: more than anyone gets through, as a weight has
+ * no last step. Sets stay at the base count (maxSets is ignored).
  * Each entry is { sets, amount, weight }.
  *
  * v4.14.4: no ladder is longer than LADDER_MAX, whatever the numbers. One with millions of steps (a slip in
  * the amount, a tiny step) froze the app, and a move above step 1 has its ladder built at every start.
  */
-const LADDER_MAX = 1000;           // the longest of the seed has 30
+const LADDER_MAX = 1000;           // the longest of the seed has 240
+const WEIGHT_TIERS = 40;
 function progressionLadder(ex) {
   const d = ex.dose || {};
   const startAmt = d.amount;
@@ -2690,7 +2707,7 @@ function progressionLadder(ex) {
 
   if (params.weight != null) {
     const ladder = [];
-    for (let tier = 0; tier < 5; tier++) {
+    for (let tier = 0; tier < WEIGHT_TIERS && ladder.length < LADDER_MAX; tier++) {
       const weight = params.weight + tier * params.weightStep;
       let amount = startAmt;
       ladder.push({ sets: d.sets, amount: amount, weight: weight });
@@ -3570,10 +3587,9 @@ function renderProgression(ex, idx, memberIdx) {
   // you step (non-weighted keeps the plain "Step X of Y" position line). v4.15.4: a dose for today only
   // stays on the card whatever is tapped, so there the line says what the step is.
   const weighted = move.dose && typeof move.dose.weight === 'number';
-  h += '<div class="prog-pos">' + (atTop
-    ? 'Ladder complete — ask Coach for the next move'
-    : 'Step ' + (level + 1) + ' of ' + ladder.length +
-      (weighted || ex.tweakDose ? ' · ' + (ex.tweakDose ? 'next time ' : '') + escapeHtml(formatDose(effectiveDose(move))) : '')) + '</div>';
+  h += '<div class="prog-pos">Step ' + (level + 1) + (weighted ? '' : ' of ' + ladder.length) +
+    (weighted || ex.tweakDose ? ' · ' + (ex.tweakDose ? 'next time ' : '') + escapeHtml(formatDose(effectiveDose(move))) : '') +
+    (atTop ? '<button class="btn small" data-action="coach-harder" data-name="' + escapeHtml(move.name) + '">Find a harder move</button>' : '') + '</div>';
   return h + '</div>';
 }
 
@@ -3713,7 +3729,7 @@ function renderMoveRow(m, idx, training) {
     '<button class="mv-line" data-action="mv-open" data-idx="' + idx + '" aria-expanded="' + open + '">' +
       '<span class="mv-name">' + escapeHtml(m.name) + '</span>' +
       (enjoyment === ENJOYMENT_DEFAULT ? '' : '<span class="mv-rated">♥ ' + enjoymentLabel(enjoyment) + '</span>') +
-      '<span class="mv-dose">' + (disabled ? 'Off' : escapeHtml(formatDose(m.dose || { sets: 0, amount: 0, unit: '' }))) + '</span>' +
+      '<span class="mv-dose">' + (disabled ? 'Off' : escapeHtml(formatDose(effectiveDose(m)))) + '</span>' +
     '</button>' +
     '<div class="mv-more"' + (open ? '' : ' hidden') + '>' +
       (m.why ? '<div class="mv-why">' + escapeHtml(m.why) + '</div>' : '') +
@@ -4047,11 +4063,19 @@ function renderWeeklyClassesField() {
 
 /* --- Settings view -------------------------------------------------------- */
 
+// What is not needed each week is a row that opens: `note` says at its right how it stands. Closed, its boxes are still
+// in the page (hidden), with what is typed in them.
+function renderFold(key, title, note, inner) {
+  const open = ui.openSettings.has(key);
+  return '<section class="fold" id="fold-' + key + '">' +
+    '<button class="fold-row" data-action="settings-fold" data-fold="' + key + '" aria-expanded="' + open + '">' +
+      '<span class="fold-name">' + title + '</span><span class="fold-note">' + escapeHtml(note) + '</span></button>' +
+    '<div class="fold-body"' + (open ? '' : ' hidden') + '>' + inner + '</div></section>';
+}
+
 function renderSettings() {
   let html = '<div class="settings">';
 
-  // Session knobs (v3.0: one unified "moves" slider + cool-down; v3.4 adds the
-  // joint-friendly toggle beside auto superset).
   html += '<section class="panel"><h3>Session</h3>' +
     renderMovesSlider() +
     renderWeeklyClassesField() +
@@ -4059,104 +4083,70 @@ function renderSettings() {
     renderAtGymField() +
     renderAutoSupersetField() +
     // v4.8.5: Superset-bias field hidden (setting pinned to 0). See renderSupersetBiasField.
-    '<p class="muted">Each tag slider tunes how its moves are picked: 1 hard-avoids them, ' +
-      '3 is neutral, 5 favours them. Training location toggles between At gym and At home — At home ' +
-      'hard-excludes the gym-only (equipment) moves for a bodyweight-on-a-mat session, and At gym ' +
-      'gives them a slight preference (they are the ones you can only do here). ' +
-      'Day A/B are automatic — the current day is softly preferred, not locked. ' +
-      'Auto superset groups same-muscle-free Floor moves into supersets — one card, alternate ' +
-      'the moves, rest after each round.</p>' +
     '</section>';
 
-  // Goals (v3.0) — a 0–10 weight slider per TRAINING goal (0 = off). Care goals
-  // are always on (they live in the static warm-up / cool-down) and get no slider.
-  const care = (state.routine.goals || []).filter((g) => g && g.kind === 'care');
+  // A 0–10 weight slider per TRAINING goal. Care goals are always on and have no control, so they are not listed.
   html += '<section class="panel"><h3>Goals</h3>' +
     renderGoalWeightSliders() +
-    '<p class="muted">Higher weight pulls a goal\'s moves in more often. 0 turns it off, and its tag goes. ' +
-      'The number on a move\'s tag is how much that goal counted in picking it: this weight × the move\'s ' +
-      'score for it, up to 100. A superset shows the average of its moves; open it for each one\'s own.</p>' +
+    '<p class="muted">A move\'s tag: this weight × its score</p>' +
     '</section>';
 
-  // Care goals — always covered in the static warm-up & cool-down (no controls).
-  html += '<section class="panel"><h3>Always covered in warm-up &amp; cool-down</h3>' +
-    '<div class="care-chips">' + care.map((g) =>
-      '<span class="chip c-' + escapeHtml(g.colorId || 'gray') + '">' + escapeHtml(g.name) + '</span>'
-    ).join(' ') + '</div>' +
-    '<p class="muted">These are always on — no need to weight them.</p>' +
-    '</section>';
+  html += '<section class="panel folds">';
 
   // Coach (v3.9) — OpenAI key (own localStorage slot, never in state/backups) + the
   // editable athlete profile the Coach reads as context.
   const hasKey = !!getOpenAIKey();
-  html += '<section class="panel"><h3>Coach</h3>' +
+  html += renderFold('coach', 'Coach', ui.keyDraft ? 'not saved' : hasKey ? 'key set' : 'no key',
     '<div class="field">' +
-      '<label>OpenAI API key ' +
-        (hasKey ? '<span class="val" style="color:var(--green)">set</span>' : '<span class="val" style="color:var(--muted)">not set</span>') +
-      '</label>' +
+      '<label for="coach-key">OpenAI API key</label>' +
       '<input type="password" id="coach-key" class="coach-key-input" autocomplete="off" spellcheck="false" placeholder="' +
-        (hasKey ? '•••••••• (stored on this device)' : 'sk-...') + '" value="' + escapeHtml(ui.keyDraft) + '">' +
-      '<div class="row wrap">' +
-        '<button class="btn small primary" data-action="coach-save-key">Save key</button>' +
-        (hasKey ? '<button class="btn small danger" data-action="coach-clear-key">Remove key</button>' : '') +
+        (hasKey ? '••••••••' : 'sk-...') + '" value="' + escapeHtml(ui.keyDraft) + '">' +
+      '<div class="row">' +
+        '<button class="btn primary" data-action="coach-save-key">Save key</button>' +
+        (hasKey ? '<button class="btn danger" data-action="coach-clear-key">Remove key</button>' : '') +
       '</div>' +
+      '<p class="muted">Only on this device, never in a backup.' + (hasKey ? '' : ' Set a spend limit at OpenAI.') + '</p>' +
     '</div>' +
-    '<p class="muted">Uses OpenAI\'s <code>' + escapeHtml(OPENAI_MODEL) + '</code> via a direct browser call. ' +
-      'The key is stored only on this device (separate from your routine data, so it is never in a backup export). ' +
-      'Set a spend limit in your OpenAI account. Chat history is not saved — it clears on reload.</p>' +
     '<div class="field">' +
       '<label for="coach-profile">Athlete profile</label>' +
       '<textarea id="coach-profile" data-action="coach-profile" spellcheck="false">' +
         escapeHtml(state.settings.coachProfile || '') + '</textarea>' +
-    '</div>' +
-    '<p class="muted">The Coach reads this plus your full routine, generation settings, and today\'s generated session as context.</p>' +
-    '</section>';
+    '</div>');
 
-  // Data
-  html += '<section class="panel"><h3>Data</h3>' +
-    '<div class="row wrap">' +
-      '<button class="btn" data-action="export">Export backup</button>' +
-      '<label class="btn file">Import backup<input type="file" accept="application/json,.json" data-action="import" hidden></label>' +
-      '<button class="btn danger" data-action="clear">Clear all data</button>' +
+  const count = (n, what) => n + ' ' + what + (n === 1 ? '' : 's');
+  html += renderFold('data', 'Backup',
+    count(state.log.length, 'session') + ' · ' + count((state.dailyLog || []).length, 'Daily day'),
+    '<div class="row">' +
+      '<button class="btn" data-action="export">Export</button>' +
+      '<label class="btn file">Import<input type="file" accept="application/json,.json" data-action="import" hidden></label>' +
     '</div>' +
-    '<p class="muted">' + state.log.length + ' logged gym session' + (state.log.length === 1 ? '' : 's') +
-      ' · ' + (state.dailyLog || []).length + ' logged Daily day' + ((state.dailyLog || []).length === 1 ? '' : 's') + '.</p>' +
-    '</section>';
+    '<div class="row apart"><button class="btn danger" data-action="clear">Clear all data</button></div>');
 
   // Routine history (Phase 3 rollback)
-  html += '<section class="panel"><h3>Routine history</h3>';
-  if (!state.routineHistory.length) {
-    html += '<p class="muted">No previous versions yet.</p>';
-  } else {
-    html += '<ul class="history">';
-    state.routineHistory.forEach((h, i) => {
-      html += '<li>' +
-        '<span>v' + escapeHtml(h.routine && h.routine.version != null ? h.routine.version : '?') +
-          ' · ' + escapeHtml(new Date(h.timestamp).toLocaleString()) + '</span>' +
+  html += renderFold('history', 'Routine history', String(state.routineHistory.length || 'none'),
+    '<ul class="history">' + state.routineHistory.map((h, i) =>
+      '<li>' +
+        '<span>' + escapeHtml(new Date(h.timestamp).toLocaleString(undefined,
+          { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })) + '</span>' +
         '<button class="btn small" data-action="rollback" data-hidx="' + i + '">Roll back</button>' +
-        '</li>';
-    });
-    html += '</ul>';
-  }
-  html += '</section>';
+      '</li>').join('') + '</ul>');
 
   // Raw JSON editor (Phase 3)
   const draft = ui.routineDraft;
   const errors = draft ? draft.errors : [];
-  html += '<section class="panel"><h3>Routine editor (raw JSON)</h3>' +
-    '<textarea id="routine-json" spellcheck="false">' +
+  html += renderFold('editor', 'Routine editor', draft ? 'not saved' : '',
+    '<textarea id="routine-json" spellcheck="false" aria-label="Routine">' +
       escapeHtml(draft ? draft.text : JSON.stringify(state.routine, null, 2)) + '</textarea>' +
     '<div id="routine-errors" class="errors' + (errors.length ? ' show' : '') + '">' + errors.map(escapeHtml).join('<br>') + '</div>' +
-    '<div class="row"><button class="btn primary" data-action="save-routine">Validate &amp; save</button>' +
-      '<button class="btn ghost" id="routine-discard" data-action="routine-discard"' + (draft ? '' : ' hidden') + '>Discard</button></div>' +
-    '</section>';
+    '<div class="row"><button class="btn primary" data-action="save-routine">Save</button>' +
+      '<button class="btn ghost" id="routine-discard" data-action="routine-discard"' + (draft ? '' : ' hidden') + '>Discard</button></div>');
 
-  html += '</div>';
+  html += '</section></div>';
   return html;
 }
 
 /* --- 6b. Coach (LLM chat + staged routine edits, v3.9) -------------------- *
- * A chat tab backed by OpenAI (gpt-5.6-sol at medium reasoning effort, the
+ * A chat tab backed by OpenAI (gpt-6.2-sol at medium reasoning effort, the
  * user's own key). The model answers
  * training questions AND proposes routine edits through function/tool calls.
  * EVERY edit is applied to a throwaway trial clone, validated with the existing
@@ -4952,7 +4942,7 @@ function coachSettingsContext() {
 function coachLadderContext() {
   return [].concat(...collectPools(state.routine)).filter((ex) => ex && currentLevel(ex) > 0).map((ex) => {
     const steps = progressionLadder(ex).length;
-    return ex.name + ': step ' + Math.min(currentLevel(ex) + 1, steps) + ' of ' + steps + ', ' + formatDose(effectiveDose(ex));
+    return ex.name + ': step ' + Math.min(currentLevel(ex) + 1, steps) + (ex.dose.weight ? '' : ' of ' + steps) + ', ' + formatDose(effectiveDose(ex));
   }).join('; ') || '(none)';
 }
 
@@ -5197,7 +5187,7 @@ function coachSystemPrompt() {
   ].join('\n');
 }
 
-// Responses API, not chat completions: gpt-5.6-sol rejects function tools +
+// Responses API, not chat completions: gpt-5.6-sol rejected function tools +
 // reasoning_effort on /v1/chat/completions ("use /v1/responses").
 async function coachFetch(key, instructions, input, tools) {
   let res, headers;
@@ -5210,8 +5200,9 @@ async function coachFetch(key, instructions, input, tools) {
       signal: AbortSignal.timeout(COACH_TIMEOUT_MS),
       body: JSON.stringify({
         model: OPENAI_MODEL,
-        instructions: instructions,
-        input: input,
+        // Not in the field `instructions`: from gpt-6.2 on OpenAI charges that in full in every round. In a message at the
+        // start it is kept with the talk for half an hour, and read again at a twentieth of the price.
+        input: [{ role: 'developer', content: instructions }].concat(input),
         // v4.18.7: with nothing said OpenAI makes the tools strict where it can: a field we leave optional is then asked
         // for, and a `patch`, whose fields are not listed, may only be empty. applyCoachTool checks what comes back.
         tools: tools.map((t) => Object.assign({ strict: false }, t)),
@@ -5355,6 +5346,14 @@ function coachExplainMove(name) {
   coachAsk('Explain "' + name + '": what it is and how to perform it with good form (key cues). Keep it brief.');
 }
 
+// On the last step of a ladder: ask for the move that comes after this one.
+function coachHarderMove(name) {
+  const move = findExerciseByName(state.routine, name);
+  setView('coach');
+  if (!move || ui.coach.busy || !getOpenAIKey()) return;
+  coachAsk('I am on the last step of "' + name + '" (' + formatDose(effectiveDose(move)) + '). Propose one harder variation to take its place, at a dose I can start on.');
+}
+
 // v4.8.8: the "Coach review" button on the Gym tab — jump to the Coach and ask it to critique
 // today's generated session and, if warranted, stage today-only tweaks (or permanent edits).
 function coachReviewSession() {
@@ -5444,7 +5443,7 @@ function renderCoach() {
       '<h3>Set up the Coach</h3>' +
       '<p class="muted">The Coach uses OpenAI (<code>' + escapeHtml(OPENAI_MODEL) + '</code>) to answer training ' +
         'questions and propose routine edits you approve. Add your OpenAI API key to get started.</p>' +
-      '<button class="btn primary" data-action="tab" data-view="settings">Open Settings</button>' +
+      '<button class="btn primary" data-action="open-key">Add key</button>' +
       '</div></div>';
   }
   const c = ui.coach;
@@ -5510,6 +5509,12 @@ function onClick(e) {
     case 'round-done': roundDone(ex, +el.dataset.round); break;
     case 'reset': resetOverride(progEx); break;
     case 'tab': setView(el.dataset.view); break;
+    case 'settings-fold': toggleFold(el.dataset.fold); break;
+    case 'open-key':                                          // the Coach's tab without a key
+      ui.openSettings.add('coach');
+      setView('settings');
+      document.getElementById('fold-coach').scrollIntoView();
+      break;
     // v3.1 day preview (transient — never persisted).
     case 'prev-day': setPreviewOffset(previewOffset - 1); break;
     case 'next-day': setPreviewOffset(previewOffset + 1); break;
@@ -5538,6 +5543,7 @@ function onClick(e) {
     case 'mv-add-tag': addTag(); break;                     // v3.7 create a routine tag
     case 'coach-send': coachSend(); break;                  // v3.9 Coach
     case 'coach-explain': coachExplainMove(el.dataset.name); break;  // v4.8.6 explain a move
+    case 'coach-harder': coachHarderMove(el.dataset.name); break;
     case 'coach-review': coachReviewSession(); break;                // v4.8.8 review today's session
     case 'tweak-clear': state.sessionTweaks = null; completeFull(); saveState(); render(); break;  // v4.8.8 clear today-only tweaks
     case 'coach-new': coachNewChat(); break;
@@ -5547,6 +5553,12 @@ function onClick(e) {
     case 'coach-clear-key': coachClearKey(); break;
     default: break;
   }
+}
+
+// The number beside a slider goes along with the finger; what it sets waits until the finger lifts (onChange).
+function showSliderValue(el) {
+  const val = el.closest('.field').querySelector('.val');
+  if (val) val.textContent = el.dataset.action === 'tag-priority' ? TAG_LEVEL_LABEL[el.value] : el.value;
 }
 
 function onChange(e) {
@@ -5755,6 +5767,12 @@ function setDone(ex, blockKey, k) {
   render(true);
 }
 
+// A row of the Settings tab: open or shut.
+function toggleFold(key) {
+  if (!ui.openSettings.delete(key)) ui.openSettings.add(key);
+  render();
+}
+
 // v4.13.19: every tab opens where he left it, one not seen today at its top.
 function setView(v) {
   ui.scroll[state.view] = inPreview() ? 0 : window.scrollY;     // a look ahead ends here, and its place with it
@@ -5833,8 +5851,11 @@ function syncDone() {
   Object.keys(done).forEach((tab) => { done[tab] = done[tab].filter((e) => state.checks[e.key]); });
   if (Object.keys(state.checks).length) {
     const add = (tab, block, key, moves, group) => {
-      if (!state.checks[key] || done[tab].some((e) => e.block === block && e.key === key)) return;
-      const entry = { block: block, key: key, moves: deepClone(moves) };
+      const is = (e) => e.block === block && e.key === key;
+      if (!state.checks[key] || done[tab].some(is)) return;
+      // The tabs share the tick of a warm-up card, whose moves may be others on each: it has the ones he did.
+      const twin = block === 'warmup' && done[tab === 'gym' ? 'daily' : 'gym'].find(is);
+      const entry = { block: block, key: key, moves: deepClone(twin ? twin.moves : moves) };
       if (group) entry.group = group;
       if (block === 'warmup') entry.moves.forEach((m) => { m.doneDose = effectiveDose(m); });
       else entry.dose = loggedDose(moves[0]);
@@ -5846,6 +5867,7 @@ function syncDone() {
     });
     const build = buildSession(state);
     const plan = state.autoSuperset ? supersetPlan(build, state.setsDone) : new Map();
+    if (state.view === 'daily') addWarmup('daily', buildWarmup(state, 'daily'));      // first the tab he ticks on
     build.blocks.forEach((bl) => {
       if (bl.key === 'warmup') { addWarmup('gym', bl.exercises); return; }
       bl.exercises.forEach((ex) => {
@@ -6479,7 +6501,8 @@ async function init() {
   app.addEventListener('click', onHome);
   app.addEventListener('change', onChange);
   app.addEventListener('input', (e) => {
-    if (e.target.id === 'coach-input') ui.coach.draft = e.target.value;
+    if (e.target.type === 'range') showSliderValue(e.target);
+    else if (e.target.id === 'coach-input') ui.coach.draft = e.target.value;
     else if (e.target.id === 'coach-key') ui.keyDraft = e.target.value;
     else if (e.target.id === 'routine-json') keepRoutineText(e.target);
     else if (e.target.closest('.add-move')) keepAddMoveBox(e.target);
@@ -6564,7 +6587,7 @@ if (typeof module !== 'undefined' && module.exports) {
     slugify, uniqueTagId,
     moveGoalIds, moveChipIds, cardTags,
     // v4.3 (Phase 5) — module engine, warm-up (pure)
-    buildWarmup, warmupContext, lengthMode, moduleList, warmupRotationIndex, warmupModuleEligible, warmupModulePinned, warmupRotatePick,
+    buildWarmup, warmupContext, lengthMode, moduleList, warmupRotationIndex, dailyRotationIndex, warmupModuleEligible, warmupModulePinned, warmupRotatePick,
     // v4.4 (Phase 6) — cool-down engine (pure)
     buildCooldown,
     // v4.5 (Phase 7) — daily practice engine (pure)

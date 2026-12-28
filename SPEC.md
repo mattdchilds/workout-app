@@ -2822,3 +2822,22 @@ The cache is `tumble-trainer-v4.18.11`; no data-schema change. Nothing looks or 
   ten old routines. `render(true)` now saves both at once. In a browser at a quarter of the PC's speed the two saves took 26 of the 70 ms of a tick with a full
   routine history and no session yet, 47 of 87 with 70 sessions, 100 of 152 with 300; the one takes about half of that.
 - `smoke.js` looks after every random click whether the state is stored as it is, and that a tick, a set or a round saves once.
+
+## v4.19 — Six things Matthew said yes to
+
+The cache is `tumble-trainer-v4.19.0`; data schema 25. Each was asked with its mend ready; he answered all six on 2026-12-28.
+
+- **Skip keeps five more warm-up moves out** (1e8f). Jumping jacks, skipping, the weight-bearing wrist rocks, leg lifts and the curl + leg lift combo had
+  no `loads`, so no dial saw them. They have now, and `migrateRoutineV25` gives them to his routine, never over loads that are there. With shins, knee
+  or foot at Skip no pulse raiser takes the place of the two jumps, and Upper loses them too. Light and Good change nothing.
+- **Harder goes on where a move ended** (2e51). A weight rises 40 times (`WEIGHT_TIERS`), not 4, so its line says "Step 16", without "of". Any other move on its last
+  step gets the button **Find a harder move**, which asks the Coach (`coachHarderMove`). A button that does nothing is dim. The Moves tab shows the dose of the step he is on.
+  Every step there was is the same step still.
+- **The Daily tab changes from one rest day to the next** (f0d7). What takes turns there moved on only after a gym session. `dailyRotationIndex` also counts the
+  Daily days since the last one. The Gym tab goes on as it did, so a warm-up card can have other moves on each tab: ticked on one, it has the moves done there on both (`syncDone`).
+- **The Coach runs on `gpt-6.2-sol`** (8a85), some 6 to 10 cents a question for 14 to 30. That model charges the field `instructions` in full in every round, so what the
+  Coach is told goes in a first `developer` message, which is read again at a twentieth of the price.
+- **Settings has 56 words for 355** (de6b). The help texts and the list of what is always covered are gone. Coach, Backup, Routine history and Routine editor are rows that open
+  (`renderFold`), each with how it stands. The number beside a slider goes along with the finger, behind the dots too (`showSliderValue`); what it sets waits until the finger lifts.
+- **`REDESIGN.md` is gone** (5ea4). Where a section above names it: `git show 9ec760c:REDESIGN.md`.
+- `smoke.js` looks at the first five (`steers`, `coachButtons`, `wrongNumbers`, `settingsBoxes`, and its stand-in for OpenAI).
