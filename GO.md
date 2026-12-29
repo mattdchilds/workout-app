@@ -74,6 +74,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Not shown on purpose: at "next time" and in the line under Harder, as the card says it once the weight is his.
   Proof: `smoke.js` passes (3 days, seed 1) with two new checks (`perSide`, `barTick`); in a hidden browser at 412 and 360 px an install of data version 25 got it, it went along with Harder, no row
   too wide; in Node four of his own names with and without a bar, and the Coach putting a bar on, taking it off and refused a wrong one. Codex: no findings.
+  The patch for Back (For Matthew) no longer fitted: refitted, and `smoke.js` passes with it in (1 day, seed 2).
   Not covered: his own list of moves, a real phone. That the Overhead press is done with a bar is by its 65 lb; a hex bar may weigh more than 45, which the Coach can set.
 
 - **2026-12-28, free time: the phone's Back button (a question, no release).** The queue was empty. From the Menu.
