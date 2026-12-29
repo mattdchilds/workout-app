@@ -5287,6 +5287,7 @@ async function coachPcFetch(instructions, input, tools) {
   });
   const data = await res.json();
   if (!data.ok || !Array.isArray(data.output)) throw { coachPc: data.error };
+  if (!data.output.some((it) => it.type === 'message' || it.type === 'function_call')) throw { coachPc: 'Claude gave no answer' };
   return data;
 }
 

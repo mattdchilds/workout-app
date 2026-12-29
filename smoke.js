@@ -1056,6 +1056,7 @@ function inPage() {
       const noTime = 'Claude has no time now: OpenAI answers';
       await ask('a wrong edit, then a PC without time', [gives(wrong), { ok: false, error: 'Claude has no time now' }], { chat: 'By OpenAI.', paid: 1, notes: noTime });
       await ask('the same chat with the PC still busy', [{ ok: false, error: 'Claude is busy' }], { goesOn: true, chat: 'By OpenAI.', paid: 1, notes: noTime });
+      await ask('an empty answer of the PC', [gives()], { chat: 'By OpenAI.', paid: 1, notes: 'Claude gave no answer: OpenAI answers' });
       onPc = null;
       await ask('a PC that is away', [], { chat: 'By OpenAI.', paid: 1, notes: 'PC not reached: OpenAI answers' });
       end();

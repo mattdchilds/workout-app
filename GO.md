@@ -31,7 +31,7 @@ Candidate free-time work, one line each.
   works on the main moves only; for some that much is no matter: a proposal.
 - **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
 - **A table from the Coach shows as raw bars and dashes.** `coachMarkdown` draws none, and on a phone one hardly fits. By reading; whether the model ever sends
-  one is not known. One line in its instructions, a list instead of a table, would do: a proposal, as it steers his Coach.
+  one is not known. One line in its instructions, a list instead of a table, would do (Claude on the PC has it since v4.21): a proposal, as it steers his Coach.
 - **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
 - **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
   the gym at about 12.5, and nothing on screen says so. Measured in Node on the seed; his own hearts and moves may differ. A line under the slider: a proposal.
@@ -59,7 +59,7 @@ Candidate free-time work, one line each.
   hold other moves on each tab. By reading. A line more in each question: a proposal.
 - **Routine history opens to an empty row when there is none.** The row in Settings says "none" and opens all the same, on nothing. By reading. Rare: any change to the routine fills it.
 
-- **What the Coach writes beside an edit is never shown.** `coachRun` shows only the text of its last answer; OpenAI's docs call the text before a tool call a
+- **What the Coach writes beside an edit is never shown, when OpenAI answers.** (Claude on the PC gives both in one.) `coachRun` shows only the text of its last answer; OpenAI's docs call the text before a tool call a
   passing remark, so mostly nothing is lost. Asked two things at once, the Coach may answer one of them there. By reading, never seen (no key here): a proposal.
 - **A change the Coach fails to make is explained in code.** After two wrong tries he reads "I could not build a valid change: set_goal_weight: no goal ...". Seen by running
   it. Plain words, or only that it did not work: a proposal.
@@ -67,6 +67,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-29, his to-do b39a: the Coach is Claude on his PC, else OpenAI (v4.21.0).** On his plan, through the server his Meal Planner already runs (port 8445), so he has nothing to
+  switch on: that server answers every page of this address, and Chrome's leave to reach the PC is given to the address too. A server of its own would have wanted a setup by him.
+  `coachPcFetch` puts the talk in that server's form. Its prompt asks for three plain sentences, as fits the Meal Planner; a line at the start of the talk takes that back here.
+  When the PC gives nothing, OpenAI gets the question from the start, with one grey line a chat. The page "Set up the Coach" is gone: without a key the Coach works too.
+  Proof: real Claude over the real Tailscale address, in a hidden browser at 412 px with the seed: a question in 8 s, two changes for sore wrists in 10 s, Apply, one of them taken back
+  in 7 s; PC cut off and no key: the reason, the question back, "Add key". `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2) with its new check `coachPc`.
+  Codex: one find, true, mended: an empty answer of the PC ended in an error and never went to OpenAI (the check failed on the version before).
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. The Meal Planner's next go is told that the Coach uses its server.
+  Not covered: his phone, his own data, the real OpenAI. Effort and model are the server's (Opus, low): should the Coach seem shallow, look there first.
 
 - **2026-12-29, his to-do e31a: the plates per side for moves with a bar (v4.20.0).** The card's dose ends in "(45/side)" at 135 lb.
   He wrote "weight/2 -45", which gives 22.5 at 135: read as (weight - 45) / 2, the bar off first. The Hex bar deadlift and the Overhead press have a bar, and so has a move of his own at 45 lb or more
@@ -187,28 +197,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Looked at with it, by reading, nothing found: the talk with OpenAI, the block builders, the notes on the rules that the seed sends to the Coach.
   Not covered: the real OpenAI (no key here), so whether the model edits Daily moves as readily as before. Should it not, look here first.
 
-- **2026-12-28, free time: does a new release always arrive whole on the phone (`smoke.js`, no release).** The queue was empty. Never looked at before. No fault found.
-  The fear: GitHub's servers keep each file up to 10 minutes, so a phone could store the new version with an old file in it, and keep that until the next release.
-  Measured on one real push: `sw.js`, `app.js`, the styles, the page and the seed asked for every 2 s, all of them copied on the servers beforehand. 53 s in, all were new
-  in the same round, and none went back to old in the 90 s after. So no version number behind the addresses in `sw.js`: it would mend nothing seen.
-  A release with a file missing: the old one stays whole and the app starts; `smoke.js` now does this once, just before its new release.
-  Proof: it passes (2 days, seed 1); on a copy whose `sw.js` takes what it can get it fails there (0 days, seed 2).
-  Looked at with it, by reading, nothing found: a card with rounds done, ticked by its box instead of its dots; New chat while the Coach is at work.
-  Six old lines of the Menu now say first, in plain words, what is wrong.
-  Not covered: a deploy seen from other servers than the two groups that answered here (New York, Washington); less than 2 s; a real phone.
-
-- **2026-12-28, Check, simplify: the app's own test, `smoke.js` (no release).** Free time: the queue was empty. The last file not looked at for this.
-  2,301 lines are now 2,198, 147 thousand characters 133. What stood in up to 13 checks each for itself is there once: a tap, a tab, a slider, the Coach's Apply,
-  the roll back, the stand-in for OpenAI, a file caught at its download, waiting, a reload. No check went out.
-  Proof: old and new on copies of the app, 2 days with seed 1 and 1 day with seed 2: every click and the state at 29 points the same, line for line. All messages of
-  the old one are in the new one, but for one that two checks now share. On three copies with a fault each (the dot always on, OpenAI allowed to keep a question, the key in the backup) it fails and says so.
-  The waiting change for Settings (For Matthew) no longer fitted: its part for `smoke.js` is made anew, and the test passes with it (1 day, seed 2), also with the one for the dials.
-  Left on purpose: the long list at its top, which `AGENT.md` sends to. `smoke.js` says the same thing twice on two runs with one seed, so a trace of it proves such a change.
-  Not covered: Chrome and Edge, as it ran in Playwright's Chromium only.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -250,6 +241,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - The app on screen right across midnight gives the next tap to the day before: on purpose.
 - An install from data version 5 or older has Face pulls on Day A and Leg press on Day B, new ones do not. To change it would change his sessions.
 - Left as it was logged: "0 done" sessions on rest days (before v4.12.2), doses never done (before v4.11.1), sessions the Coach cut without a stamp (before v4.13.11).
+- No version numbers behind the addresses in `sw.js`: after a push all files turn new within the same 2 s (measured 12-28), and an install with a file missing leaves the old release whole.
 - The store after a year is about 1 MB of the 5 MB his apps share, and a session is built in 5 ms on this PC: no need to save there.
 
 **Open, too rare to mend so far**
@@ -273,6 +265,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
+- `smoke.js` does the same clicks on two runs with one seed: a trace of old and new proves a change that should change nothing.
 - Looking for dead lines in the styles: putting a rule back by its own `cssText` loses a `border` with a `var()` in it: write back the text of the file.
 - `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may
