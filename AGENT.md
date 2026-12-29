@@ -48,7 +48,7 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV3`…`V25`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
+- **Migrations**: `migrateRoutineV3`…`V26`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
   repair). A step that a later one undoes goes out.
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
@@ -82,7 +82,7 @@ only pick it up if the service-worker cache name was bumped.
 
 Moves carry `loads` (0–3 per LOAD_KEY — the biomechanical gating data), `fatigue`,
 `goalScores` (per training goal), optional `tags`, `family`, `dose`, optional
-`progression` ladder, and (v4.9) an optional `enjoyment` 1–5 — how much the athlete likes
+`progression` ladder, `bar` (what the bar weighs in lb; `perSide` puts the plates on the card), and (v4.9) an optional `enjoyment` 1–5 — how much the athlete likes
 the move, omitted at the neutral default 3, worth a gentle ×0.7…×1.3 in `selectMoves` only;
 v4.10: 6 = **Always**, picked first in every session (see `alwaysBudgets` for what outranks it).
 The pre-session **readiness check-in** (`state.readiness`) is a set

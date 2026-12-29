@@ -2869,3 +2869,14 @@ The cache is `tumble-trainer-v4.19.3`; no data-schema change.
 
 - **When OpenAI refuses a question, its reason ends in one full stop.** Its sentences bring their own, and `coachErrorText` put another behind it: "No credit left..".
 - `smoke.js` now makes each way a question can fail happen (`coachFails`), and takes moves out of today and puts them in again (`todayTweaks`). Nothing else was found.
+
+## v4.20 — A move with a bar says what goes on each side
+
+The cache is `tumble-trainer-v4.20.0`; the data version is 26. His to-do e31a.
+
+- **The dose on the card ends in the plates per side**: "3 × 10 reps @ 135 lb (45/side)", or "(empty bar)". It is (weight - 45) / 2: the weight in the app is the
+  whole of it, the bar included. It goes by the dose the card shows, so with Harder, and with a dose of the Coach's for today, it goes along (`perSide`).
+- **A move has a bar when it says so**, in a new field `bar`, its weight in lb. The seed's Hex bar deadlift and Overhead press have one. `migrateRoutineV26` gives it to those two, and to
+  moves of his own at 45 lb or more with barbell, hex bar, trap bar or EZ bar in the name.
+- **The Moves tab has a tick "45 lb bar"** in the opened row of each move with a weight. The Coach can set the field too, also to another weight.
+- `smoke.js` looks at it (`perSide`, `barTick`).

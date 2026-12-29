@@ -918,6 +918,13 @@ function migrateRoutineV25(r, seed) {
   });
 }
 
+// Schema 26: the moves done with a bar say what it weighs, in lb: the seed's by name, his own when the name says so.
+function migrateRoutineV26(r, seed) {
+  const bars = seed.blocks.moves.filter((m) => m.bar).map((m) => m.name);
+  ((r.blocks && r.blocks.moves) || []).filter((ex) => ex && ex.dose && ex.dose.weight >= BAR_LB && !('bar' in ex) &&
+    (bars.includes(ex.name) || /\b(barbell|(hex|trap|ez) bar)\b/i.test(ex.name))).forEach((ex) => { ex.bar = BAR_LB; });
+}
+
 // What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.
 // Seed edits alone never reach an install that has its routine already. A number missing here had a step that changes nothing any more.
 const MIGRATIONS = [
@@ -925,7 +932,7 @@ const MIGRATIONS = [
   [6, (r, seed) => { try { return migrateRoutineV6(r, seed); } catch (e) { return deepClone(seed); } }],
   [8, migrateRoutineV8], [11, migrateRoutineV11], [12, migrateRoutineV12], [14, migrateRoutineV14], [15, migrateRoutineV15],
   [16, migrateRoutineV16], [17, migrateRoutineV17], [18, migrateRoutineV18], [19, migrateRoutineV19], [21, migrateRoutineV21],
-  [23, migrateRoutineV23], [24, migrateRoutineV24], [25, migrateRoutineV25]
+  [23, migrateRoutineV23], [24, migrateRoutineV24], [25, migrateRoutineV25], [26, migrateRoutineV26]
 ];
 function updateRoutine(routine, seed) {
   let r = routine;
@@ -1352,6 +1359,9 @@ function validateRoutine(routine) {
     // v4.8.1: optional `noSuperset` boolean keeps a move out of every superset (supersetPairOk).
     if ('noSuperset' in ex && typeof ex.noSuperset !== 'boolean') {
       errors.push(path + ' (' + label + '): noSuperset must be a boolean');
+    }
+    if ('bar' in ex && !(typeof ex.bar === 'number' && ex.bar > 0)) {
+      errors.push(path + ' (' + label + '): bar must be a number > 0, the lb the bar weighs');
     }
     // v4.9: optional `enjoyment` integer 1–6 (absent = the neutral default 3) — 1–5 is a gentle
     // generator multiplier (see enjoymentFactor); v4.10: 6 = Always (see isAlwaysMove).
@@ -2800,13 +2810,20 @@ function formatDose(eff) {
     (eff.weight != null ? ' @ ' + eff.weight + ' lb' : '');
 }
 
-// A card's dose line (v4.12): cardDose, then `note` if any, then "next time 3 × 9" once ▲ / ▼ has moved
+// What goes on each end of the bar at this dose: " (45/side)", or '' for a move without a bar.
+const BAR_LB = 45;
+function perSide(ex, dose) {
+  if (!(ex.bar > 0) || !(dose.weight >= ex.bar)) return '';
+  return dose.weight > ex.bar ? ' (' + tidy((dose.weight - ex.bar) / 2) + '/side)' : ' (empty bar)';
+}
+
+// A card's dose line (v4.12): cardDose, the plates per side, then `note` if any, then "next time 3 × 9" once ▲ / ▼ has moved
 // a completed move off the dose it was done at.
 function renderDose(ex, note) {
   const dose = formatDose(cardDose(ex));
   // A completed card holds the move as it was then: what comes next goes by the move as it is now (v4.13.12).
   const next = effectiveDose((!ex.tweakDose && doneDose(ex) && findExerciseByName(state.routine, ex.name)) || ex);
-  return escapeHtml(dose + (note || '')) + (formatDose(next) === dose ? '' :
+  return escapeHtml(dose + perSide(ex, cardDose(ex)) + (note || '')) + (formatDose(next) === dose ? '' :
     ' <span class="next-dose">next time ' + escapeHtml(next.sets + ' × ' + next.amount +
       (next.weight != null ? ' @ ' + next.weight + ' lb' : '')) + '</span>');
 }
@@ -3744,6 +3761,8 @@ function renderMoveRow(m, idx, training) {
           (disabled ? '' : ' checked') + '><span>On</span></label>' +
         (supersetable ? '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle-superset" data-idx="' + idx + '"' +
           (noSuperset ? ' checked' : '') + '><span>No superset</span></label>' : '') +
+        (m.dose && m.dose.weight ? '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle-bar" data-idx="' + idx + '"' +
+          (m.bar ? ' checked' : '') + '><span>' + escapeHtml(m.bar || BAR_LB) + ' lb bar</span></label>' : '') +
         '<button class="btn small danger" data-action="mv-delete" data-idx="' + idx + '">Delete</button>' +
       '</div>' +
     '</div></div>';
@@ -3835,6 +3854,16 @@ function toggleMoveNoSuperset(i) {
   if (!m) return;
   if (m.noSuperset) delete m.noSuperset;
   else m.noSuperset = true;
+  saveState();
+  render();
+}
+
+// Is a move done with a bar? Then its card says what goes on each side (perSide).
+function toggleMoveBar(i) {
+  const m = renderedMoves[i];
+  if (!m) return;
+  if (m.bar) delete m.bar;
+  else m.bar = BAR_LB;
   saveState();
   render();
 }
@@ -4256,6 +4285,7 @@ const COACH_MOVE_SCHEMA = {
     muscle: { type: 'string' },
     noSuperset: { type: 'boolean', description: 'true keeps this move out of every superset (never grouped)' },
     rest: { type: 'integer', description: 'rest seconds (> 0)' },
+    bar: { type: 'number', description: 'lb the bar weighs (usually 45), only for a move with a bar loaded on both ends: dose.weight is the total, bar included, and the card shows the plates per side' },
     progression: COACH_PROGRESSION_SCHEMA,
     disabled: { type: 'boolean' }
   },
@@ -4309,7 +4339,7 @@ const COACH_PATCH_NOTE = 'A dose is exactly what the athlete does from then on: 
 // v4.13.16: the fields the Coach may give. The app reads no others, so one more changed nothing, and "Applied" was untrue.
 const COACH_FIELDS = {
   'move': ['name', 'section', 'why', 'dose', 'goalScores', 'care', 'tags', 'family', 'loads', 'fatigue', 'qualitySensitive',
-    'helps', 'muscle', 'noSuperset', 'rest', 'progression', 'disabled', 'enjoyment'],
+    'helps', 'muscle', 'noSuperset', 'rest', 'bar', 'progression', 'disabled', 'enjoyment'],
   'module move': ['name', 'why', 'dose', 'goals', 'loads', 'progression', 'rest'],
   'module': ['id', 'name', 'role', 'contexts', 'pinnedIn', 'pick', 'moves'],
   'dose': ['sets', 'amount', 'unit', 'weight', 'tempoNote'],
@@ -5088,7 +5118,7 @@ function coachSystemPrompt() {
     '- A valid move needs: name, section (one of ' + SECTIONS.join(', ') + '), why, dose',
     '  { sets 1-6 integer, amount > 0, unit one of ' + UNITS.join(', ') + ' }, and goalScores',
     '  (map of training-goal id -> integer 0-10; omit goals scoring 0). Optional: care[] (care-goal ids),',
-    '  tags[] (ids from routine.tags), muscle, rest (seconds), progression, dose.weight (lb), disabled,',
+    '  tags[] (ids from routine.tags), muscle, rest (seconds), progression, dose.weight (lb), bar (lb), disabled,',
     '  enjoyment (integer 1-5 or 6 = Always, default 3 — see below),',
     '  noSuperset (bool — keep the move out of every superset), and',
     '  the functional metadata family (a routine.families id), loads (per-region 0-3, omit zeros),',
@@ -5620,6 +5650,8 @@ function onChange(e) {
     toggleMoveDisabled(+el.dataset.idx);         // v3.4 Moves-tab enable/disable
   } else if (action === 'mv-toggle-superset') {
     toggleMoveNoSuperset(+el.dataset.idx);       // v4.8.1 Moves-tab no-superset flag
+  } else if (action === 'mv-toggle-bar') {
+    toggleMoveBar(+el.dataset.idx);
   } else if (action === 'coach-profile') {
     coachSaveProfile(el);                        // v3.9 persist the athlete profile on edit (no re-render)
   } else if (action === 'import') {
@@ -6613,7 +6645,7 @@ if (typeof module !== 'undefined' && module.exports) {
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
     mergeEdits, setDone, stepLevel, applySessionTweaks, renderProgression,
-    syncDone, completeFull, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose,
+    syncDone, completeFull, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose, renderDose,
     _ui: ui,
     _set: (s) => { state = s; },
     _setSeed: (s) => { SEED_ROUTINE = s; }

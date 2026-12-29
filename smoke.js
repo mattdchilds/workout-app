@@ -13,6 +13,7 @@
  *     new install gets, and keeps his own move, dose and ladder step and what he deleted: a change to routine-seed.json
  *     without its migration fails here (`oldInstalls`);
  *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
+ *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
  *   - a move the Coach takes out of today's session or puts in is out or in, also the other way round after, and goes when
@@ -423,7 +424,7 @@ function inPage() {
     const errs = [];
     const look = (name, text, dose) => {
       const want = dose && fmt(dose);
-      if (!want || text.indexOf(want) !== 0 || !/^($|,| next time | modified)/.test(text.slice(want.length))) {
+      if (!want || text.indexOf(want) !== 0 || !/^( \((\d+(\.\d+)?\/side|empty bar)\))?($|,| next time | modified)/.test(text.slice(want.length))) {
         errs.push('completed "' + name + '" shows "' + text + '", done at ' + (want || 'no recorded dose'));
       }
     };
@@ -1253,7 +1254,7 @@ function inPage() {
       const doneOnce = (name) => cards(name).length === 1 && isDone(cards(name)[0]);
       const shown = (name) => {
         const row = $$('.ss-move').find((el) => title(el.querySelector('.ss-move-name')) === name);
-        return (row ? row.querySelector('.ss-move-dose') : cards(name)[0].querySelector('.dose')).textContent;
+        return (row ? row.querySelector('.ss-move-dose') : cards(name)[0].querySelector('.dose')).textContent.replace(/ \((\d[^)]*\/side|empty bar)\)/, '');
       };
       const move = mainMoves().find((ex) => !state().checks[ex.name] && !ex.tweakDose);
       const module = state().routine.blocks.warmupModules.find((m) => m.name === session().blocks[0].exercises[0].group);
@@ -1364,7 +1365,7 @@ function inPage() {
       const filled = () => [$('#mv-name').value, $('#mv-unit').value, $('.mv-goal-field input').value].concat(ticked());
       fill();
       const want = filled();
-      ['mv-enjoy', 'mv-toggle', 'mv-toggle-superset', 'mv-delete', 'mv-add-tag', 'tab'].forEach((action) => {
+      ['mv-enjoy', 'mv-toggle', 'mv-toggle-superset', 'mv-toggle-bar', 'mv-delete', 'mv-add-tag', 'tab'].forEach((action) => {
         if (action === 'mv-add-tag') type('#mv-new-tag', 'smoke form');
         $('[data-action="' + action + '"]').click();
         if (action === 'tab') tab('moves');   // the first tab, and back
@@ -1385,6 +1386,22 @@ function inPage() {
       const added = state().routine.blocks.moves.find((m) => m.name === 'smoke added') || { dose: {}, goalScores: {} };
       if (added.dose.unit !== 'steps' || !Object.values(added.goalScores).includes(7)) errs.push('an added move is not what the form said');
       if (!this.hasMove('smoke added') || $('#mv-name').value || ticked().length || $('#mv-errors.show')) errs.push('a move with a name of its own was not added, or its form not emptied');
+      return errs;
+    },
+    // Each move with a weight, and no other, has a tick for a bar, which puts it on and off.
+    barTick() {
+      const errs = [];
+      tab('moves');
+      const pool = () => state().routine.blocks.moves;
+      const ticks = $$('[data-action="mv-toggle-bar"]');
+      if (ticks.length !== pool().filter((m) => m.dose.weight).length) errs.push('not each move with a weight, or one without, has a tick for a bar');
+      const name = title(ticks[0].closest('.mv-row').querySelector('.mv-name'));
+      const bar = () => pool().find((m) => m.name === name).bar;
+      const was = !!bar();
+      tap('[data-action="mv-toggle-bar"]');
+      const other = !!bar();
+      tap('[data-action="mv-toggle-bar"]');
+      if (other === was || !!bar() !== was) errs.push('the tick for a bar on "' + name + '" does not put it on and off');
       return errs;
     },
     // A key and a routine edit half typed in Settings, while a slider, a heart and a delete change the routine.
@@ -1768,6 +1785,15 @@ function wrongNumbers() {
   if (kept(dose(8, 10)) !== '1,1') errs.push('a dose of 8 sets, done or for today, is lost at the next start');
   if (kept(dose(1e6, 10)) !== '0,0') errs.push('a stored dose of a million sets is drawn');
   return errs;
+}
+
+// The plates for each side of a bar, the bar itself taken off first.
+function perSide() {
+  fresh();
+  const line = (weight, bar) => app.renderDose({ name: 'x', bar: bar, dose: { sets: 3, amount: 10, unit: 'reps', weight: weight } });
+  return [[135, 45, ' (45/side)'], [70, 45, ' (12.5/side)'], [45, 45, ' (empty bar)'], [40, 45, ''], [145, 55, ' (45/side)'], [180, undefined, '']]
+    .filter(([weight, bar, want]) => line(weight, bar) !== '3 × 10 reps @ ' + weight + ' lb' + want)
+    .map(([weight, bar]) => weight + ' lb with a bar of ' + bar + ' reads "' + line(weight, bar) + '"');
 }
 
 // Three of four sets done, then ▼ down to a dose of two: both dots are filled, and a tap on the last must do something.
@@ -2161,7 +2187,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
-  [wrongNumbers, fewerSets, todayOnly, todayTweaks, goalGone, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
+  [wrongNumbers, perSide, fewerSets, todayOnly, todayTweaks, goalGone, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.
@@ -2237,6 +2263,7 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
     await test('fits');
+    await test('barTick');
     await test('homeWay');
     check(await ev('scrollTo(0, 0), __smoke.places()'));
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });
