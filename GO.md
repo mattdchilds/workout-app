@@ -7,7 +7,10 @@ entries, fold the oldest into **In short** (what still binds or saves a next go 
 
 What waits on your eyes or a decision. Delete an entry once answered.
 
-Nothing now.
+- **Shall the phone's Back button stay in the app?** Now it leaves the app from every tab, also in the middle of a talk with the Coach.
+  Yes: Back goes one step back first: out of the look ahead, the dots shut, any other tab to the Gym tab. From the Gym tab it leaves, as now.
+  The price: from another tab, leaving takes one press more. On the PC, Esc does the same. No: all stays. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-back-20261228/change.patch`, then the release. No data changes.
 
 ## Menu
 
@@ -52,8 +55,6 @@ Candidate free-time work, one line each.
 - **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick only once since v4.18.11. With 300 sessions and ten old routines (1.1 MB) that one save is
   some 56 of the 105 ms of a tick, on this PC at a quarter of its speed. Mend: the two logs and the old routines under a key of their own, written only when they
   change. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
-- **The phone's Back button leaves the app from every tab.** So also out of the look ahead or a talk with the Coach, which is lost when the phone then ends the
-  app. By reading: nothing in `app.js` listens to it. Back could go to the Gym tab first. He would notice: a proposal.
 - **The Coach cannot see the warm-up of the Daily tab.** It is told today's gym session and the Daily practice moves only, and since v4.19 the warm-up cards may
   hold other moves on each tab. By reading. A line more in each question: a proposal.
 - **Routine history opens to an empty row when there is none.** The row in Settings says "none" and opens all the same, on nothing. By reading. Rare: any change to the routine fills it.
@@ -66,6 +67,15 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-28, free time: the phone's Back button (a question, no release).** The queue was empty. From the Menu.
+  The mend is made and waits (For Matthew): 20 lines in `app.js`. While there is a step to go back to, `render` keeps a `CloseWatcher`, the browser's own way to hear Back
+  (as his food tracker has for its dialogs); `backStep` says which step. No history entries, so nothing piles up behind Home. A browser without it does as now.
+  Proof, on a copy, by real presses of Esc, which the browser hands to the same watcher: in a hidden browser at 412 px, on v4.19.3 Esc does nothing on any tab; with the change the look ahead ends,
+  then the dots shut, then the Gym tab stays; Coach, Moves, Settings and Daily go to the Gym tab, at the place he left it, also right after a start without a tap. No error.
+  `smoke.js` passes with it (2 days, seed 1, beside it 1 day, seed 2), with new checks of Back that were not run on the old `app.js`.
+  Not covered: a real phone, so Back itself and the installed app: Chrome's notes say Android's Back goes to a CloseWatcher (developer.chrome.com/blog/new-in-chrome-120), none found speaks
+  of an installed app. That Back leaves today is by reading too: nothing in `app.js` listens to it.
 
 - **2026-12-28, Check, tests: what of the app does its own test never run (v4.19.3).** Free time: the queue was empty. Never measured before.
   Chromium's own count of what ran, over `smoke.js` (2 days, seed 1): 435 of the 6,620 lines have something in them that did not. Most of those are old migrations and the deleting of a goal,
@@ -187,27 +197,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Left on purpose: the long list at its top, which `AGENT.md` sends to. `smoke.js` says the same thing twice on two runs with one seed, so a trace of it proves such a change.
   Not covered: Chrome and Edge, as it ran in Playwright's Chromium only.
 
-- **2026-12-28, free time: every screen with larger text; the Coach's headings and lists (v4.18.8).** The queue was empty. Larger text was never looked at before.
-  By running, in a hidden browser: 11 screens at 412 and 360 px with all text at 130 %, at 360 px also at 150 %. Nothing is cut off or runs over the edge at 130 %. At 150 %
-  only the word Energy sticks out of its gauge and the label of the look ahead breaks into six lines: left. Sideways was not looked at, the installed app is locked upright.
-  Found on the way: the Coach's answers showed `###`, `-`, `*word*` and `---` as written. Now they are drawn (SPEC v4.18.8).
-  Proof: one made-up answer drawn by the old and the new `app.js` at 412 px, the new also at 360: pictures compared, no row too wide, markup stays text.
-  `smoke.js` has the check (in `coachTyping`) and passes (2 days, seed 1, beside it 1 day, seed 2); that check was not run on the old `app.js`.
-  Not covered: the real OpenAI, so how often its answers have headings or lists is not known; a real phone and its own way of making text larger.
-
-- **2026-12-28, Check, bugs: does the Coach still fit what OpenAI offers (v4.18.7).** Free time: the queue was empty. The request held against OpenAI's docs of today.
-  Found: the tools went out without `strict`. The Responses API then makes them strict where it can: optional fields are asked for, and an object whose fields are not listed may be closed,
-  so that it comes back empty. That is how each change to a move is written (`patch`), and today's dose. Now `strict: false` is said (SPEC v4.18.7).
-  Whether it did go wrong for him is not known: the docs say "when possible", else it falls back by itself. Another project's pull request (AltairaLabs/PromptKit 2765) tells of such an empty object.
-  Proof: `smoke.js` looks at each tool that goes out and passes (2 days, seed 1); that check was not run on the old `app.js`.
-  Nothing found, by reading the docs: the model has no end date for the API (the one of 12-23 is for ChatGPT and Codex only), its effort `medium`, `store: false` with the encrypted reasoning.
-  Both patches under For Matthew still fit this version (`git apply --check`).
-  Not covered: the real OpenAI (no key here).
-  Trap: OpenAI's docs can be read as text: put `.md` behind the address of a page (developers.openai.com/api/docs/...).
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -268,7 +260,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - A year of training, ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28 (above).
-- Larger text, 130 and 150 %, and the contrast of all text: 12-28 (above).
+- Larger text, 130 and 150 % (v4.18.8), and the contrast of all text (above): 12-28. The request to OpenAI against its docs: 12-28 (v4.18.7).
 - Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
@@ -276,6 +268,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
 - The PC full: `smoke.js` may time out, a hidden browser hangs a minute as it closes (print, then `os._exit(0)`), and a script that is done may
   take a minute to end. Two short runs side by side (2 days, 1 day) cover both ways a day turns. A stopped run leaves its browser behind: end that process tree.
+- OpenAI's docs can be read as text: put `.md` behind the address of a page (developers.openai.com/api/docs/...).
 - `/tmp` and the scratch folder are shared by all gos: a folder of your own, named in full (`ls` on it takes minutes).
 - `app.js` and `SPEC.md` may lie here with CRLF, `smoke.js` and `sw.js` with LF: a script that edits them keeps each as it is.
 - Python reads a script from a heredoc as cp1252: a file, and `PYTHONUTF8=1`.
