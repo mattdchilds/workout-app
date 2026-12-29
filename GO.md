@@ -68,6 +68,14 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-29, his to-do e31a: the plates per side for moves with a bar (v4.20.0).** The card's dose ends in "(45/side)" at 135 lb.
+  He wrote "weight/2 -45", which gives 22.5 at 135: read as (weight - 45) / 2, the bar off first. The Hex bar deadlift and the Overhead press have a bar, and so has a move of his own at 45 lb or more
+  with barbell, hex bar, trap bar or EZ bar in its name. The Moves tab has a tick for it in the opened row of each move with a weight.
+  Not shown on purpose: at "next time" and in the line under Harder, as the card says it once the weight is his.
+  Proof: `smoke.js` passes (3 days, seed 1) with two new checks (`perSide`, `barTick`); in a hidden browser at 412 and 360 px an install of data version 25 got it, it went along with Harder, no row
+  too wide; in Node four of his own names with and without a bar, and the Coach putting a bar on, taking it off and refused a wrong one. Codex: no findings.
+  Not covered: his own list of moves, a real phone. That the Overhead press is done with a bar is by its 65 lb; a hex bar may weigh more than 45, which the Coach can set.
+
 - **2026-12-28, free time: the phone's Back button (a question, no release).** The queue was empty. From the Menu.
   The mend is made and waits (For Matthew): 20 lines in `app.js`. While there is a step to go back to, `render` keeps a `CloseWatcher`, the browser's own way to hear Back
   (as his food tracker has for its dialogs); `backStep` says which step. No history entries, so nothing piles up behind Home. A browser without it does as now.
