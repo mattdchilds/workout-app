@@ -768,14 +768,6 @@ textarea {
 
 /* --- Coach (v3.9) --- */
 .coach { display: flex; flex-direction: column; gap: 12px; }
-.coach-setup {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 18px;
-}
-.coach-setup h3 { margin: 0 0 8px; font-size: 16px; }
-.coach-setup .btn { margin-top: 12px; }
 .coach-head {
   display: flex;
   align-items: center;
@@ -829,6 +821,7 @@ textarea {
   border: 1px solid var(--line);
   border-bottom-left-radius: 4px;
 }
+.coach-note { align-self: center; }
 .coach-typing { display: flex; gap: 4px; align-items: center; }
 .coach-typing span {
   width: 6px; height: 6px;

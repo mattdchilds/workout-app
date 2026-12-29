@@ -70,7 +70,7 @@ only pick it up if the service-worker cache name was bumped.
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
 - **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots in the header `renderDots` and what they
   open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards,
-  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings (`renderFold`: rows that open, `ui.openSettings` the ones opened), Coach (OpenAI chat; context
+  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings (`renderFold`: rows that open, `ui.openSettings` the ones opened), Coach (chat with Claude on his PC, else OpenAI; context
   builders summarize state into prose).
 - **Action dispatch**: one delegated click handler switching on `data-action`.
 - **Mutations**: `setReadiness`, mode cyclers, `finishSession` (logging,
@@ -112,7 +112,7 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
   `routineDraft`), and `startNewRelease` waits for it: do the same for a new box.
 - All apps on mattdchilds.github.io share one localStorage and one set of caches. Touch only what is named
   `tumbleTrainer.` or `tumble-trainer-` (and `home-page`, the way back to Home, which they share: `findHome`), and expect another app to delete the cache.
-- The page runs only its own files and reaches only itself and OpenAI (the policy in `index.html`): no `<script>` or `onclick=` in
+- The page runs only its own files and reaches only itself, his PC (`COACH_PC`) and OpenAI (the policy in `index.html`): no `<script>` or `onclick=` in
   HTML, and a new address (a font, a picture, an API) goes in the policy too. All text and numbers out of `state` go through `escapeHtml`.
 - `state.readiness` and settings fields are NOT schema-versioned — they're repaired on
   every load by `normalizeReadiness` / `normalizeState`. Only `routine` uses migrations.
@@ -181,6 +181,8 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
 - What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
 - What the Coach is told goes in the first message of `input`, never in the field `instructions`: the model charges that in full in every round (v4.19).
+- Claude on his PC answers first, on his plan; OpenAI, which costs by the question, gets the question from the start when the PC gives no answer (v4.21). The server is his Meal
+  Planner's (`/ask` in `I:/food-tracker/tools/pc-copy/serve.py`): keep to its form, and what only this Coach needs said goes in the talk (`coachPcFetch`). Its edits and words come in one answer.
 - OpenAI keeps nothing (`store: false`, v4.18.2): what the model needs again, its reasoning items too, goes along whole in `coachRun`.
 - Its answer redraws the Coach's tab only; a question that fails goes back into its box (`ui.coach.draft`, v4.13.5).
 

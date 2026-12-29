@@ -26,6 +26,10 @@ const OPENAI_KEY = 'tumbleTrainer.openaiKey';
 const OPENAI_MODEL = 'gpt-6.2-sol';             // since gpt-5: no `temperature`; tools+reasoning need /v1/responses
 const OPENAI_REASONING_EFFORT = 'medium';
 const COACH_TIMEOUT_MS = 300000;                // no answer by then: the connection is dead
+// v4.21 Claude on his PC, on his plan, over Tailscale: the server of his Meal Planner (tools/pc-copy/serve.py there),
+// which answers any page of mattdchilds.github.io. Its answers have the form of OpenAI's.
+const COACH_PC = 'https://desktop.tail595cdb.ts.net:8445';
+const COACH_PC_TIMEOUT_MS = 150000;             // it gives up a little before
 const COACH_MAX_ITERS = 6;                      // agentic loop cap (tool round-trips per send)
 
 // Seeded athlete profile — editable in Settings (state.settings.coachProfile).
@@ -88,7 +92,9 @@ const ui = {
   // v3.9 Coach: ALL transient / in-memory. messages = [{ role:'user'|'assistant', text }]
   // (ephemeral chat — never persisted, resets on reload). pending = a staged changeset
   // awaiting the user's Apply/Discard. busy = a request is in flight. error = last error.
-  coach: { messages: [], busy: false, pending: null, error: null, draft: '' },   // draft: what is typed in its box
+  // draft: what is typed in its box. openAI: the last answer of this chat was asked of OpenAI, not of the PC. A question
+  // may carry a `note`, the line under it that says so.
+  coach: { messages: [], busy: false, pending: null, error: null, draft: '', openAI: false },
   openMoves: new Set(),           // the rows of the Moves tab he opened, by name
   openSettings: new Set(),        // the rows of the Settings tab he opened: coach, data, history, editor
   // The add-a-move form: what is typed and ticked in it, by box (boxKey), why it was refused, and if it is open.
@@ -4136,7 +4142,7 @@ function renderSettings() {
         '<button class="btn primary" data-action="coach-save-key">Save key</button>' +
         (hasKey ? '<button class="btn danger" data-action="coach-clear-key">Remove key</button>' : '') +
       '</div>' +
-      '<p class="muted">Only on this device, never in a backup.' + (hasKey ? '' : ' Set a spend limit at OpenAI.') + '</p>' +
+      '<p class="muted">For when your PC is away. Only on this device, never in a backup.' + (hasKey ? '' : ' Set a spend limit at OpenAI.') + '</p>' +
     '</div>' +
     '<div class="field">' +
       '<label for="coach-profile">Athlete profile</label>' +
@@ -4177,8 +4183,8 @@ function renderSettings() {
 }
 
 /* --- 6b. Coach (LLM chat + staged routine edits, v3.9) -------------------- *
- * A chat tab backed by OpenAI (gpt-6.2-sol at medium reasoning effort, the
- * user's own key). The model answers
+ * A chat tab answered by Claude on the user's PC (COACH_PC), and by OpenAI (gpt-6.2-sol at medium
+ * reasoning effort, the user's own key) when the PC does not answer. The model answers
  * training questions AND proposes routine edits through function/tool calls.
  * EVERY edit is applied to a throwaway trial clone, validated with the existing
  * validateRoutine(), and staged as ui.coach.pending — never auto-applied. The
@@ -5257,8 +5263,36 @@ async function coachFetch(key, instructions, input, tools) {
   try { return await res.json(); } catch (e) { throw { coachKind: 'network' }; }   // cut off on its way
 }
 
+// Is there a Claude on the PC, and is the PC within reach (on, with Tailscale on here)?
+async function coachPcThere() {
+  try {
+    const res = await fetch(COACH_PC + '/status', { signal: AbortSignal.timeout(4000) });
+    return !!(await res.json()).ai;
+  } catch (e) { return false; }
+}
+
+// The same question to Claude on the PC. It keeps nothing, so the whole talk goes along each time, as plain text.
+async function coachPcFetch(instructions, input, tools) {
+  const talk = input.map((it) => (it.role ? { who: it.role, text: it.content }
+    : it.type === 'function_call' ? { who: 'assistant', text: 'call ' + it.name + ' ' + it.arguments }
+    : it.type === 'function_call_output' ? { who: 'app', text: it.output } : null)).filter(Boolean);
+  // The server asks for three short plain sentences and for words as if all is done, as fits the Meal Planner.
+  talk.unshift({ who: 'app', text: 'In this app "say" may be as long as the answer needs, and may use **bold** and lists, but no tables. ' +
+    'Your calls are only staged here: put all of them in one answer, and say what you propose and why, never that it is done.' });
+  const res = await fetch(COACH_PC + '/ask', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(COACH_PC_TIMEOUT_MS),
+    body: JSON.stringify({ instructions: instructions, tools: tools, talk: talk })
+  });
+  const data = await res.json();
+  if (!data.ok || !Array.isArray(data.output)) throw { coachPc: data.error };
+  return data;
+}
+
 function coachErrorText(e) {
   const detail = String((e && e.detail) || '').replace(/\.$/, '');   // OpenAI ends its sentence itself
+  if (e && e.coachKind === 'nokey') return detail + ', and there is no OpenAI key.';
   if (e && e.coachKind === 'auth') return 'The OpenAI API key does not work. Check or replace it in Settings.';
   if (e && e.coachKind === 'network') return 'Network error — the Coach needs a connection. Check you are online and try again.';
   if (e && e.coachKind === 'http') return 'OpenAI error ' + e.status + (detail ? ': ' + detail : '') + '.';
@@ -5267,29 +5301,49 @@ function coachErrorText(e) {
 }
 
 // The agentic loop: send messages+tools; apply/validate/stage any tool calls;
-// let the model retry once on invalid, then produce its closing text.
+// let the model retry once on invalid, then produce its closing text. Claude on the PC gives its edits and its
+// closing text in one answer; when it gives none, OpenAI gets the question from the start.
 async function coachRun() {
   const key = getOpenAIKey();
-  if (!key) { ui.coach.busy = false; ui.coach.error = 'Add an OpenAI API key in Settings first.'; render(); return; }
-
   const instructions = coachSystemPrompt();
-  const input = ui.coach.messages.map((m) => ({ role: m.role, content: m.text }));
+  const questions = () => ui.coach.messages.map((m) => ({ role: m.role, content: m.text }));
+  let input = questions();
 
   let trial = coachTrialBase();
   let invalidRetries = 0;
   let closed = false;
   try {
+    let pc = await coachPcThere();
+    let why = 'PC not reached';
     for (let iter = 0; iter < COACH_MAX_ITERS; iter++) {
-      const data = await coachFetch(key, instructions, input, COACH_TOOLS);
+      let data = null;
+      if (pc) {
+        try { data = await coachPcFetch(instructions, input, COACH_TOOLS); }
+        catch (e) {
+          pc = false;
+          why = (e && e.coachPc) || why;
+          input = questions();                              // nothing is staged yet: the PC's edits end the loop
+          invalidRetries = 0;
+        }
+      }
+      if (!data) {
+        if (!key) throw { coachKind: 'nokey', detail: why };
+        if (!ui.coach.openAI) {
+          ui.coach.messages[ui.coach.messages.length - 1].note = why + ': OpenAI answers';
+          if (state.view === 'coach') render();
+        }
+        data = await coachFetch(key, instructions, input, COACH_TOOLS);
+      }
+      ui.coach.openAI = !pc;
       const output = (data && data.output) || [];
       // Re-send everything the model produced (incl. reasoning items — required
       // for reasoning models when returning function_call_output).
       output.forEach((item) => input.push(item));
       const calls = output.filter((it) => it && it.type === 'function_call');
+      const text = output.filter((it) => it && it.type === 'message')
+        .map((m) => (m.content || []).map((c) => (c && (c.text || c.refusal)) || '').join(''))
+        .join('\n\n').trim();
       if (!calls.length) {
-        const text = output.filter((it) => it && it.type === 'message')
-          .map((m) => (m.content || []).map((c) => (c && (c.text || c.refusal)) || '').join(''))
-          .join('\n\n').trim();
         if (!text && ui.coach.pending) break;                 // the closing line below says what is staged
         const cut = data && data.status === 'incomplete';
         if (!text) {
@@ -5330,6 +5384,11 @@ async function coachRun() {
 
       // Valid batch → stage it, with the batches before it, and report back.
       coachStagePending(trial);
+      if (pc) {
+        if (text) ui.coach.messages.push({ role: 'assistant', text: text });
+        closed = !!text;
+        break;
+      }
       results.forEach((r) => input.push({ type: 'function_call_output', call_id: r.id,
         output: 'Staged for user approval: ' + r.summary }));
       // loop again so the model can add its closing explanation
@@ -5366,16 +5425,15 @@ function coachSend() {
   if (ui.coach.busy) return;
   const text = ui.coach.draft.trim();
   if (!text) return;
-  if (!getOpenAIKey()) { ui.coach.error = 'Add an OpenAI API key in Settings first.'; render(); return; }
   ui.coach.draft = '';
   coachAsk(text);
 }
 
 // v4.8.6: the "Explain" button on move cards — switch to the Coach tab and ask it to
-// explain the move. No key, or still busy with another question → just switch: the tab shows which.
+// explain the move. Still busy with another question → just switch.
 function coachExplainMove(name) {
   setView('coach');
-  if (ui.coach.busy || !getOpenAIKey()) return;
+  if (ui.coach.busy) return;
   coachAsk('Explain "' + name + '": what it is and how to perform it with good form (key cues). Keep it brief.');
 }
 
@@ -5383,7 +5441,7 @@ function coachExplainMove(name) {
 function coachHarderMove(name) {
   const move = findExerciseByName(state.routine, name);
   setView('coach');
-  if (!move || ui.coach.busy || !getOpenAIKey()) return;
+  if (!move || ui.coach.busy) return;
   coachAsk('I am on the last step of "' + name + '" (' + formatDose(effectiveDose(move)) + '). Propose one harder variation to take its place, at a dose I can start on.');
 }
 
@@ -5391,7 +5449,7 @@ function coachHarderMove(name) {
 // today's generated session and, if warranted, stage today-only tweaks (or permanent edits).
 function coachReviewSession() {
   setView('coach');
-  if (ui.coach.busy || !getOpenAIKey()) return;
+  if (ui.coach.busy) return;
   coachAsk('Review today\'s generated session (TODAY\'S GENERATED SESSION in your context). Critique it against my goals and their weights, today\'s readiness dials and intent, my recent log, and your guardrails: what is well placed, what is questionable? If changes would help, stage them: use the tweak_today_* tools for one-off adjustments to just today\'s session, and the permanent tools (update_move, set_goal_weight, ...) only for recurring issues. Small, targeted changes; brief reasoning. If the session already looks right, say so and change nothing.');
 }
 
@@ -5446,6 +5504,7 @@ function coachNewChat() {
   ui.coach.error = null;
   ui.coach.busy = false;
   ui.coach.draft = '';
+  ui.coach.openAI = false;
   render();
 }
 
@@ -5471,14 +5530,6 @@ function coachSaveProfile(el) {
 }
 
 function renderCoach() {
-  if (!getOpenAIKey()) {
-    return '<div class="coach"><div class="coach-setup">' +
-      '<h3>Set up the Coach</h3>' +
-      '<p class="muted">The Coach uses OpenAI (<code>' + escapeHtml(OPENAI_MODEL) + '</code>) to answer training ' +
-        'questions and propose routine edits you approve. Add your OpenAI API key to get started.</p>' +
-      '<button class="btn primary" data-action="open-key">Add key</button>' +
-      '</div></div>';
-  }
   const c = ui.coach;
   let msgs;
   if (!c.messages.length) {
@@ -5486,7 +5537,8 @@ function renderCoach() {
       'change your routine. I stage edits for you to review; nothing changes until you tap Apply.</div>';
   } else {
     msgs = c.messages.map((m) =>
-      '<div class="coach-msg coach-' + (m.role === 'user' ? 'user' : 'bot') + '">' + coachMarkdown(m.text) + '</div>'
+      '<div class="coach-msg coach-' + (m.role === 'user' ? 'user' : 'bot') + '">' + coachMarkdown(m.text) + '</div>' +
+      (m.note ? '<div class="coach-note muted">' + escapeHtml(m.note) + '</div>' : '')
     ).join('');
   }
   let pending = '';
@@ -5499,7 +5551,8 @@ function renderCoach() {
         '<button class="btn ghost" data-action="coach-discard">Discard</button>' +
       '</div></div>';
   }
-  const err = c.error ? '<div class="errors show">' + escapeHtml(c.error) + '</div>' : '';
+  const err = c.error ? '<div class="errors show">' + escapeHtml(c.error) + '</div>' +
+    (getOpenAIKey() ? '' : '<button class="btn" data-action="open-key">Add key</button>') : '';
   const busy = c.busy;
   return '<div class="coach">' +
     '<div class="coach-head">' +
@@ -5543,7 +5596,7 @@ function onClick(e) {
     case 'reset': resetOverride(progEx); break;
     case 'tab': setView(el.dataset.view); break;
     case 'settings-fold': toggleFold(el.dataset.fold); break;
-    case 'open-key':                                          // the Coach's tab without a key
+    case 'open-key':                                          // the Coach's tab: no PC and no key
       ui.openSettings.add('coach');
       setView('settings');
       document.getElementById('fold-coach').scrollIntoView();

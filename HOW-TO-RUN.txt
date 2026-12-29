@@ -31,8 +31,8 @@ The app is deployed to GitHub Pages:
        install is then a bookmark, not a standalone PWA.
      iOS/Safari     — Share > "Add to Home Screen".
 4. Done. Turn on airplane mode, power off this PC — it still works.
-   Only the Coach tab needs a network (it calls the OpenAI API, and
-   only if you've set your own key in Settings).
+   Only the Coach tab needs a network: it asks Claude on this PC (on,
+   with Tailscale on both), else OpenAI, with your own key in Settings.
 
 Deploying an update: commit and `git push`. Pages rebuilds in ~1 min.
 Bump CACHE in sw.js or phones will keep serving the old cached copy.

@@ -65,6 +65,8 @@
  *     one was made short, light or at home on purpose (once);
  *   - when OpenAI refuses, breaks off or fails, the Coach says why and the question is back in its box; a batch of edits with
  *     a wrong one is not proposed, the Coach is told what was wrong and may try once more (`coachFails`, once);
+ *   - Claude on the PC is asked before OpenAI, which gets the question whole when the PC gives no answer, with a line that
+ *     says so; with neither he reads why (`coachPc`, once);
  *   - Explain and Coach review ask the Coach what they say, and Discard drops what it proposes (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
@@ -258,6 +260,14 @@ function inPage() {
   const rename = (from, to) => ['update_move', { name: from, patch: { name: to } }];
   const doseToday = (name, dose) => ['tweak_today_dose', { name, dose: Object.assign({ sets: 2, unit: 'reps', weight: null }, dose) }];
   const undo = () => { tab('settings'); tap('[data-action="rollback"]'); };
+  // Stand in for Claude on the PC, which no test may reach: away, until a check puts its answers to /ask in `onPc`.
+  let onPc = null;
+  const web = window.fetch;
+  window.fetch = async (url, opts) => {
+    if (String(url).indexOf(COACH_PC) !== 0) return web(url, opts);
+    if (!onPc) throw new TypeError('Failed to fetch');
+    return new Response(JSON.stringify(String(url) === COACH_PC + '/status' ? { ok: true, ai: true } : onPc(JSON.parse(opts.body))));
+  };
   // Stand in for OpenAI: `answer` gets each request, its `input` without what the Coach is told first, and gives what comes
   // back, a whole Response where it is no plain answer. Returns what ends it.
   const openAI = (answer) => {
@@ -1001,6 +1011,59 @@ function inPage() {
       end();
       return errs;
     },
+    // Claude on the PC answers first, OpenAI when it does not, and with neither he reads why and has his question back.
+    async coachPc() {
+      const errs = [];
+      const Q = 'smoke question';
+      const goal = trainingGoal();
+      const good = toolCall('0', 'set_goal_weight', { goalId: goal.id, weight: goal.weight === 7 ? 6 : 7 });
+      const wrong = toolCall('0', 'set_goal_weight', { goalId: 'smoke no goal', weight: 5 });
+      const gives = (...output) => ({ ok: true, output });
+      const before = JSON.stringify(state().routine);
+      let answers = [];
+      let sent = [];
+      let paid = 0;
+      const end = openAI((body) => {
+        paid++;
+        if (body.input.some((x) => !x.role)) errs.push('OpenAI gets the calls of Claude on the PC');
+        return { status: 'completed', output: [says('By OpenAI.')] };
+      });
+      onPc = (body) => { sent.push(body); return answers.shift(); };
+      const ask = async (what, given, want) => {
+        answers = given;
+        sent = [];
+        paid = 0;
+        tab('coach');
+        if (!want.goesOn) tap('[data-action="coach-new"]');
+        type('#coach-input', Q);
+        tap('[data-action="coach-send"]');
+        await answered();
+        const got = { chat: $$('.coach-bot').map((el) => el.textContent).pop() || '', staged: $$('.coach-pending li').length, paid,
+          notes: $$('.coach-note').map((el) => el.textContent).join('|'), error: ($('.errors.show') || {}).textContent || '', box: $('#coach-input').value };
+        const all = Object.assign({ chat: '', staged: 0, paid: 0, notes: '', error: '', box: '' }, want);
+        Object.keys(got).filter((k) => got[k] !== all[k]).forEach((k) => errs.push(what + ': ' + k + ' is ' + JSON.stringify(got[k])));
+        if (answers.length) errs.push(what + ': answers left: ' + answers.length);
+        if (JSON.stringify(state().routine) !== before) errs.push(what + ': the routine is changed without Apply');
+      };
+      await ask('an answer of the PC', [gives(says('By Claude.'))], { chat: 'By Claude.' });
+      const { instructions, tools, talk } = sent[0];
+      if (!instructions.includes('CURRENT ROUTINE') || !tools.length || talk.some((t) => typeof t.who !== 'string' || typeof t.text !== 'string') ||
+        !same(talk.pop(), { who: 'user', text: Q })) errs.push('Claude on the PC is not asked in the form its server takes');
+      await ask('an edit of the PC', [gives(good, says('Why.'))], { chat: 'Why.', staged: 1 });
+      await ask('a wrong edit of the PC put right', [gives(wrong, says('No.')), gives(good, says('Why.'))], { chat: 'Why.', staged: 1 });
+      const told = sent[1].talk.pop();
+      if (told.who !== 'app' || !/smoke no goal/.test(told.text)) errs.push('Claude on the PC is not told what was wrong with its edit');
+      const noTime = 'Claude has no time now: OpenAI answers';
+      await ask('a wrong edit, then a PC without time', [gives(wrong), { ok: false, error: 'Claude has no time now' }], { chat: 'By OpenAI.', paid: 1, notes: noTime });
+      await ask('the same chat with the PC still busy', [{ ok: false, error: 'Claude is busy' }], { goesOn: true, chat: 'By OpenAI.', paid: 1, notes: noTime });
+      onPc = null;
+      await ask('a PC that is away', [], { chat: 'By OpenAI.', paid: 1, notes: 'PC not reached: OpenAI answers' });
+      end();
+      await ask('neither a PC nor a key', [], { error: 'PC not reached, and there is no OpenAI key.', box: Q });
+      if (!$('[data-action="open-key"]')) errs.push('without a PC and a key no button leads to the box for the key');
+      tap('[data-action="coach-new"]');
+      return errs;
+    },
     // The buttons that ask the Coach for him, on the Gym tab, and Discard under what it then proposes.
     async coachButtons() {
       const errs = [];
@@ -1603,6 +1666,7 @@ function inPage() {
       const reach = (url) => fetch(url, { method: 'POST', body: '' }).then(() => true, () => false);
       if (await reach('https://example.com/')) errs.push('the page can send to any address');
       if (!await reach('https://api.openai.com/v1/responses')) errs.push('the page cannot reach OpenAI');
+      if (!await web(COACH_PC + '/ask', { method: 'POST', body: '' }).then(() => true, () => false)) errs.push('the page cannot reach the PC');
       if (!errs.length && !await soon(() => refused === 2)) errs.push('the policy refused ' + refused + ' things, not 2');
       return errs;
     },
@@ -2250,7 +2314,7 @@ async function main() {
 
     cdp.on('Fetch.requestPaused', (p) => cdp.send('Fetch.fulfillRequest', { requestId: p.requestId, responseCode: 200,
       responseHeaders: [{ name: 'Access-Control-Allow-Origin', value: '*' }] }));
-    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://example.com/*' }, { urlPattern: 'https://api.openai.com/*' }] });
+    await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://example.com/*' }, { urlPattern: 'https://api.openai.com/*' }, { urlPattern: 'https://desktop.tail595cdb.ts.net:8445/*' }] });
     check([]);
     const open = await page('locked');
     await cdp.send('Fetch.disable');
@@ -2331,6 +2395,7 @@ async function main() {
     trail.push('(questions to the Coach that fail)');
     await test('coachTyping');
     await test('coachFails');
+    await test('coachPc');
     await test('coachButtons');
     await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
     trail.push('(the Coach proposed changes, applied)');

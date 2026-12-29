@@ -2880,3 +2880,15 @@ The cache is `tumble-trainer-v4.20.0`; the data version is 26. His to-do e31a.
   moves of his own at 45 lb or more with barbell, hex bar, trap bar or EZ bar in the name.
 - **The Moves tab has a tick "45 lb bar"** in the opened row of each move with a weight. The Coach can set the field too, also to another weight.
 - `smoke.js` looks at it (`perSide`, `barTick`).
+
+## v4.21 — The Coach is Claude on his PC, else OpenAI
+
+The cache is `tumble-trainer-v4.21.0`; no data-schema change. His to-do b39a, as his Meal Planner does it.
+
+- **Each question goes to Claude on the PC first**, on his plan, over Tailscale. It is the server his Meal Planner already runs (`/ask` on port 8445), which answers any page of
+  this address: no new program, nothing to switch on. It keeps nothing, so the whole chat goes along each time (`coachPcFetch`).
+- **OpenAI answers when the PC does not**: off, no Tailscale, busy, no time left on the plan, or silent for two and a half minutes. It gets the question from the start, and one grey
+  line under the question says so ("PC not reached: OpenAI answers"), once a chat.
+- **Its edits are staged like OpenAI's**, through the same checks, with one more try after a wrong one. It gives them in the same answer as its words, so there is no second round.
+- **The Coach opens without a key.** The page "Set up the Coach" is gone; with neither a PC nor a key the question goes back into its box, with "Add key" beside the reason.
+- `smoke.js` looks at it (`coachPc`), with a stand-in for the PC: no test reaches the real one.
