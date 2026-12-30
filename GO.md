@@ -44,6 +44,8 @@ Candidate free-time work, one line each.
   of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
 - **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
+- **A move added without goal scores never comes up.** The form starts each score at 0 and takes the move so, and nothing says that no session will pick it. Run in Node on the
+  seed: in 0 of 40 sessions. A word at Add move, or a score asked for: a proposal.
 - **Two Daily moves have harder steps that nothing reaches.** The wall tibialis raises and the handstand hold stand on the Daily tab only, which shows no Harder
   on purpose (v4.8.5); the Coach alone can raise their doses. The steps could go, or Harder come back for those two: a proposal.
 - **Most warm-up moves have no Explain button.** It shows only where a warm-up card opens, for a move with harder steps on the Gym tab. Chin tucks or nerve glides
@@ -70,6 +72,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-30, Check, bugs: corners rarely used, by reading (v4.21.3).** Free time: the queue was empty. Read whole: the planner, the module blocks, doses, cards, ticks, the day's end, the log,
+  backups, history, the Moves and Settings tabs, how the Coach is reached and what it is told. Not read: the Coach's tools, the validator, the old migrations, `sw.js`.
+  Found: a range of the moves slider set in the routine editor held for the slider only; the number was kept within 3 to 15. In Node: range 3 to 20, 18 was 15 after a start; range 4 to 9, the slider
+  said 9 and the session had 10. Mended in `normalizeState`; the same tries come out right. Whether he ever set a range is not known.
+  Proof: `smoke.js` passes (3 days, seed 1) with a new check in `oldInstalls`, which was not run on the old `app.js`. Codex: no findings.
+  Found beside it, left: a move added without goal scores never comes up (Menu).
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
 
 - **2026-12-30, Check, security: the Coach's new way through the PC (v4.21.2).** Free time: the queue was empty. That way is newer than the last security check.
   By running, in a hidden browser with a stand-in for the PC: markup in its words, its reasons, an added move, goal, tag, family and Daily module, before and after Apply, on every tab; names that are no text, odd
@@ -184,28 +194,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   It goes on together with the other three patches under For Matthew: `smoke.js` passes with all four in (1 day, seed 2); the dimming came after the two runs above and was in this one.
   Not covered: how fast he really climbs (his own data), what the Coach proposes when that button is pressed (no key here).
 
-- **2026-12-28, free time: what a question to the Coach costs (a question mended, no release).** The queue was empty. Never reckoned before.
-  With the seed and 12 made-up sessions a question carries some 19,000 tokens (counted with `tiktoken`): 15,000 of what the Coach is told, 4,000 of tools. At 800 to 2,500 tokens of answer
-  a round that is $0.14 to 0.19 for one round and $0.29 for three (a change to the routine) on GPT-5.6 Sol. From the second round on the start is read at a tenth of the price already: nothing to mend there.
-  Found: the question on GPT-6.2 Sol promised "less than half", but by OpenAI's docs that model charges the field `instructions` in full in every round: 45 % at two rounds, 52 % at three, 61 % at six.
-  With the same text in a first `developer` message it is some 35 % at any length. The mend is made and waits with that question (For Matthew), which now tells the cost in cents.
-  Proof, on a copy with it: `smoke.js` passes (2 days, seed 1), and its stand-in for OpenAI now refuses a question without that first message. Both other patches still fit, also after it.
-  Looked at with it: 60 sessions each at Standard and Long, at the gym and at home, on the real functions in Node: every warm-up, cool-down and Daily part gets its turn, but for the ones
-  known (Posture on a day with a jump, the handstand while aerials stand at 0) and what a module leaves out of the Daily tab. By reading, nothing found: the taps, the day's end, history and backup.
-  Not done: the parts that change (today, the log) behind the routine, with a mark for OpenAI to keep what stands before them. It would save a few cents when he asks again within half an hour;
-  not worth a try blind. Not covered: the real OpenAI (no key here), so neither a real bill nor how long the new model thinks.
-
-- **2026-12-28, Check, design: can all text be read, and all buttons be hit (v4.18.10).** Free time: the queue was empty. Never measured before.
-  By running, at 412 px on ten screens (Gym plain, with every card open and with the dots open, look ahead, Daily, Moves with its form, Coach three ways, Settings): the contrast of
-  each text as drawn, its size, the size of whatever is pressed. The goal tags had 2.7 to 4.4 : 1, the hints in empty boxes 3.9, hearts not given 1.7, small text on completed cards 3.0.
-  Mended in the colours only (SPEC v4.18.10). Proof: measured again, all at 4.5 or more but the small grey text on completed cards (4.2, dim on purpose) and the empty hearts (3.3, a mark);
-  the two longest pages, Gym with all open and Moves, are as long as before to the pixel; pictures looked at. `smoke.js` passes (2 days, seed 1), and both patches under For Matthew still fit. No check of it in `smoke.js`.
-  Left on purpose: buttons of 32 and 36 px, set dots of 24: Chromium gives a finger beside them to the button (see the dead end on tap areas), not tried again for each.
-  The size of the tags: Menu. Not covered: a real phone in bright light; the two error screens.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -262,13 +253,14 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
+- Bugs: most of `app.js` read through 12-30 (v4.21.3, above).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - A year of training, ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28 (above).
-- Larger text, 130 and 150 % (v4.18.8), and the contrast of all text (above): 12-28. The request to OpenAI against its docs: 12-28 (v4.18.7).
+- Larger text, 130 and 150 % (v4.18.8), and the contrast of all text (v4.18.10): 12-28. The request to OpenAI against its docs: 12-28 (v4.18.7).
 - Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
