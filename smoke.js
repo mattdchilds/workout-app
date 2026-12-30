@@ -1831,12 +1831,14 @@ function oldInstalls() {
     const pool = app.collectPools(his).find((p) => p.some((m) => m.name === 'Dead bug'));
     const bug = pool.find((m) => m.name === 'Dead bug');
     bug.dose.amount += 1;
+    his.structure = Object.assign({}, his.structure, { sliders: { moves: [4, 9] } });
     pool.push(Object.assign({}, bug, { name: 'His own move' }));
     app.collectPools(his).forEach((p) => p.splice(0, p.length, ...p.filter((m) => m.name !== 'V-ups')));
     const st = load(his, { intensity: { 'Hollow body hold': { level: 1 } }, deletedMoves: ['V-ups'] });
     const has = (name) => app.findExerciseByName(st.routine, name);
     if (!has('His own move')) errs.push(where + 'his own move is gone');
     if (has('V-ups')) errs.push(where + 'a move he deleted is back');
+    if (old.version > 5 && st.routine.structure.sliders.moves.join() !== '4,9') errs.push(where + 'his range of the moves slider is not kept');
     if (has('Dead bug').dose.amount !== bug.dose.amount) errs.push(where + 'a dose he changed is not kept');
     if ((st.intensity['Hollow body hold'] || {}).level !== 1) errs.push(where + 'a ladder step is lost');
   });

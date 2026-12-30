@@ -926,10 +926,13 @@ function migrateRoutineV26(r, seed) {
     (bars.includes(ex.name) || /\b(barbell|(hex|trap|ez) bar)\b/i.test(ex.name))).forEach((ex) => { ex.bar = BAR_LB; });
 }
 
-// `structure` is the text on how sessions are made, for the Coach, and never edited: the seed's, whole. After a change
-// of that text this step takes the new version's number, and the old one goes out.
+// `structure` is the text on how sessions are made, for the Coach: the seed's, whole, but for the range of the moves slider,
+// which he may have set in the raw editor. After a change of that text this step takes the new version's number, and the old one goes out.
 function migrateRoutineV27(r, seed) {
-  if (seed && seed.structure) r.structure = deepClone(seed.structure);
+  if (!seed || !seed.structure) return;
+  const range = movesRange(r);
+  r.structure = deepClone(seed.structure);
+  if (Array.isArray(range) && range.length === 2) r.structure.sliders.moves = range.slice();
 }
 
 // What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.

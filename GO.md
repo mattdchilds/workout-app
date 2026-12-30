@@ -78,6 +78,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Found: asked where to tap for twelve things it had some four right, as its notes told of the screen before v4.14 and v4.17 ("Adjust-session panel"), and it knew no way back to an old routine.
   Mended (SPEC v4.21.1): asked the same again, all twelve right. And "your routine is updated" stood under a change for today only.
   Proof: those questions before and after; `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2) with a new check in `coachTold`, seen to fail on a copy with one wrong label.
+  Codex: one find, true, mended before the push: the new text for the Coach would have reset a range of the moves slider set in the routine editor (`oldInstalls` looks at it now).
   To ask it again: `app.js` in Node with `fetch` handing the body of `/ask` to `serve.ask_claude` in a hidden Python; one question is some 72,000 characters of his plan, so a handful, not dozens.
   The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: OpenAI, which gets the same new text; his own data, his phone.
 
