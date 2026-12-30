@@ -16,57 +16,57 @@ What waits on your eyes or a decision. Delete an entry once answered.
 
 Candidate free-time work, one line each.
 
-- **Some moves never come up in any session.** With the seed's own settings 12 of the 41 pool moves in 60 sessions at the gym, 5 at home (Copenhagen plank,
+- [low] **Some moves never come up in any session.** With the seed's own settings 12 of the 41 pool moves in 60 sessions at the gym, 5 at home (Copenhagen plank,
   Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
-- **The goal tags on the cards are printed very small.** 10 and 11 px, where `I:/go/DESIGN.md` wants 12. At 12 a Gym tab of 32 lines of tags gets 3 more and is
+- [low] **The goal tags on the cards are printed very small.** 10 and 11 px, where `I:/go/DESIGN.md` wants 12. At 12 a Gym tab of 32 lines of tags gets 3 more and is
   some 130 of 3,900 px longer (measured, the seed's moves). Fewer tags a card would pay for it. He would notice: a proposal.
-- **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, "Update move: X (name)" without the new name, and field names out of the
+- [low] **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
+- [low] **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, "Update move: X (name)" without the new name, and field names out of the
   code ("also why", "goalScores"). Its words beside it do say all that. A proposal.
-- **A move set to Always can push a better one out.** Face pulls on Always took the deadlift out of that day's session and brought the leg curl in: seen by running it on made-up
+- [low] **A move set to Always can push a better one out.** Face pulls on Always took the deadlift out of that day's session and brought the leg curl in: seen by running it on made-up
   data. By reading: each move picked makes the others of its section count for less, and Always goes first. A proposal.
-- **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
-- **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
+- [low] **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
+- [low] **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
   behind the dots, Settings would be five rows. A proposal.
-- **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
+- [low] **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
   names of the rest make each question longer: a proposal.
-- **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
+- [low] **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
   works on the main moves only; for some that much is no matter: a proposal.
-- **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
-- **A table from the Coach shows as raw bars and dashes.** `coachMarkdown` draws none, and on a phone one hardly fits. By reading; whether the model ever sends
+- [low] **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
+- [low] **A table from the Coach shows as raw bars and dashes.** `coachMarkdown` draws none, and on a phone one hardly fits. By reading; whether the model ever sends
   one is not known. One line in its instructions, a list instead of a table, would do (Claude on the PC has it since v4.21): a proposal, as it steers his Coach.
-- **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
-- **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
+- [low] **Tapping a move in a superset opens the first one.** The controls open below the card, in its order; V-ups, third, were off the screen. A proposal.
+- [low] **At home the number of moves does nothing above 9.** The slider goes to 15, but with the seed's moves a session at home ends at about 8.5, at
   the gym at about 12.5, and nothing on screen says so. Measured in Node on the seed; his own hearts and moves may differ. A line under the slider: a proposal.
-- **Old sessions still hold copies of the athlete profile.** Since v4.15.7 no new ones are made; those logged before keep theirs, in the store and in each
+- [low] **Old sessions still hold copies of the athlete profile.** Since v4.15.7 no new ones are made; those logged before keep theirs, in the store and in each
   backup. Nothing reads them, but to take them out deletes data of his: ask him, or do it with another question.
-- **Long gives the same cool-down as Standard.** At the gym, with the seed's modules: 48 of 48 sessions the same on the real functions in Node, so one
+- [low] **Long gives the same cool-down as Standard.** At the gym, with the seed's modules: 48 of 48 sessions the same on the real functions in Node, so one
   of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
-- **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
+- [low] **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
-- **A move added without goal scores never comes up.** The form starts each score at 0 and takes the move so, and nothing says that no session will pick it. Run in Node on the
+- [medium] **A move added without goal scores never comes up.** The form starts each score at 0 and takes the move so, and nothing says that no session will pick it. Run in Node on the
   seed: in 0 of 40 sessions. A word at Add move, or a score asked for: a proposal.
-- **Two Daily moves have harder steps that nothing reaches.** The wall tibialis raises and the handstand hold stand on the Daily tab only, which shows no Harder
+- [low] **Two Daily moves have harder steps that nothing reaches.** The wall tibialis raises and the handstand hold stand on the Daily tab only, which shows no Harder
   on purpose (v4.8.5); the Coach alone can raise their doses. The steps could go, or Harder come back for those two: a proposal.
-- **Most warm-up moves have no Explain button.** It shows only where a warm-up card opens, for a move with harder steps on the Gym tab. Chin tucks or nerve glides
+- [low] **Most warm-up moves have no Explain button.** It shows only where a warm-up card opens, for a move with harder steps on the Gym tab. Chin tucks or nerve glides
   can only be asked of the Coach by typing. By reading. He would notice: a proposal.
-- **The dot on Harder never lights for warm-up moves.** It counts in the log of the gym sessions, where a warm-up group has no doses. By reading. It may be right so: a proposal.
-- **A block folded in the look ahead is folded today too.** Both go by one list of folds, though a fold is meant to be of its day. By reading. He
+- [low] **The dot on Harder never lights for warm-up moves.** It counts in the log of the gym sessions, where a warm-up group has no doses. By reading. It may be right so: a proposal.
+- [low] **A block folded in the look ahead is folded today too.** Both go by one list of folds, though a fold is meant to be of its day. By reading. He
   may be used to it: a proposal.
-- **Clear all data leaves the OpenAI key on the phone.** It asks "Erase all data", but only Remove key takes the key out. By reading. It may be handy
+- [low] **Clear all data leaves the OpenAI key on the phone.** It asks "Erase all data", but only Remove key takes the key out. By reading. It may be handy
   when he only wants to start over, so either it goes too or the question says that it stays: a proposal.
-- **The page for a failed start speaks the code's language.** "seed fetch 404. Try reloading.", with no button to do so. Seen by running it. Plain words
+- [low] **The page for a failed start speaks the code's language.** "seed fetch 404. Try reloading.", with no button to do so. Seen by running it. Plain words
   and a button: a proposal. Rare, as the files are kept on the phone.
-- **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick only once since v4.18.11. With 300 sessions and ten old routines (1.1 MB) that one save is
+- [low] **Taps get slower as the history of sessions grows.** Each tap saves all of it again, a tick only once since v4.18.11. With 300 sessions and ten old routines (1.1 MB) that one save is
   some 56 of the 105 ms of a tick, on this PC at a quarter of its speed. Mend: the two logs and the old routines under a key of their own, written only when they
   change. It touches the backup, two open copies and Clear, so not before he has a year behind him, or says that it is slow.
-- **The Coach cannot see the warm-up of the Daily tab.** It is told today's gym session and the Daily practice moves only, and since v4.19 the warm-up cards may
+- [low] **The Coach cannot see the warm-up of the Daily tab.** It is told today's gym session and the Daily practice moves only, and since v4.19 the warm-up cards may
   hold other moves on each tab. By reading. A line more in each question: a proposal.
-- **Routine history opens to an empty row when there is none.** The row in Settings says "none" and opens all the same, on nothing. By reading. Rare: any change to the routine fills it.
+- [low] **Routine history opens to an empty row when there is none.** The row in Settings says "none" and opens all the same, on nothing. By reading. Rare: any change to the routine fills it.
 
-- **What the Coach writes beside an edit is never shown, when OpenAI answers.** (Claude on the PC gives both in one.) `coachRun` shows only the text of its last answer; OpenAI's docs call the text before a tool call a
+- [low] **What the Coach writes beside an edit is never shown, when OpenAI answers.** (Claude on the PC gives both in one.) `coachRun` shows only the text of its last answer; OpenAI's docs call the text before a tool call a
   passing remark, so mostly nothing is lost. Asked two things at once, the Coach may answer one of them there. By reading, never seen (no key here): a proposal.
-- **A change the Coach fails to make is explained in code.** After two wrong tries he reads "I could not build a valid change: set_goal_weight: no goal ...". Seen by running
+- [low] **A change the Coach fails to make is explained in code.** After two wrong tries he reads "I could not build a valid change: set_goal_weight: no goal ...". Seen by running
   it. Plain words, or only that it did not work: a proposal.
 
 ## Done and dead ends
