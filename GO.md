@@ -73,7 +73,7 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
-- **2026-12-30, Check, bugs: corners rarely used, by reading (v4.21.3).** Free time: the queue was empty. Read whole: the planner, the module blocks, doses, cards, ticks, the day's end, the log,
+- **2026-12-30, Check, bugs: corners rarely used, by reading (v4.21.3).** Free time: the queue was empty. Read, but for some small helpers: the planner, the module blocks, doses, cards, ticks, the day's end, the log,
   backups, history, the Moves and Settings tabs, how the Coach is reached and what it is told. Not read: the Coach's tools, the validator, the old migrations, `sw.js`.
   Found: a range of the moves slider set in the routine editor held for the slider only; the number was kept within 3 to 15. In Node: range 3 to 20, 18 was 15 after a start; range 4 to 9, the slider
   said 9 and the session had 10. Mended in `normalizeState`; the same tries come out right. Whether he ever set a range is not known.
