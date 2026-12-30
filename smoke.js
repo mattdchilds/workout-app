@@ -67,6 +67,7 @@
  *     a wrong one is not proposed, the Coach is told what was wrong and may try once more (`coachFails`, once);
  *   - Claude on the PC is asked before OpenAI, which gets the question whole when the PC gives no answer, with a line that
  *     says so; with neither he reads why (`coachPc`, once);
+ *   - markup in what the Coach says or proposes stays text on every tab, before and after Apply (`coachMarkup`, once);
  *   - Explain and Coach review ask the Coach what they say, and Discard drops what it proposes (once);
  *   - what he types for the Coach outlives a look at another tab and a question that got no answer, and an
  *     answer leaves alone what he is typing on another tab (once);
@@ -262,11 +263,12 @@ function inPage() {
   const undo = () => { tab('settings'); tap('[data-action="rollback"]'); };
   // Stand in for Claude on the PC, which no test may reach: away, until a check puts its answers to /ask in `onPc`.
   let onPc = null;
+  let pcStatus = { ok: true, ai: true };
   const web = window.fetch;
   window.fetch = async (url, opts) => {
     if (String(url).indexOf(COACH_PC) !== 0) return web(url, opts);
     if (!onPc) throw new TypeError('Failed to fetch');
-    return new Response(JSON.stringify(String(url) === COACH_PC + '/status' ? { ok: true, ai: true } : onPc(JSON.parse(opts.body))));
+    return new Response(JSON.stringify(String(url) === COACH_PC + '/status' ? pcStatus : onPc(JSON.parse(opts.body))));
   };
   // Stand in for OpenAI: `answer` gets each request, its `input` without what the Coach is told first, and gives what comes
   // back, a whole Response where it is no plain answer. Returns what ends it.
@@ -1028,6 +1030,43 @@ function inPage() {
       return errs;
     },
     // Claude on the PC answers first, OpenAI when it does not, and with neither he reads why and has his question back.
+    async coachMarkup() {
+      const errs = [];
+      const X = '<img src=x data-evil><script data-evil></script>"\' data-evil="';
+      const look = (where) => { if ($('[data-evil]')) errs.push('markup from the Coach is made part of the page: ' + where); };
+      const goal = trainingGoal().id;
+      const { moves, dailyModules } = state().routine.blocks;
+      const move = { name: 'Move ' + X, section: moves[0].section, why: X, muscle: X, goalScores: { [goal]: 9 }, enjoyment: 6, bar: 45,
+        dose: { sets: 3, amount: 5, unit: 'reps', weight: 95, tempoNote: X } };
+      const module = { id: 'smoke ' + X, name: 'Module ' + X, role: dailyModules[0].role, contexts: dailyModules[0].contexts,
+        moves: [{ name: 'Daily ' + X, why: X, dose: { sets: 1, amount: 5, unit: 'reps', tempoNote: X }, goals: [goal] }] };
+      const edits = [['add_goal', { name: 'Goal ' + X, kind: 'training', weight: 10 }], ['add_tag', { name: 'Tag ' + X }], ['add_move', { move }],
+        ['add_module', { block: 'daily', module }]];
+      const ask = async (what, answer) => {
+        onPc = () => answer;
+        tab('coach');
+        tap('[data-action="coach-new"]');
+        type('#coach-input', 'smoke question');
+        tap('[data-action="coach-send"]');
+        await answered();
+        look(what);
+      };
+      await ask('the reason for no answer', { ok: false, error: X });
+      if (!($('.errors.show') || { textContent: '' }).textContent.includes(X)) errs.push('the reason for no answer is not shown as it came');
+      const before = JSON.stringify(state().routine);
+      await ask('words and a proposal', { ok: true, output: edits.map(([name, args], i) => toolCall(String(i), name, args))
+        .concat(says('**' + X + '**\n- `' + X + '`\n# ' + X)) });
+      if ($$('.coach-pending li').length !== edits.length) errs.push('not all edits with markup are proposed');
+      if (JSON.stringify(state().routine) !== before) errs.push('the routine is changed without Apply');
+      tap('[data-action="coach-apply"]');
+      if (!state().routine.blocks.moves.some((m) => m.name === move.name)) errs.push('the move with markup is not in the routine');
+      ['today', 'daily', 'moves', 'coach', 'settings'].forEach((t) => { tab(t); look('the tab ' + t); });
+      onPc = null;
+      undo();
+      tab('coach');
+      tap('[data-action="coach-new"]');
+      return errs;
+    },
     async coachPc() {
       const errs = [];
       const Q = 'smoke question';
@@ -1073,6 +1112,12 @@ function inPage() {
       await ask('a wrong edit, then a PC without time', [gives(wrong), { ok: false, error: 'Claude has no time now' }], { chat: 'By OpenAI.', paid: 1, notes: noTime });
       await ask('the same chat with the PC still busy', [{ ok: false, error: 'Claude is busy' }], { goesOn: true, chat: 'By OpenAI.', paid: 1, notes: noTime });
       await ask('an empty answer of the PC', [gives()], { chat: 'By OpenAI.', paid: 1, notes: 'Claude gave no answer: OpenAI answers' });
+      const status = pcStatus;
+      pcStatus = { ok: true, ai: false };
+      await ask('a PC without Claude', [], { chat: 'By OpenAI.', paid: 1, notes: 'No Claude on the PC: OpenAI answers' });
+      pcStatus = { ok: false, error: 'Not you' };
+      await ask('a PC that refuses', [], { chat: 'By OpenAI.', paid: 1, notes: 'Not you: OpenAI answers' });
+      pcStatus = status;
       onPc = null;
       await ask('a PC that is away', [], { chat: 'By OpenAI.', paid: 1, notes: 'PC not reached: OpenAI answers' });
       end();
@@ -2415,6 +2460,7 @@ async function main() {
     await test('coachTyping');
     await test('coachFails');
     await test('coachPc');
+    await test('coachMarkup');
     await test('coachButtons');
     await ev('__smoke.coachAsk(), __smoke.coachAnswer()');
     trail.push('(the Coach proposed changes, applied)');

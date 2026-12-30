@@ -2903,3 +2903,10 @@ The cache is `tumble-trainer-v4.21.1`; the data version is 27.
   `migrateRoutineV27` brings it; it is the old V24 step, which did the same and is out.
 - **A change for today only no longer says "your routine is updated"** when applied, but "Applied, for today only. (Undo with Clear on the Gym tab.)".
 - `smoke.js` looks at it (`coachTold`): each label the Coach is told of in double quotes is read on some tab.
+
+## v4.21.2 — The right reason when the PC has no Claude
+
+The cache is `tumble-trainer-v4.21.2`; no data-schema change.
+
+- **"PC not reached" stood there also when the PC had answered**, but has no Claude or refuses the caller. Now the line gives that reason ("No Claude on the PC: OpenAI answers").
+- `smoke.js` looks at it (`coachPc`), and that markup in what the Coach says or proposes stays text on every tab (`coachMarkup`).

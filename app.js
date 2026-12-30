@@ -5292,12 +5292,14 @@ async function coachFetch(key, instructions, input, tools) {
   try { return await res.json(); } catch (e) { throw { coachKind: 'network' }; }   // cut off on its way
 }
 
-// Is there a Claude on the PC, and is the PC within reach (on, with Tailscale on here)?
-async function coachPcThere() {
+// Why no Claude on the PC can be asked: '' when one can. Not reached: the PC is off, or Tailscale is, here or there.
+const PC_AWAY = 'PC not reached';
+async function coachPcAway() {
   try {
     const res = await fetch(COACH_PC + '/status', { signal: AbortSignal.timeout(4000) });
-    return !!(await res.json()).ai;
-  } catch (e) { return false; }
+    const data = await res.json();
+    return data.ai ? '' : data.error || 'No Claude on the PC';
+  } catch (e) { return PC_AWAY; }
 }
 
 // The same question to Claude on the PC. It keeps nothing, so the whole talk goes along each time, as plain text.
@@ -5343,15 +5345,15 @@ async function coachRun() {
   let invalidRetries = 0;
   let closed = false;
   try {
-    let pc = await coachPcThere();
-    let why = 'PC not reached';
+    let why = await coachPcAway();
+    let pc = !why;
     for (let iter = 0; iter < COACH_MAX_ITERS; iter++) {
       let data = null;
       if (pc) {
         try { data = await coachPcFetch(instructions, input, COACH_TOOLS); }
         catch (e) {
           pc = false;
-          why = (e && e.coachPc) || why;
+          why = (e && e.coachPc) || PC_AWAY;
           input = questions();                              // nothing is staged yet: the PC's edits end the loop
           invalidRetries = 0;
         }

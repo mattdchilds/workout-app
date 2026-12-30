@@ -71,6 +71,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-30, Check, security: the Coach's new way through the PC (v4.21.2).** Free time: the queue was empty. That way is newer than the last security check.
+  By running, in a hidden browser with a stand-in for the PC: markup in its words, its reasons, an added move, goal, tag, family and Daily module, before and after Apply, on every tab; names that are no text, odd
+  arguments, `__proto__` in a patch; markup in the stored `bar`, `was` and weight. Nothing ran or became part of the page, and nothing changed without Apply. No check of that was in `smoke.js`: now `coachMarkup`.
+  By reading, nothing found: the PC's server answers only his own login and pages of this address, and gives Claude the web search and no other tool; the OpenAI key never goes to it.
+  Found beside it and mended: "PC not reached" stood there also when the PC had answered, but had no Claude or refused (`coachPcAway`).
+  Proof: `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2) with both; the new checks were not run on the old `app.js`.
+  Tried with the real Claude, left: that server turns "@" into " at ", so a move with "@" in its name is missed at the first try; the second got it right.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: the server tried from outside, his phone, his own data.
+
 - **2026-12-29, Check, bugs: the Coach by Claude, asked for real (v4.21.1).** Free time: the queue was empty. No real model had been asked more than three questions here.
   26 questions to the real Claude, in the form and with the settings of his PC's server (its own `ask_claude`), on the seed with a made-up month of training: change, swap or rename a move, 20 minutes only,
   a sore back, undo that, 70 kg, what did I do on Monday, Coach review, Find a harder move... All its edits were valid at the first try and did what was asked; it asks for approval, says what it cannot do, and
@@ -194,26 +203,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Left on purpose: buttons of 32 and 36 px, set dots of 24: Chromium gives a finger beside them to the button (see the dead end on tap areas), not tried again for each.
   The size of the tags: Menu. Not covered: a real phone in bright light; the two error screens.
 
-- **2026-12-28, free time: the notes, true or outdated (no release).** The queue was empty. `REDESIGN.md`, `HOW-TO-RUN.txt` and the top of `SPEC.md` had not been looked at for this.
-  `REDESIGN.md` (562 lines) was called the plan of record, but told of things long gone: the 24 h feedback, a Coach locked out of three blocks, a skills panel never built.
-  `AGENT.md` now says not to go by it; whether it may go is a question (For Matthew). Its one rule that stood in no guide is in `AGENT.md` now: same state, same session.
-  `HOW-TO-RUN.txt` had an old folder and no word of `smoke.js`, nor that to clear the site's data on the phone wipes all his apps at that address.
-  Proof: by reading, each phase of the plan has its section in `SPEC.md` or is under **In short** as never built; the rule holds in `app.js` (no `Math.random`, no clock in the planner);
-  every name in backquotes in `AGENT.md` is in the code, by a script. Both patches under For Matthew still fit (`git apply --check`). `smoke.js` passes (2 days, seed 1).
-  No app file changed.
-
-- **2026-12-28, free time: no tool of the Coach's twice (v4.18.9).** The queue was empty. From the Menu.
-  The three `..._daily_move` tools were the `..._module_move` ones for the Daily block. Out they went, with the lines on them in the prompt; the note
-  that Daily doses stay light moved into the shape of a module move. The tools sent with each question: 24 are 21, 20.2 thousand characters 16.7.
-  Proof: six edits of a Daily move (three of them refused) by the old tools and by the ones left, on the real functions in Node: the same routine, the
-  same line in the proposal. `smoke.js` passes (2 days, seed 1) with its new check in `coachTold`: each tool the Coach is told of or offered is one
-  the app knows; that check was not run on a broken copy. Both patches under For Matthew still fit (`git apply --check`), not tested anew.
-  Looked at with it, by reading, nothing found: the talk with OpenAI, the block builders, the notes on the rules that the seed sends to the Coach.
-  Not covered: the real OpenAI (no key here), so whether the model edits Daily moves as readily as before. Should it not, look here first.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -259,6 +251,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - The store after a year is about 1 MB of the 5 MB his apps share, and a session is built in 5 ms on this PC: no need to save there.
 
 **Open, too rare to mend so far**
+- Should the Coach not edit Daily moves readily: since v4.18.9 it has only the `..._module_move` tools for them.
 - A move renamed in the raw editor is a new move. A module whose id and name the Coach changes in one go loses today's tick.
 - A move that takes the name of one done today shows as done for that day, and rolled back the same day such moves may lose a tick; so may one renamed
   and deleted in one go. The steps are right (v4.15.8).
@@ -270,7 +263,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
-- Security 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
+- Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
