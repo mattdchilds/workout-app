@@ -629,6 +629,22 @@ function inPage() {
         .forEach((n) => errs.push('the Coach is told of a tool it does not have: ' + n));
       tools.filter((n) => applyCoachTool(n, { block: 'daily' }, coachTrialBase()).error === n + ': unknown tool')
         .forEach((n) => errs.push('the Coach is offered a tool that does nothing: ' + n));
+      // What it says is on the screen is there, on one tab or another, with all opened that opens.
+      this.back(was);
+      Object.assign(ui, { adjustOpen: true, openMoves: new Set(state().routine.blocks.moves.map((m) => m.name)), openSettings: new Set(['coach', 'data', 'history', 'editor']) });
+      coachDoes([['tweak_today_remove', { name: toDo()[0].name }]]);
+      const seen = ['today', 'daily', 'moves', 'coach', 'settings'].map((view) => {
+        tab(view);
+        if (view === 'today') {
+          const cards = $$('[data-action="expand"]').length;
+          for (let i = 0; i < cards; i++) if (!document.body.innerText.includes('Harder')) $$('[data-action="expand"]')[i].click();
+        }
+        return document.body.innerText;
+      }).join('\n').toLowerCase();
+      COACH_SCREEN.join('\n').match(/"[^"]+"/g).filter((label) => !seen.includes(label.slice(1, -1).toLowerCase()))
+        .forEach((label) => errs.push('the Coach tells of ' + label + ', which is nowhere on the screen'));
+      ui.adjustOpen = false;
+      [ui.openMoves, ui.openSettings, ui.expanded].forEach((s) => s.clear());
       if (coachSystemPrompt().includes('Auto-completed')) errs.push('the Coach reads "Auto-completed" as a note of his');
       this.back(was);
       return errs;

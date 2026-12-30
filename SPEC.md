@@ -2892,3 +2892,14 @@ The cache is `tumble-trainer-v4.21.0`; no data-schema change. His to-do b39a, as
 - **Its edits are staged like OpenAI's**, through the same checks, with one more try after a wrong one. It gives them in the same answer as its words, so there is no second round.
 - **The Coach opens without a key.** The page "Set up the Coach" is gone; with neither a PC nor a key the question goes back into its box, with "Add key" beside the reason.
 - `smoke.js` looks at it (`coachPc`), with a stand-in for the PC: no test reaches the real one.
+
+## v4.21.1 — The Coach knows where things are on the screen
+
+The cache is `tumble-trainer-v4.21.1`; the data version is 27.
+
+- **Asked where something is, the Coach went by the screen as it was before v4.14 and v4.17**: an "Adjust-session panel", a heart that cycles, and no way to get an old routine back or
+  to see the next session. Asked for twelve things by the real Claude, it had about four right. Its instructions now have a short list of what stands where (`COACH_SCREEN`), and it has all twelve.
+- **The text on how sessions are made (`structure`) no longer speaks of that panel, that heart or the superset bias**, which has no control. It is in the routine of each install, so
+  `migrateRoutineV27` brings it; it is the old V24 step, which did the same and is out.
+- **A change for today only no longer says "your routine is updated"** when applied, but "Applied, for today only. (Undo with Clear on the Gym tab.)".
+- `smoke.js` looks at it (`coachTold`): each label the Coach is told of in double quotes is read on some tab.

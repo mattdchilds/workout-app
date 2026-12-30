@@ -48,7 +48,7 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV3`…`V26`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
+- **Migrations**: `migrateRoutineV3`…`V27`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
   repair). A step that a later one undoes goes out.
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
@@ -178,6 +178,8 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - A logged session has its own copy of the settings, without the athlete profile (`finishSession`, v4.15.7); intent and dials by `stampDay`.
 
 **The Coach**
+- A button or label that moves or gets another name: change it in `COACH_SCREEN` too, from which the Coach says where things are (v4.21.1). `structure` in the
+  seed goes to the Coach as well: after a change of its text `migrateRoutineV27` takes the new version's number.
 - A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
 - What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
 - What the Coach is told goes in the first message of `input`, never in the field `instructions`: the model charges that in full in every round (v4.19).

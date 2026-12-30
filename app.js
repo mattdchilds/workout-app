@@ -910,11 +910,6 @@ function migrateRoutineV23(r, seed) {
   });
 }
 
-// `structure` is the text on how sessions are made, for the Coach, and never edited: the seed's, whole.
-function migrateRoutineV24(r, seed) {
-  if (seed && seed.structure) r.structure = deepClone(seed.structure);
-}
-
 // Schema 25: the warm-up moves that load a region say so, so that a dial at Skip keeps them out: the two pulse raisers are
 // jumps, the wrist rocks put weight on the hands, leg lifts pull on the lower back. Never overwrites loads that are there.
 function migrateRoutineV25(r, seed) {
@@ -931,6 +926,12 @@ function migrateRoutineV26(r, seed) {
     (bars.includes(ex.name) || /\b(barbell|(hex|trap|ez) bar)\b/i.test(ex.name))).forEach((ex) => { ex.bar = BAR_LB; });
 }
 
+// `structure` is the text on how sessions are made, for the Coach, and never edited: the seed's, whole. After a change
+// of that text this step takes the new version's number, and the old one goes out.
+function migrateRoutineV27(r, seed) {
+  if (seed && seed.structure) r.structure = deepClone(seed.structure);
+}
+
 // What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.
 // Seed edits alone never reach an install that has its routine already. A number missing here had a step that changes nothing any more.
 const MIGRATIONS = [
@@ -938,7 +939,7 @@ const MIGRATIONS = [
   [6, (r, seed) => { try { return migrateRoutineV6(r, seed); } catch (e) { return deepClone(seed); } }],
   [8, migrateRoutineV8], [11, migrateRoutineV11], [12, migrateRoutineV12], [14, migrateRoutineV14], [15, migrateRoutineV15],
   [16, migrateRoutineV16], [17, migrateRoutineV17], [18, migrateRoutineV18], [19, migrateRoutineV19], [21, migrateRoutineV21],
-  [23, migrateRoutineV23], [24, migrateRoutineV24], [25, migrateRoutineV25], [26, migrateRoutineV26]
+  [23, migrateRoutineV23], [25, migrateRoutineV25], [26, migrateRoutineV26], [27, migrateRoutineV27]
 ];
 function updateRoutine(routine, seed) {
   let r = routine;
@@ -5099,6 +5100,28 @@ function dayKeyDiff(a, b) {
   return Math.round((dayKeyToUtc(b) - dayKeyToUtc(a)) / 86400000);
 }
 
+// What stands where on the screen, for "where do I ...?". Whatever is in double quotes is read there, letter by letter
+// (`coachTold` in smoke.js looks): change a label, change it here.
+const COACH_SCREEN = [
+  '- Tabs at the bottom: "Gym", "Daily", "Moves", "Coach", "Settings".',
+  '- Top of the Gym and Daily tab: six gauges for how the athlete is today, "Shins", "Knee", "Foot", "Back", "Wrist", "Energy".',
+  '  A tap takes the next level: full = good, half = light, empty = skip ("Energy": three bars high, two normal, one low).',
+  '- The three dots at the top right of those two tabs open what is set less often. For today: "Class within 24 h" and',
+  '  "Session intent" (one of them "Short"). For good: "Number of moves", "Gymnastics classes this week", "Training location"',
+  '  (a tap changes At gym to At home) and the goal weights. On the Gym tab also "Coach review" and "Next session ▶", which',
+  '  shows the sessions to come.',
+  '- Settings has the same controls for good, and "Auto superset", which is only there.',
+  '- The button beside the title of the Warm-up, the Cool-down and the Daily block sets its length: Short, Standard, Long.',
+  '- A tap on a card of the Gym tab opens it: "▼ Easier" and "▲ Harder" go one step along its ladder, "Explain" asks you.',
+  '  The Daily tab has no Easier or Harder.',
+  '- A tap on a row of the Moves tab opens it: five hearts and "Always" (enjoyment), "On", "No superset", "Delete".',
+  '- Rows in Settings that open: "Coach" (the athlete profile), "Backup", "Routine history" (each of the last 10 routines has',
+  '  "Roll back"; also the way to undo what was applied), "Routine editor".',
+  '- Edits of yours for today only, once applied: "Clear", at the top of the Gym tab, takes them all back. It leaves the',
+  '  gauges and the session intent as they are.',
+  '- There is no button to finish a session: the day ends by itself at midnight and is logged then.'
+];
+
 function coachSystemPrompt() {
   return [
     'You are the in-app training coach for "Tumble Trainer", a gymnastics-and-strength workout PWA.',
@@ -5151,6 +5174,9 @@ function coachSystemPrompt() {
     '  daily tab these gate on the readiness check-in only), progression, dose.weight. A daily move whose only',
     '  training goals are all at weight 0 and which has no care goal is HIDDEN from the tab.',
     '- A module, or a move in one, cannot be switched off (no "disabled", no enjoyment): to leave it out, delete it.',
+    '',
+    'ON THE ATHLETE\'S SCREEN (when you say where something is, use these names; do not guess at others):',
+    COACH_SCREEN.join('\n'),
     '',
     'TODAY-ONLY SESSION TWEAKS:',
     '- tweak_today_remove { name }, tweak_today_add { name }, tweak_today_dose { name, dose } and',
@@ -5488,7 +5514,9 @@ function coachApplyPending() {
   // v4.8.8: today-only tweaks (as they were when no tweak tool ran). After the renames, as they have the new names already.
   state.sessionTweaks = trial.sessionTweaks;
   completeFull();
-  say('Applied — your routine is updated. (Undo via Settings → Routine history.)' +
+  const today = p.calls.every((c) => c.name.indexOf('tweak_today_') === 0);
+  say((!today ? 'Applied — your routine is updated. (Undo via Settings → Routine history.)'
+    : 'Applied, for today only.' + (sessionTweaksActive(state) ? ' (Undo with Clear on the Gym tab.)' : '')) +
     (misfits.length ? '\n\nLeft out, as it no longer fits your routine as it is now:\n' + misfits.join('\n') : ''));
   saveState();
   render();

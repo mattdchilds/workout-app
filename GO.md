@@ -21,7 +21,10 @@ Candidate free-time work, one line each.
 - **The goal tags on the cards are printed very small.** 10 and 11 px, where `I:/go/DESIGN.md` wants 12. At 12 a Gym tab of 32 lines of tags gets 3 more and is
   some 130 of 3,900 px longer (measured, the seed's moves). Fewer tags a card would pay for it. He would notice: a proposal.
 - **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
-- **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, and field names out of the code ("also why", "goalScores"). A proposal.
+- **A move the Coach wants to add shows no dose.** The proposal says "Add move: X" without it, "Update move: X (name)" without the new name, and field names out of the
+  code ("also why", "goalScores"). Its words beside it do say all that. A proposal.
+- **A move set to Always can push a better one out.** Face pulls on Always took the deadlift out of that day's session and brought the leg curl in: seen by running it on made-up
+  data. By reading: each move picked makes the others of its section count for less, and Always goes first. A proposal.
 - **The look ahead says twice which session it shows.** "Preview, Session 2, Day B" stands in the header and in the row under it. A proposal.
 - **Settings and the dots show the same sliders twice.** Number of moves, classes, tags, location and goal weights stand in both, on purpose. With them only
   behind the dots, Settings would be five rows. A proposal.
@@ -67,6 +70,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-29, Check, bugs: the Coach by Claude, asked for real (v4.21.1).** Free time: the queue was empty. No real model had been asked more than three questions here.
+  26 questions to the real Claude, in the form and with the settings of his PC's server (its own `ask_claude`), on the seed with a made-up month of training: change, swap or rename a move, 20 minutes only,
+  a sore back, undo that, 70 kg, what did I do on Monday, Coach review, Find a harder move... All its edits were valid at the first try and did what was asked; it asks for approval, says what it cannot do, and
+  puts a proposal up again after another message. 5 to 21 s each.
+  Found: asked where to tap for twelve things it had some four right, as its notes told of the screen before v4.14 and v4.17 ("Adjust-session panel"), and it knew no way back to an old routine.
+  Mended (SPEC v4.21.1): asked the same again, all twelve right. And "your routine is updated" stood under a change for today only.
+  Proof: those questions before and after; `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2) with a new check in `coachTold`, seen to fail on a copy with one wrong label.
+  To ask it again: `app.js` in Node with `fetch` handing the body of `/ask` to `serve.ask_claude` in a hidden Python; one question is some 72,000 characters of his plan, so a handful, not dozens.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: OpenAI, which gets the same new text; his own data, his phone.
 
 - **2026-12-29, his to-do b39a: the Coach is Claude on his PC, else OpenAI (v4.21.0).** On his plan, through the server his Meal Planner already runs (port 8445), so he has nothing to
   switch on: that server answers every page of this address, and Chrome's leave to reach the PC is given to the address too. A server of its own would have wanted a setup by him.
