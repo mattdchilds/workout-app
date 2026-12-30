@@ -100,7 +100,9 @@ const ui = {
   // The add-a-move form: what is typed and ticked in it, by box (boxKey), why it was refused, and if it is open.
   newMove: { boxes: {}, errors: [], open: false },
   // Typed in Settings and not saved yet: the key, and the routine as { base: the one it was typed on, text, scroll, errors }.
+  // keyError: why the key could not be saved.
   keyDraft: '',
+  keyError: '',
   routineDraft: null
 };
 
@@ -1120,10 +1122,20 @@ function normalizeState(obj) {
 let savedText = null;              // the stored text as this copy of the app last wrote or read it
 let saveError = '';                // why the last save failed; render() shows it until one succeeds
 
+// render() calls it, and so does a save after which nothing is drawn anew.
+function showSaveError() {
+  const header = document.getElementById('app-header');
+  const old = header.querySelector('.errors');
+  if (old) old.remove();
+  if (saveError) header.insertAdjacentHTML('beforeend', '<div class="errors show">' + saveError + '</div>');
+}
+
+function notSaved(e) { return 'Not saved' + (e && e.name === 'QuotaExceededError' ? ': storage full' : ''); }
+
 function saveState() {
   const text = JSON.stringify(state);
   try { localStorage.setItem(V2_KEY, text); savedText = text; saveError = ''; }
-  catch (e) { saveError = 'Not saved' + (e && e.name === 'QuotaExceededError' ? ': storage full' : ''); }
+  catch (e) { saveError = notSaved(e); }
 }
 
 // v4.13.4: the app can be open twice (installed and in a browser tab) on the one store. What the other
@@ -1966,6 +1978,9 @@ function scoreMove(move, goals) {
   });
   return total;
 }
+
+// Has the move a score for any training goal? Without one no session picks it, but on Always (selectMoves).
+function hasScore(move) { return Object.values(move.goalScores || {}).some((v) => v > 0); }
 
 // The training goal id a move leans on most (ties -> earliest in routine.goals);
 // null when the move has no positive score. Drives the primary chip + rest target.
@@ -2914,9 +2929,7 @@ function render(changed) {
     renderHeader(build, inPreview());
   }
   view.classList.toggle('is-preview', state.view === 'today' && inPreview());
-  if (saveError) {
-    document.getElementById('app-header').insertAdjacentHTML('beforeend', '<div class="errors show">' + saveError + '</div>');
-  }
+  showSaveError();
   syncRestTicker();
   window.scrollTo(0, y);
 }
@@ -3951,6 +3964,7 @@ function addMove() {
     const v = el ? Math.round(+el.value) : 0;
     if (v > 0) move.goalScores[gg.id] = clamp(v, 0, 10);
   });
+  if (!hasScore(move)) { showErr(['Score at least one goal.']); return; }
 
   const trial = deepClone(state.routine);
   trial.blocks.moves = (trial.blocks.moves || []).concat([move]);
@@ -4144,6 +4158,7 @@ function renderSettings() {
       '<label for="coach-key">OpenAI API key</label>' +
       '<input type="password" id="coach-key" class="coach-key-input" autocomplete="off" spellcheck="false" placeholder="' +
         (hasKey ? '••••••••' : 'sk-...') + '" value="' + escapeHtml(ui.keyDraft) + '">' +
+      '<div id="coach-key-error" class="errors' + (ui.keyError ? ' show' : '') + '">' + escapeHtml(ui.keyError) + '</div>' +
       '<div class="row">' +
         '<button class="btn primary" data-action="coach-save-key">Save key</button>' +
         (hasKey ? '<button class="btn danger" data-action="coach-clear-key">Remove key</button>' : '') +
@@ -4203,8 +4218,10 @@ function renderSettings() {
 function getOpenAIKey() {
   try { return localStorage.getItem(OPENAI_KEY) || ''; } catch (e) { return ''; }
 }
+// Returns why it could not, or ''.
 function setOpenAIKey(v) {
-  try { if (v) localStorage.setItem(OPENAI_KEY, v); else localStorage.removeItem(OPENAI_KEY); } catch (e) { /* ignore */ }
+  try { if (v) localStorage.setItem(OPENAI_KEY, v); else localStorage.removeItem(OPENAI_KEY); } catch (e) { return notSaved(e); }
+  return '';
 }
 
 // Markdown-lite, line by line on the escaped text: paragraphs, # headings, lists (one step in at most), **bold**,
@@ -4697,6 +4714,7 @@ function applyCoachTool(name, args, trial) {
       trial.routine.blocks = trial.routine.blocks || {};
       trial.routine.blocks.moves = trial.routine.blocks.moves || [];
       if (nameTakenInRoutine(m.name)) return taken(m.name);
+      if (!hasScore(m) && !isAlwaysMove(m)) return err('goalScores must give a training goal more than 0, else no session picks the move');
       trial.routine.blocks.moves.push(deepClone(m));
       return ok('Add move: ' + m.name);
     }
@@ -5549,20 +5567,21 @@ function coachSaveKey() {
   const el = document.getElementById('coach-key');
   const v = ((el && el.value) || '').trim();
   if (!v) return;
-  setOpenAIKey(v);
-  ui.keyDraft = '';
+  ui.keyError = setOpenAIKey(v);
+  ui.keyDraft = ui.keyError ? v : '';
   ui.coach.error = null;
   render();
 }
 
 function coachClearKey() {
-  setOpenAIKey('');
+  ui.keyError = setOpenAIKey('');
   render();
 }
 
 function coachSaveProfile(el) {
   state.settings.coachProfile = (el && el.value) || '';
   saveState();
+  showSaveError();
 }
 
 function renderCoach() {
@@ -6334,16 +6353,34 @@ function setSteps(steps) {
 }
 
 // Take a whole routine from the history or the raw editor. Like a stored one it goes through
-// normalizeState, so an old one is migrated now and not at the next start.
-function adoptRoutine(routine, tagPriority) {
+// normalizeState, so an old one is migrated now and not at the next start. `undone`: the history entries a roll back
+// goes past, newest first, whose steps come back.
+function adoptRoutine(routine, tagPriority, undone) {
   pushHistory();                         // current becomes undoable
   const before = state.routine;
+  const steps = moveNames(before).map((n) => [n, currentLevel({ name: n })]);
   const settings = tagPriority ? Object.assign({}, state.settings, { tagPriority: tagPriority }) : state.settings;
   state = normalizeState(Object.assign({}, state, { routine: routine, settings: settings }));
-  undoRenames(before);
+  const renamed = undoRenames(before);
   renameModules(before);
-  // v4.18.1: what the Coach changed for today of a move that is gone would go to a new move of its name.
   const has = moveNames(state.routine);
+  // Of a move that left several steps, the one it left first. Not of a move this version does not have, under any
+  // name: its step stays, for a roll back to one that does.
+  const back = {};
+  (undone || []).forEach((h) => Object.keys(h.steps || {}).forEach((n) => {
+    const move = findExerciseByName(h.routine, n);
+    const name = has.includes(n) ? n : move && loggedNames(move).find((x) => has.includes(x));
+    if (name) back[name] = h.steps[n];
+  }));
+  setSteps(back);
+  // The entry just made keeps each step that is another now, by the name the move has in it: a ladder that got shorter
+  // lowers one too (normalizeState).
+  const left = Object.assign({}, state.routineHistory[0].steps);
+  Object.values(renamed).forEach((n) => { delete left[n]; });
+  steps.forEach(([n, level]) => { if (currentLevel({ name: renamed[n] || n }) !== level) left[n] = level; });
+  if (Object.keys(left).length) state.routineHistory[0].steps = left;
+  else delete state.routineHistory[0].steps;
+  // v4.18.1: what the Coach changed for today of a move that is gone would go to a new move of its name.
   moveNames(before).filter((n) => !has.includes(n)).forEach((n) => renameTweaks(state.sessionTweaks, n, null));
 }
 
@@ -6369,7 +6406,9 @@ function renameModules(before) {
 
 // v4.13.9: where the routine taken has a move of `before` under a name it had earlier, that is a rename back: its
 // ladder step and what is done of it today go along (renameMove), and the log is read by the dropped name too.
+// Returns { name dropped: name now }.
 function undoRenames(before) {
+  const renamed = {};
   const had = moveNames(before);
   const has = moveNames(state.routine);
   had.filter((n) => !has.includes(n)).forEach((name) => {
@@ -6381,20 +6420,17 @@ function undoRenames(before) {
     if (state.intensity[name]) state.intensity[back] = deepClone(state.intensity[name]);
     else delete state.intensity[back];     // its step from before the rename
     renameMove(name, back);
+    renamed[name] = back;
   });
+  return renamed;
 }
 
 function rollback(hidx) {
   const entry = state.routineHistory[hidx];
   if (!entry) return;
   if (!confirm('Roll back to this routine version?')) return;
-  // The steps left since that version: of a move that left several, the one it left first.
-  const steps = Object.assign({}, ...state.routineHistory.slice(0, hidx + 1).map((h) => h.steps));
   // An entry from before v4.13.3 has no tag priorities: they stay as they are.
-  adoptRoutine(deepClone(entry.routine), entry.tagPriority && deepClone(entry.tagPriority));
-  // Not of a move this version does not have: its step stays, for a roll back to one that does.
-  const has = moveNames(state.routine);
-  setSteps(Object.fromEntries(Object.entries(steps).filter(([n]) => has.includes(n))));
+  adoptRoutine(deepClone(entry.routine), entry.tagPriority && deepClone(entry.tagPriority), state.routineHistory.slice(0, hidx + 1));
   state.dismissed = {};                  // a routine change may invalidate dismissed keys
   state.sessionTweaks = null;            // v4.8.8: tweaks were staged against the replaced routine
   completeFull();

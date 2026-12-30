@@ -44,8 +44,6 @@ Candidate free-time work, one line each.
   of the three steps of that button does nothing. Out with the step, or something more in Long: he would notice, a proposal.
 - [low] **An added move lands out of sight.** The form closes and the list stays where it was, with the new row at the end of its section: some 1,280 px
   down on a phone, seen by running it. Scroll to it, or open its row. He would notice: a proposal.
-- [medium] **A move added without goal scores never comes up.** The form starts each score at 0 and takes the move so, and nothing says that no session will pick it. Run in Node on the
-  seed: in 0 of 40 sessions. A word at Add move, or a score asked for: a proposal.
 - [low] **Two Daily moves have harder steps that nothing reaches.** The wall tibialis raises and the handstand hold stand on the Daily tab only, which shows no Harder
   on purpose (v4.8.5); the Coach alone can raise their doses. The steps could go, or Harder come back for those two: a proposal.
 - [low] **Most warm-up moves have no Explain button.** It shows only where a warm-up card opens, for a move with harder steps on the Gym tab. Chin tucks or nerve glides
@@ -72,6 +70,15 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-30, Menu [medium]: a move added without goal scores never came up (v4.21.4).** Add move now refuses it ("Score at least one goal."), and so does the Coach's `add_move`, but
+  for one on Always. Moves without a score that are in his routine already stay as they are: no row marks them, and the Coach can score them. One scored only for a goal at weight 0 is
+  still taken, as the weight is his to raise. Nor is `update_move` stopped from taking the last score off, or deleting a goal from leaving a move without one.
+  Codex: four finds of its look through the app, all four true (each seen to fail on v4.21.3 first) and mended: a roll back over a rename and a later dose lost the ladder step; so did one of
+  an edit that cut a ladder short; a profile that was not saved said nothing; a key that was not saved was gone from its box.
+  Proof: the new checks (`stepsBack`, and more in `addForm` and `storageFull`) failed on v4.21.3 and pass now; `smoke.js` passes (3 days, seed 1). The line for the Coach has a check too,
+  not run on the old `app.js`. Both messages looked at, 412 px.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
 
 - **2026-12-30, Check, bugs: corners rarely used, by reading (v4.21.3).** Free time: the queue was empty. Read, but for some small helpers: the planner, the module blocks, doses, cards, ticks, the day's end, the log,
   backups, history, the Moves and Settings tabs, how the Coach is reached and what it is told. Not read: the Coach's tools, the validator, the old migrations, `sw.js`.

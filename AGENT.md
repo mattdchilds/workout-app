@@ -167,6 +167,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 
 **The routine, its history and backups**
 - A routine comes in through `adoptRoutine`; what is about to be replaced goes to `pushHistory`, tag priorities too (v4.13.3), steps by `setSteps` (v4.13.12).
+  The steps a roll back brings back are named as in their own entry: `adoptRoutine` finds what the move is called now, and keeps the steps it changes itself (v4.21.4).
 - A move that gets another name: `renameMove`, and `undoRenames` for a roll back; a module: `renameModules`. A deleted one: `forgetMove`, which keeps its step.
 - A name is not a move: in one go of the Coach's one may take the name of another. Whose step a move has: `stepOf` in the trial (v4.15.8). What is changed
   of it for today goes along in the trial too (`renameTweaks`, v4.15.9), and goes away with a deleted move, whoever deletes it (v4.18.1).

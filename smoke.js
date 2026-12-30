@@ -1401,6 +1401,37 @@ function inPage() {
       if (!doneOnce(was) || cards(NEW).length) errs.push('a warm-up module renamed back is asked for again');
       return errs;
     },
+    // A move up its ladder is renamed, then given its first dose again; and its ladder is cut short in the routine editor.
+    // Rolled back, it is on the step it had, and forward again on the one after.
+    stepsBack() {
+      const NEW = 'smoke steps';
+      const move = copy(state().routine.blocks.moves.find((m) => !state().checks[m.name] && !state().setsDone[m.name] && progressionLadder(m).length > 3));
+      const top = progressionLadder(move).length - 1;
+      const errs = [];
+      const at = (name, want, when) => {
+        const level = (state().intensity[name] || { level: 0 }).level;
+        if (level !== want) errs.push(when + ' "' + name + '" is on step ' + level + ', not ' + want);
+      };
+      state().intensity[move.name] = { level: top };
+      coachDoes([rename(move.name, NEW)]);
+      coachDoes([['update_move', { name: NEW, patch: { dose: move.dose } }]]);
+      at(NEW, 0, 'given a dose,');
+      tab('settings');
+      $$('[data-action="rollback"]')[1].click();
+      at(move.name, top, 'a rename and a dose rolled back,');
+      undo();
+      at(NEW, 0, 'the roll back rolled back,');
+      undo();
+      at(move.name, top, 'rolled back once more,');
+      const edited = copy(state().routine);
+      Object.assign(edited.blocks.moves.find((m) => m.name === move.name), { dose: Object.assign({}, move.dose, progressionLadder(move)[top - 1]) });
+      type('#routine-json', JSON.stringify(edited));
+      tap('[data-action="save-routine"]');
+      if (((state().intensity[move.name] || {}).level || 0) >= top) errs.push('the routine editor did not cut the ladder of "' + move.name + '"');
+      undo();
+      at(move.name, top, 'an edit of the dose rolled back,');
+      return errs;
+    },
     // The random clicks may have left settings that make no superset.
     superset() {
       state().autoSuperset = state().settings.atGym = true;
@@ -1507,6 +1538,10 @@ function inPage() {
         if (b.moves.length !== count || !$('#mv-errors.show')) errs.push('the form took a name that one of the ' + k + ' has');
       });
       type('#mv-name', 'smoke added');
+      type('.mv-goal-field input', '0');
+      tap('[data-action="mv-add"]');
+      if (b.moves.length !== count || !$('#mv-errors.show')) errs.push('the form took a move without a goal score, which no session picks');
+      type('.mv-goal-field input', '7');
       tap('[data-action="mv-add"]');
       const added = state().routine.blocks.moves.find((m) => m.name === 'smoke added') || { dose: {}, goalScores: {} };
       if (added.dose.unit !== 'steps' || !Object.values(added.goalScores).includes(7)) errs.push('an added move is not what the form said');
@@ -1655,6 +1690,18 @@ function inPage() {
       state().dismissed['smoke'.repeat(50)] = 1;            // the state itself must not fit any more
       tab('settings');
       const errs = said() ? [] : ['a save failed and the app did not say so'];
+      const profile = state().settings.coachProfile;
+      saveError = '';                                       // as before the first save that fails
+      tab('settings');
+      $('#app-header .errors').remove();
+      $('#coach-profile').value += 'smoke'.repeat(50);
+      $('#coach-profile').dispatchEvent(new Event('change', { bubbles: true }));
+      if (!said()) errs.push('the athlete profile was not saved and the app did not say so');
+      state().settings.coachProfile = profile;
+      type('#coach-key', 'smoke-key');
+      tap('[data-action="coach-save-key"]');
+      if ($('#coach-key').value !== 'smoke-key' || !$('#coach-key-error.show')) errs.push('a key that was not saved is gone from its box, or nothing says so');
+      ui.keyDraft = ui.keyError = '';
       while (n) localStorage.removeItem('smoke.fill' + --n);
       delete state().dismissed['smoke'.repeat(50)];
       tab('settings');
@@ -2019,6 +2066,9 @@ function goalGone() {
   const last = app.coachTrialBase();
   last.routine.goals = last.routine.goals.filter((g) => g.kind !== 'training').concat(app.trainingGoals(st.routine)[0]);
   if (app.applyCoachTool('delete_goal', { goalId: app.trainingGoals(st.routine)[0].id }, last).ok) errs.push('the last training goal can be deleted');
+  const add = (more) => app.applyCoachTool('add_move', { move: Object.assign({ name: 'smoke unscored', section: 'floor', why: 'x',
+    dose: { sets: 3, amount: 10, unit: 'reps' }, goalScores: {} }, more) }, last).ok;
+  if (add() || !add({ enjoyment: 6 })) errs.push('the Coach may add a move no session picks, or not one on Always');
   return errs;
 }
 
@@ -2488,6 +2538,9 @@ async function main() {
     await test('coachDose');
     trail.push('(the Coach set a dose and renamed a module, rolled back)');
     await whole('after a dose was rolled back');
+    await test('stepsBack');
+    trail.push('(steps rolled back over a rename and an edit)');
+    await whole('after ladder steps were rolled back');
     await test('cutToDone');
     trail.push('(the Coach cut two cards to the sets done, cleared)');
     await whole('after the Coach cut a card to the sets done');

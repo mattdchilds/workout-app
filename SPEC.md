@@ -2918,3 +2918,15 @@ The cache is `tumble-trainer-v4.21.3`; no data-schema change.
 - **A range of the moves slider set in the routine editor (`structure.sliders.moves`) held for the slider only.** The number itself was kept within 3 to 15: with a range up to 20, 18 fell
   back to 15 at the next start; with one of 4 to 9 the slider said 9 and the session had 10. `normalizeState` now goes by the range of the routine, also after a save in the editor and a roll back.
 - `smoke.js` looks at it (`oldInstalls`).
+
+## v4.21.4 — A new move needs a goal score, and a roll back brings every step back
+
+The cache is `tumble-trainer-v4.21.4`; no data-schema change.
+
+- **A move could be added with all its goal scores at 0, and then no session ever picked it**, with nothing to say so. Add move now asks: "Score at least one goal.", and keeps what
+  was typed. The Coach is refused such a move too, but for one on Always, which needs no score.
+- **A roll back lost the ladder step** of a move that was renamed and later given a dose (6 steps up came back as step 1), and of one whose ladder an edit in the routine editor had
+  cut short. The steps in the history went by a name the move no longer had, and those the editor lowered were not kept at all. Both are in `adoptRoutine` now.
+- **Two saves that failed on a full store said nothing**: the athlete profile, as nothing was drawn after it (`showSaveError`), and the OpenAI key, which was gone from its box
+  too. Now the key stays there, with the reason under it.
+- `smoke.js` looks at all of it (`addForm`, `stepsBack`, `storageFull`).
