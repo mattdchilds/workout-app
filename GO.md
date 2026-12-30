@@ -78,7 +78,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   an edit that cut a ladder short; a profile that was not saved said nothing; a key that was not saved was gone from its box.
   Proof: the new checks (`stepsBack`, and more in `addForm` and `storageFull`) failed on v4.21.3 and pass now; `smoke.js` passes (3 days, seed 1). The line for the Coach has a check too,
   not run on the old `app.js`. Both messages looked at, 412 px.
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
+  Codex on the commit: one find, true, left, as v4.21.3 does the same (tried on both): under **Open, too rare to mend**.
+  The change for Back (For Matthew) no longer fitted, two lines beside it being other ones now: put right in its file, it fits (`git apply --check`), not tested anew.
+  Not covered: a real phone, his own data.
 
 - **2026-12-30, Check, bugs: corners rarely used, by reading (v4.21.3).** Free time: the queue was empty. Read, but for some small helpers: the planner, the module blocks, doses, cards, ticks, the day's end, the log,
   backups, history, the Moves and Settings tabs, how the Coach is reached and what it is told. Not read: the Coach's tools, the validator, the old migrations, `sw.js`.
@@ -252,7 +254,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Should the Coach not edit Daily moves readily: since v4.18.9 it has only the `..._module_move` tools for them.
 - A move renamed in the raw editor is a new move. A module whose id and name the Coach changes in one go loses today's tick.
 - A move that takes the name of one done today shows as done for that day, and rolled back the same day such moves may lose a tick; so may one renamed
-  and deleted in one go. The steps are right (v4.15.8).
+  and deleted in one go. The steps are right (v4.15.8), but for one case: two moves that swapped names by a third one, both renames rolled back, and that roll back
+  rolled back too. Then the one that took the name has the other's step (seen 12-30).
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
 - Where the raw editor and a slider changed the same thing, the editor wins.
