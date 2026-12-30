@@ -66,6 +66,8 @@ checklist, how to verify); read it first.
 3. For a shipped change follow `AGENT.md`'s release checklist (bump the `sw.js` CACHE, a
    `SPEC.md` section). Commit by pathspec (only the files you changed; an uncommitted edit of Matthew's
    stays his) and `git push`.
+   **Between the commit and the push**, whenever `app.js` changed: `python I:/go/review.py .` (one to five minutes). ChatGPT's
+   Codex reads the commit and tells what it finds; try each find before you mend it, once, no second review. "No review": go on without it.
 4. **Say what the next `/go` is worth here** (the Go app picks which app runs next by it):
    `python I:/go/go.py report tumble N "why, in a few words"`. N from 0 to 10: 0 nothing worth the tokens, 2 polish, 4 a good
    item left on the Menu, 7 a bug he would notice, 9 something he relies on is broken. Judge what is left, not what you
