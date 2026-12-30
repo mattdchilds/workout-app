@@ -2910,3 +2910,11 @@ The cache is `tumble-trainer-v4.21.2`; no data-schema change.
 
 - **"PC not reached" stood there also when the PC had answered**, but has no Claude or refuses the caller. Now the line gives that reason ("No Claude on the PC: OpenAI answers").
 - `smoke.js` looks at it (`coachPc`), and that markup in what the Coach says or proposes stays text on every tab (`coachMarkup`).
+
+## v4.21.3 — The number of moves keeps to the range of its slider
+
+The cache is `tumble-trainer-v4.21.3`; no data-schema change.
+
+- **A range of the moves slider set in the routine editor (`structure.sliders.moves`) held for the slider only.** The number itself was kept within 3 to 15: with a range up to 20, 18 fell
+  back to 15 at the next start; with one of 4 to 9 the slider said 9 and the session had 10. `normalizeState` now goes by the range of the routine, also after a save in the editor and a roll back.
+- `smoke.js` looks at it (`oldInstalls`).

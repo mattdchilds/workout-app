@@ -1884,6 +1884,7 @@ function oldInstalls() {
     if (!has('His own move')) errs.push(where + 'his own move is gone');
     if (has('V-ups')) errs.push(where + 'a move he deleted is back');
     if (old.version > 5 && st.routine.structure.sliders.moves.join() !== '4,9') errs.push(where + 'his range of the moves slider is not kept');
+    if (old.version > 5 && st.settings.moves !== 9) errs.push(where + 'the number of moves is outside the range of its slider');
     if (has('Dead bug').dose.amount !== bug.dose.amount) errs.push(where + 'a dose he changed is not kept');
     if ((st.intensity['Hollow body hold'] || {}).level !== 1) errs.push(where + 'a ladder step is lost');
   });

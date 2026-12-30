@@ -930,9 +930,9 @@ function migrateRoutineV26(r, seed) {
 // which he may have set in the raw editor. After a change of that text this step takes the new version's number, and the old one goes out.
 function migrateRoutineV27(r, seed) {
   if (!seed || !seed.structure) return;
-  const range = movesRange(r);
+  const range = movesRange(r).slice();
   r.structure = deepClone(seed.structure);
-  if (Array.isArray(range) && range.length === 2) r.structure.sliders.moves = range.slice();
+  r.structure.sliders.moves = range;
 }
 
 // What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.
@@ -1024,18 +1024,19 @@ function normalizeState(obj) {
   if (typeof merged.settings.coachProfile !== 'string') merged.settings.coachProfile = DEFAULT_COACH_PROFILE;
 
   // v3.0: collapse the old four per-block sliders into one "moves" total. When any
-  // legacy slider is stored, moves = clamp(skill+core+wts+mach, 3, 15); then drop
+  // legacy slider is stored, moves = skill+core+wts+mach; then drop
   // the old keys. (For legacy v2 routines the raw counts, not the +2 form, are
   // summed — near enough, and the value is user-adjustable afterwards.)
   const osettings = obj.settings || {};
   if (['skill', 'core', 'wts', 'mach'].some((k) => typeof osettings[k] === 'number')) {
     const sum = (osettings.skill || 0) + (osettings.core || 0) +
       (osettings.wts || 0) + (osettings.mach || 0);
-    merged.settings.moves = clamp(sum, 3, 15);
+    merged.settings.moves = sum;
   }
   ['skill', 'core', 'wts', 'mach'].forEach((k) => delete merged.settings[k]);
   if (typeof merged.settings.moves !== 'number') merged.settings.moves = base.settings.moves;
-  merged.settings.moves = clamp(merged.settings.moves, 3, 15);
+  // v4.21.3: to the range the slider has, which he may have set in the raw editor: else the two say different numbers.
+  merged.settings.moves = clamp(merged.settings.moves, ...movesRange(routine));
   // The stored priorities (obj), not merged: that has the default of 3 for each already.
   const storedTP = (obj.settings && obj.settings.tagPriority && typeof obj.settings.tagPriority === 'object' &&
     !Array.isArray(obj.settings.tagPriority)) ? obj.settings.tagPriority : {};
@@ -4009,7 +4010,8 @@ function addTag() {
 // The slider for the number of moves, and its range.
 function movesRange(routine) {
   const sliders = routine && routine.structure && routine.structure.sliders;
-  return (sliders && sliders.moves) || DEFAULT_MOVES_RANGE;
+  const range = sliders && sliders.moves;
+  return Array.isArray(range) && range.length === 2 ? range : DEFAULT_MOVES_RANGE;
 }
 function renderMovesSlider() {
   const [lo, hi] = movesRange(state.routine);
