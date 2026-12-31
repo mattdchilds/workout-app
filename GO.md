@@ -69,6 +69,11 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2026-12-31, his to-do c25a: the dots stand above what they open (v4.22.1).** Of the three ways he named, the one beside the gauges: the dots are the last in that row, on the Gym and the Daily
+  tab, out of the header. A press no longer takes the page to its top. The price: with the page scrolled down the dots are out of sight, as the gauges are; in the header they stayed.
+  Proof: opened and shut in a hidden browser at 412 and 360 px, no row too wide, with and without Home; `smoke.js` passes (3 days, seed 1). No new check of the place. Codex: no findings.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone.
+
 - **2026-12-31, his to-do e92b: the app as he uses it (v4.22.0).** He told how he trains and asked for no thing in particular ("consider design implications"). What came of each line:
   he skips two warm-up cards every time, so any card can be switched off on the Moves tab and those two are off; he skips core activation before core work, so the planner leaves it out there;
   the Daily tab went behind the dots; Energy, class within 24 h and the intent are out, planner and all; classes a week is a tick.
@@ -201,7 +206,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Completed cards stay as they were for the rest of the day; Explain says only what a move is and how to do it (869c, c0c9). A completed
   card shows the dose done, then "next time 3 × 9" (b506).
 - Tags show weight × score, strongest first, none for a goal at weight 0 (4396).
-- The Gym tab's top: the gauges (five since v4.22, without Energy), the rest behind the dots (1a9a). Not wanted: the other two of the three pictures.
+- The Gym tab's top: the gauges (five since v4.22, without Energy), the rest behind the dots (1a9a), which end that row (c25a). Not wanted: the other two of the three pictures.
 - The Coach's proposal says "3 × 10, now 3 × 14 reps" (6a3e). To-dos live on the Go page, not in Settings (3d67).
 
 - Yes to all six on 12-28 (v4.19): Skip keeps the five warm-up moves out, Harder goes on, the Daily tab changes on rest days, the Coach on GPT-6.2 Sol, Settings with
