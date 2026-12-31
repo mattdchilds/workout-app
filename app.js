@@ -53,10 +53,9 @@ const CATEGORY_TO_GOALS = {
   gen: ['core'], flip: ['flip'], aerial: ['aerial'], str: ['str'], health: ['recovery']
 };
 
-// Generic tab registry. Later phases just push more entries.
+// The tab bar. The Daily view (warm-up + cool-down + the daily jumping stim) is behind the dots of the Gym tab (v4.22).
 const TABS = [
   { id: 'today', label: 'Gym' },
-  { id: 'daily', label: 'Daily' },    // warm-up + cool-down + the daily jumping stim
   { id: 'moves', label: 'Moves' },    // browse / add / delete the moves the generator picks from
   { id: 'coach', label: 'Coach' },    // v3.9: LLM chat that answers questions + stages routine edits
   { id: 'settings', label: 'Settings' }
@@ -125,16 +124,15 @@ const READINESS_LEVELS = {
   knee: ['good', 'light', 'skip'],
   foot: ['good', 'light', 'skip'],
   back: ['good', 'light', 'skip'],
-  wrist: ['good', 'light', 'skip'],
-  energy: ['low', 'normal', 'high']
+  wrist: ['good', 'light', 'skip']
 };
 // The all-good default readiness object. Used by freshState, normalizeState, the
 // clear-on-finish reset, and future-preview neutralization. Pure.
 function defaultReadiness() {
-  return { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good', energy: 'normal', classSoon: false };
+  return { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good' };
 }
 // Repair a stored/loaded readiness object: each region snaps to a known value (else its
-// default), classSoon coerces to a strict boolean. Pure — returns a fresh object.
+// default); what is no dial goes out. Pure — returns a fresh object.
 // v4.6: migrate legacy shapes first — the old `arms` key maps to `wrist`, and the old
 // values caution→light, stop→skip, sensitive→light snap into the unified 3-level scale.
 function normalizeReadiness(r) {
@@ -145,10 +143,9 @@ function normalizeReadiness(r) {
   if (src.wrist == null && src.arms != null) src.wrist = src.arms;   // arms → wrist
   Object.keys(READINESS_LEVELS).forEach((k) => {
     let v = src[k];
-    if (k !== 'energy' && LEGACY_VAL[v]) v = LEGACY_VAL[v];
+    if (LEGACY_VAL[v]) v = LEGACY_VAL[v];
     if (READINESS_LEVELS[k].indexOf(v) >= 0) out[k] = v;
   });
-  out.classSoon = r.classSoon === true;
   return out;
 }
 // True when a readiness object is indistinguishable from the all-good default. Pure.
@@ -208,7 +205,7 @@ function freshState(routine) {
     // 1 hard-avoids, 3 is neutral. Auto (day) tags never appear here. See selectMoves.
     // v3.5/v3.7: supersetBias 0–30 nudges the generator toward moves that pair into
     // supersets (default 5; 0 = old behavior). See selectMoves.
-    // v4.0: weeklyClasses (0|1|2, default 1) = gymnastics classes expected this week; scales the impact budget.
+    // v4.0: weeklyClasses (0|1, default 1) = is there a gymnastics class this week; scales the impact budget.
     // v4.3: warmupMode (short|standard|long, default standard) drives buildWarmup's length. Toggled on the warm-up block header.
     // v4.4: cooldownMode (short|standard|long, default standard; reuses WARMUP_MODES) drives buildCooldown's length; the old `cool` slider retired.
     // v4.5: dailyMode (short|standard|long, default standard; reuses WARMUP_MODES) drives buildDaily's length. Toggled on the Daily-tab practice block header.
@@ -237,9 +234,8 @@ function freshState(routine) {
     // v4.11: the cards completed today, per tab, as they were when completed (see syncDone). The
     // planner keeps them whatever changes later in the day; cleared on finish / new day.
     doneToday: emptyDone(),
-    // v4.1 (Phase 3): per-session readiness + intent (cleared on finish). Not in settings /
+    // v4.1 (Phase 3): per-session readiness (cleared on finish). Not in settings /
     // routine — a transient body-state the generator filters/budgets against. See selectMoves.
-    sessionIntent: 'default',     // 'default'|'gym-prep'|'recovery'|'low-impact'|'short'|'upper'
     readiness: defaultReadiness(),
     deletedMoves: []              // Move viewer tombstones — deleted moves never return via a seed migration
   };
@@ -930,7 +926,10 @@ function migrateRoutineV26(r, seed) {
 
 // `structure` is the text on how sessions are made, for the Coach: the seed's, whole, but for the range of the moves slider,
 // which he may have set in the raw editor. After a change of that text this step takes the new version's number, and the old one goes out.
-function migrateRoutineV27(r, seed) {
+// Schema 28, beside that: the warm-up modules he skips every time are off.
+function migrateRoutineV28(r, seed) {
+  const off = moduleList(seed, 'warmupModules').filter((m) => m.disabled).map((m) => m.id);
+  moduleList(r, 'warmupModules').filter((m) => m && off.includes(m.id)).forEach((m) => { m.disabled = true; });
   if (!seed || !seed.structure) return;
   const range = movesRange(r).slice();
   r.structure = deepClone(seed.structure);
@@ -944,7 +943,7 @@ const MIGRATIONS = [
   [6, (r, seed) => { try { return migrateRoutineV6(r, seed); } catch (e) { return deepClone(seed); } }],
   [8, migrateRoutineV8], [11, migrateRoutineV11], [12, migrateRoutineV12], [14, migrateRoutineV14], [15, migrateRoutineV15],
   [16, migrateRoutineV16], [17, migrateRoutineV17], [18, migrateRoutineV18], [19, migrateRoutineV19], [21, migrateRoutineV21],
-  [23, migrateRoutineV23], [25, migrateRoutineV25], [26, migrateRoutineV26], [27, migrateRoutineV27]
+  [23, migrateRoutineV23], [25, migrateRoutineV25], [26, migrateRoutineV26], [28, migrateRoutineV28]
 ];
 function updateRoutine(routine, seed) {
   let r = routine;
@@ -1067,9 +1066,8 @@ function normalizeState(obj) {
   // makes selectMoves' biasOn false, so the bias code path stays but is inert). Pinned here until it
   // returns — remove this force-line and restore the clamp-from-stored logic to re-enable it.
   merged.settings.supersetBias = 0;
-  // v4.0: weeklyClasses — integer 0–2 (default 1). Missing / non-number → 1; clamp + int.
-  merged.settings.weeklyClasses = typeof merged.settings.weeklyClasses === 'number'
-    ? clamp(merged.settings.weeklyClasses | 0, 0, 2) : 1;
+  // v4.22: a class this week or none; the two there once could be are one.
+  merged.settings.weeklyClasses = weeklyClasses(merged.settings);
   // v4.3: warmupMode — one of short|standard|long (default standard). Unknown/garbage → standard.
   merged.settings.warmupMode = WARMUP_MODES.indexOf(merged.settings.warmupMode) >= 0
     ? merged.settings.warmupMode : 'standard';
@@ -1089,9 +1087,9 @@ function normalizeState(obj) {
   // legacy field to derive from (the daily stim was a hardcoded constant). Unknown/garbage → standard.
   merged.settings.dailyMode = WARMUP_MODES.indexOf(merged.settings.dailyMode) >= 0
     ? merged.settings.dailyMode : 'standard';
-  // v4.1 (Phase 3): per-session readiness + intent (survive a mid-session reload; cleared on
+  // v4.1 (Phase 3): per-session readiness (survive a mid-session reload; cleared on
   // finish). Any unknown/garbage value snaps back to its default. Not in settings/routine.
-  merged.sessionIntent = sessionIntent(merged);   // reads merged.sessionIntent; unknown → 'default'
+  delete merged.sessionIntent;                    // gone since v4.22
   merged.readiness = normalizeReadiness(merged.readiness);
   // v4.8.8: today-only coach session tweaks — repaired like readiness (not schema-versioned). Any
   // stamp that doesn't match the current session index is dropped (a rolled-over session invalidates them).
@@ -1668,11 +1666,10 @@ function isArmSupport(move) {
 /* --- v4.0 (Phase 2): generator budgets & coverage template ----------------- *
  * Data facts kept as code constants (no schema change this phase). Note: a move
  * whose single-key load already exceeds a session budget can never be selected
- * with that budget — e.g. an impact-3 move is excluded outright at weeklyClasses 2
- * (impact budget 2). That is intended: the classes supply that week's impact. */
+ * with that budget. */
 const HIGH_FATIGUE = 4;                       // "high-fatigue" threshold (fatigue ≥ 4)
 const GENERATOR_BUDGETS = {
-  impactByClasses: { 0: 4, 1: 3, 2: 2 },      // Σ moveLoad(impact) over the session, by weeklyClasses
+  impactByClasses: { 0: 4, 1: 3 },      // Σ moveLoad(impact) over the session, by weeklyClasses
   highFatigue: 2,                             // max moves with fatigue ≥ 4
   armSupport: 2,                              // max arm-support moves (wrist∨elbow ≥ 2)
   lumbar: 2                                    // max moves with lumbar ≥ 2
@@ -1690,33 +1687,20 @@ const COVERAGE_SLOTS = [
 ];
 const COVERAGE_BOOST = 1.5;
 
-// weeklyClasses is 0|1|2 (default 1). Pure reader with the default baked in.
+// Is there a gymnastics class this week? 1 or 0 (default 1). Pure reader with the default baked in.
 function weeklyClasses(settings) {
-  const v = settings && settings.weeklyClasses;
-  return (v === 0 || v === 1 || v === 2) ? v : 1;
+  return settings && settings.weeklyClasses === 0 ? 0 : 1;
 }
 
-/* --- v4.1 (Phase 3): readiness caps + session intents ---------------------- *
- * Per-session body-state (state.readiness) and one intent (state.sessionIntent)
- * enter the generator as extra HARD FILTERS and BUDGET MODIFIERS. Deterministic:
- * they are read from state, never RNG/Date. Budgets only tighten (compose over the
- * weeklyClasses base via Math.min); readiness/intent caps only remove candidates. */
-const SESSION_INTENTS = ['default', 'gym-prep', 'recovery', 'low-impact', 'short', 'upper'];
-const INTENT_LABELS = {
-  'default': 'Default', 'gym-prep': 'Gym prep', 'recovery': 'Recovery',
-  'low-impact': 'Low impact', 'short': 'Short', 'upper': 'Upper'
-};
-// Normalized session intent for a state (unknown/missing → 'default'). Pure — also
-// tolerates being handed a bare settings object (has no sessionIntent → 'default').
-function sessionIntent(st) {
-  const v = st && st.sessionIntent;
-  return SESSION_INTENTS.indexOf(v) >= 0 ? v : 'default';
-}
-// Per-load-key caps this session, from readiness regions + intent. Only capped keys are
+/* --- v4.1 (Phase 3): readiness caps ---------------------------------------- *
+ * Per-session body-state (state.readiness) enters the generator as extra HARD FILTERS and
+ * BUDGET MODIFIERS. Deterministic: read from state, never RNG/Date. Budgets only tighten (compose
+ * over the weeklyClasses base via Math.min); readiness caps only remove candidates. */
+// Per-load-key caps this session, from readiness regions. Only capped keys are
 // present; value = the max allowed load for that key (a move with load > cap is out).
 //   region light → 1 · region skip → 0 · back maps to lumbar · wrist light → wrist & elbow 1,
 //   wrist skip → wrist 0 but elbow stays 1 (most elbow load rides on hand support, don't zero
-//   it) · intent 'upper' → impact/shin/knee/foot all 0 (a legs-off day).
+//   it).
 // When two sources cap the same key, the more restrictive (min) wins. Pure given state.
 function readinessCaps(st) {
   const r = (st && st.readiness && typeof st.readiness === 'object') ? st.readiness : {};
@@ -1732,7 +1716,6 @@ function readinessCaps(st) {
   region(r.back, 'lumbar');
   if (r.wrist === 'light') { cap('wrist', 1); cap('elbow', 1); }
   else if (r.wrist === 'skip') { cap('wrist', 0); cap('elbow', 1); }
-  if (sessionIntent(st) === 'upper') { cap('impact', 0); cap('shin', 0); cap('knee', 0); cap('foot', 0); }
   return caps;
 }
 // Does `move` respect every readiness cap (its load on each capped key ≤ the cap)? Pure.
@@ -1770,37 +1753,22 @@ function readinessLightKeys(st) {
 function moveHelps(move, key) {
   return !!(move && Array.isArray(move.helps) && move.helps.indexOf(key) >= 0);
 }
-// Effective move-count budget for the session: intent 'short' trims two moves (floor 3);
-// every other intent leaves settings.moves untouched. Pure given state.
-// v4.15.3: two fewer than the session has without 'short', not than the slider says. At home, or with a dial
-// set, the moves that fit may run out before the slider does, and two off the slider then took nothing off.
-function effectiveMoveBudget(st) {
-  const moves = Math.max((st && st.settings && st.settings.moves) || 0, 0);
-  if (sessionIntent(st) !== 'short') return moves;
-  const usual = selectMoves(Object.assign({}, st, { sessionIntent: 'default' }));
-  return Math.max(3, Math.ceil(Math.min(moves, sessionMoveCost(usual, st.autoSuperset !== false, st.routine))) - 2);
-}
-// This session's load budgets. Accepts EITHER a full state (applies readiness/intent
+// This session's load budgets. Accepts EITHER a full state (applies readiness
 // modifiers) or a bare settings object (Phase-2 callers: base budgets only). Modifiers
 // COMPOSE over the weeklyClasses base by taking the minimum — budgets only tighten. Pure.
 function sessionBudgets(stateOrSettings) {
   const st = stateOrSettings || {};
   const settings = st.settings || st;               // full state carries .settings; else it IS settings
   const r = (st.readiness && typeof st.readiness === 'object') ? st.readiness : {};
-  const intent = sessionIntent(st);
-  let impact = GENERATOR_BUDGETS.impactByClasses[weeklyClasses(settings)];
-  if (r.classSoon || intent === 'gym-prep') impact = Math.min(impact, 1);
-  if (intent === 'low-impact' || intent === 'upper') impact = Math.min(impact, 0);
-  let highFatigue = GENERATOR_BUDGETS.highFatigue;
-  if (intent === 'recovery' || r.energy === 'low') highFatigue = Math.min(highFatigue, 1);
+  const impact = GENERATOR_BUDGETS.impactByClasses[weeklyClasses(settings)];
   let armSupport = GENERATOR_BUDGETS.armSupport;
   if (r.wrist !== undefined && r.wrist !== 'good') armSupport = Math.min(armSupport, 1);
   let lumbar = GENERATOR_BUDGETS.lumbar;
   if (r.back !== undefined && r.back !== 'good') lumbar = Math.min(lumbar, 1);
-  return { impact: impact, highFatigue: highFatigue, armSupport: armSupport, lumbar: lumbar };
+  return { impact: impact, highFatigue: GENERATOR_BUDGETS.highFatigue, armSupport: armSupport, lumbar: lumbar };
 }
 // v4.10: the load budgets that still bind a move rated Always. Always ignores the standing
-// budgets (weekly classes, the per-session caps), but a budget that TODAY's readiness/intent
+// budgets (weekly classes, the per-session caps), but a budget that TODAY's readiness
 // dials tightened below its standing value keeps binding — "go easy today" outranks Always. Pure.
 function alwaysBudgets(st) {
   const standing = sessionBudgets((st && st.settings) || {});
@@ -2102,8 +2070,8 @@ function selectMoves(st, forced) {
   // same-day preference (no hard lock), so a B-tagged move can appear on an A day.
   const day = currentDay(st.session);
   const settings = st.settings || {};
-  // v4.1 (Phase 3): readiness/intent hard-filter caps — a move exceeding a capped load
-  // key (shins/knee/foot/back/wrist light|skip, intent 'upper') is
+  // v4.1 (Phase 3): readiness hard-filter caps — a move exceeding a capped load
+  // key (shins/knee/foot/back/wrist light|skip) is
   // out of today's pool, right alongside the disabled / tag-priority-1 exclusions.
   const caps = readinessCaps(st);
   const pool = [];
@@ -2125,8 +2093,7 @@ function selectMoves(st, forced) {
   forced.forEach((m) => { if (!inPool[m.name]) { pool.push(m); tagMults.push(1); } });   // deleted since
   const goals = trainingGoals(st.routine);
   const log = (st.log || []).slice(-6);   // sessionsSince counts no further back, and the whole log is long after a year
-  // v4.1: intent 'short' trims the move budget (effectiveMoveBudget); otherwise settings.moves.
-  const count = effectiveMoveBudget(st);
+  const count = Math.max(settings.moves || 0, 0);
 
   const scored = [];
   // v4.8: readiness care promotion — regions at 'light' promote their low-load helpers.
@@ -2150,7 +2117,7 @@ function selectMoves(st, forced) {
   // Load budgets (session totals): a candidate whose addition busts a budget is skipped
   // this pass. Coverage: while a leading slot is unfilled, candidates in its families get
   // a ×1.5 nudge — a preference, never a quota. All deterministic (no RNG/Date).
-  const budgets = sessionBudgets(st);   // v4.1: readiness/intent modifiers compose over the base
+  const budgets = sessionBudgets(st);   // v4.1: readiness modifiers compose over the base
   const budgetTotals = { impact: 0, highFatigue: 0, armSupport: 0, lumbar: 0 };
   const famCount = {};
   const careCount = {};                 // v4.8: promoted care picks so far, per light LOAD_KEY
@@ -2305,11 +2272,9 @@ function lengthMode(settings, key) {
   const m = settings && settings[key];
   return WARMUP_MODES.indexOf(m) >= 0 ? m : 'standard';
 }
-// The length of the warm-up or cool-down (`key`) where it is shown. The Daily tab has one length for all; at the gym
-// the intent Short makes both short for the day (v4.16), whatever their buttons were left at. Pure.
+// The length of the warm-up or cool-down (`key`) where it is shown: the Daily tab has one length for all. Pure.
 function blockLength(st, context, key) {
-  if (context === 'daily') return lengthMode(st.settings, 'dailyMode');
-  return sessionIntent(st) === 'short' ? 'short' : lengthMode(st.settings, key);
+  return lengthMode(st.settings, context === 'daily' ? 'dailyMode' : key);
 }
 // A module list of a routine, never null: `key` is 'warmupModules', 'cooldownModules' or 'dailyModules'. Pure.
 function moduleList(routine, key) {
@@ -2326,9 +2291,9 @@ function warmupRotationIndex(st) {
 function dailyRotationIndex(st) {
   return (st.dailyLog || []).length;
 }
-// Is a module eligible in `context`? (contexts omitted = all three.) Pure.
+// Is a module eligible in `context`? (contexts omitted = all three.) One switched off is in none. Pure.
 function warmupModuleEligible(m, context) {
-  return !Array.isArray(m.contexts) || m.contexts.indexOf(context) >= 0;
+  return !m.disabled && (!Array.isArray(m.contexts) || m.contexts.indexOf(context) >= 0);
 }
 // Is a module PINNED (always included) in `context`? Pure.
 function warmupModulePinned(m, context) {
@@ -2395,8 +2360,12 @@ function assembleModules(st, context, block, all, roles, choose, fits) {
  * The warm-up, as long as blockLength says.
  *   short: pinned, and at the gym the raise modules; standard: also rotating mobilize slots (two at the gym,
  *   one on the Daily tab), and at the gym glutes + potentiate where eligible (impact days only); long: all.
+ *   `selected`: the main moves of the session. With core work among them the core activation stays out (v4.22).
  */
-function buildWarmup(st, context) {
+const CORE_FAMILIES = ['trunk-flexion', 'trunk-anti-extension', 'trunk-anti-rotation', 'gymnastics-shape'];
+const isCoreWork = (move) => move.muscle === 'core' || CORE_FAMILIES.includes(move.family);
+function buildWarmup(st, context, selected) {
+  const coreDay = (selected || []).some(isCoreWork);
   const mode = blockLength(st, context, 'warmupMode');
   const caps = readinessCaps(st);
   const isGym = context !== 'daily';
@@ -2419,7 +2388,7 @@ function buildWarmup(st, context) {
   };
   // Back at light / skip drops potentiate entirely.
   return assembleModules(st, context, 'warmup', moduleList(st.routine, 'warmupModules'), WARMUP_ROLES, choose,
-    (mv, m) => passesReadiness(mv, caps) && !(backEasy && m.role === 'potentiate'));
+    (mv, m) => passesReadiness(mv, caps) && !(backEasy && m.role === 'potentiate') && !(coreDay && m.id === 'core-activate'));
 }
 
 // Delivery context for the assembled warm-up given the session's selected moves: 'gym-impact'
@@ -2560,7 +2529,7 @@ function buildSession(st) {
   // v4.4: warm-up and cool-down share the SAME delivery context (they must agree on the kind
   // of day), so compute it once from the selected middle sections.
   const context = warmupContext(selected);
-  const warmup = buildWarmup(st, context);
+  const warmup = buildWarmup(st, context, selected);
   if (warmup.length) blocks.push({ key: 'warmup', title: 'Warm-up', exercises: warmup });
 
   MOVE_SECTIONS.forEach((sec) => {
@@ -2613,11 +2582,10 @@ function buildFutureSession(st, offset) {
     const build = buildSession(sim);
     sim.log.push(simulatedLogEntry(sim, build));
     // What belongs to today ends with it, as in finishSession: the completed work (v4.11) and the
-    // readiness dials / intent (v4.1). Not before the first step: that one is today's session, and
+    // readiness dials (v4.1). Not before the first step: that one is today's session, and
     // what it holds decides what comes next (v4.13.7).
     sim.doneToday = emptyDone();
     sim.readiness = defaultReadiness();
-    sim.sessionIntent = 'default';
     sim.session += 1;
   }
   return buildSession(sim);
@@ -2972,13 +2940,11 @@ function restClockText(elapsed, target, done) {
   return (done ? 'Go ' : 'Rest ') + mmss(elapsed) + ' / ' + mmss(target);
 }
 
-// v4.14: the dots in the header of the Gym and Daily tabs. The number on them: what is set behind them for today.
+// v4.14: the dots in the header of the Gym and Daily tabs.
 function renderDots() {
-  const n = (state.readiness.classSoon ? 1 : 0) + (sessionIntent(state) !== 'default' ? 1 : 0);
-  return '<button class="dots-btn' + (ui.adjustOpen ? ' is-open' : '') + (n ? ' is-set' : '') + '" data-action="toggle-adjust" ' +
-    'aria-expanded="' + ui.adjustOpen + '" aria-label="Adjust session' + (n ? ', ' + n + ' set' : '') + '">' +
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>' +
-    (n ? '<b>' + n + '</b>' : '') + '</button>';
+  return '<button class="dots-btn' + (ui.adjustOpen ? ' is-open' : '') + '" data-action="toggle-adjust" ' +
+    'aria-expanded="' + ui.adjustOpen + '" aria-label="Adjust session">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>';
 }
 
 // v4.15: the way back to Home, Matthew's front page of all his apps (I:/hub/home-button.html, the same in each app). On this
@@ -3040,30 +3006,25 @@ function renderPreviewBar(build) {
 }
 
 function renderTabs() {
+  const at = state.view === 'daily' ? 'today' : state.view;
   document.getElementById('tabs').innerHTML = TABS.map((t) =>
-    '<button class="tab' + (state.view === t.id ? ' active' : '') +
+    '<button class="tab' + (at === t.id ? ' active' : '') +
     '" data-action="tab" data-view="' + t.id + '">' + escapeHtml(t.label) + '</button>'
   ).join('');
 }
 
 /*
  * v4.14: what the dots of the Gym and Daily tabs open (ui.adjustOpen, in memory only): on the Gym tab
- * the Coach's review and the look ahead, then class, intent, and the session-tuning controls Settings has too.
+ * the Coach's review, the look ahead and the way to the Daily tab, then the session-tuning controls Settings has too.
  * Every control re-renders, which builds the visible session anew; the panel stays open meanwhile.
  */
 function renderAdjustPanel() {
   if (!ui.adjustOpen) return '';
-  const seg = (on, action, data, label) => '<button class="seg-btn' + (on ? ' is-active' : '') + '" data-action="' + action +
-    '" ' + data + ' aria-pressed="' + !!on + '">' + escapeHtml(label) + '</button>';
-  const soon = state.readiness.classSoon;
   return (state.view === 'daily' ? '' : '<div class="tools">' +
       '<button class="btn small ghost" data-action="coach-review">Coach review</button>' +
-      '<button class="btn small ghost" data-action="next-day">Next session ▶</button></div>') +
+      '<button class="btn small ghost" data-action="next-day">Next session ▶</button>' +
+      '<button class="btn small ghost" data-action="tab" data-view="daily">Daily</button></div>') +
     '<section class="adjust-panel">' +
-    '<div class="seg-row"><span class="seg-label">Class within 24 h</span><span class="seg-btns">' +
-      seg(!soon, 'readiness-classsoon', 'data-val="0"', 'No') + seg(soon, 'readiness-classsoon', 'data-val="1"', 'Yes') + '</span></div>' +
-    '<div class="seg-row seg-row-intent"><span class="seg-label">Session intent</span><span class="seg-btns">' +
-      SESSION_INTENTS.map((v) => seg(sessionIntent(state) === v, 'readiness-intent', 'data-intent="' + v + '"', INTENT_LABELS[v])).join('') + '</span></div>' +
     renderMovesSlider() +
     renderWeeklyClassesField() +
     renderTagPriorityFields() +
@@ -3074,36 +3035,25 @@ function renderAdjustPanel() {
     '</section>';
 }
 
-// Human-readable list of the non-default dials of a readiness, today's or a logged one (excludes intent).
-// For the Coach's context. Pure.
+// Human-readable list of the non-default dials of a readiness, today's or a logged one. For the Coach's context. Pure.
 function readinessSummary(readiness) {
   const r = normalizeReadiness(readiness);
-  const out = [];
-  if (r.shins !== 'good') out.push('shins ' + r.shins);
-  if (r.knee !== 'good') out.push('knee ' + r.knee);
-  if (r.foot !== 'good') out.push('foot ' + r.foot);
-  if (r.back !== 'good') out.push('back ' + r.back);
-  if (r.wrist !== 'good') out.push('wrist ' + r.wrist);
-  if (r.energy !== 'normal') out.push(r.energy + ' energy');
-  if (r.classSoon) out.push('class < 24h');
-  return out;
+  return Object.keys(r).filter((region) => r[region] !== 'good').map((region) => region + ' ' + r[region]);
 }
 
 // v4.14: the readiness check-in as gauges: full, half, empty; a tap takes the next, and after empty full again.
-// Energy has three bars, two of them on a normal day. It sets today's session only; it does not assess injuries.
-const gaugeLevels = (region) => region === 'energy' ? ['high', 'normal', 'low'] : READINESS_LEVELS[region];
+// It sets today's session only; it does not assess injuries.
 function renderGauges() {
   return '<div class="gauges">' + Object.keys(READINESS_LEVELS).map((region) => {
-    const bars = region === 'energy' ? 3 : 2;
     const level = state.readiness[region];
-    const on = bars - gaugeLevels(region).indexOf(level);
+    const on = 2 - READINESS_LEVELS[region].indexOf(level);
     return '<button class="gauge is-' + level + '" data-action="gauge" data-region="' + region + '" aria-label="' + region + ': ' + level + '">' +
-      '<span class="bars">' + '<i class="on"></i>'.repeat(on) + '<i></i>'.repeat(bars - on) + '</span>' +
+      '<span class="bars">' + '<i class="on"></i>'.repeat(on) + '<i></i>'.repeat(2 - on) + '</span>' +
       region[0].toUpperCase() + region.slice(1) + '</button>';
   }).join('') + '</div>';
 }
 function turnGauge(region) {
-  const levels = gaugeLevels(region);
+  const levels = READINESS_LEVELS[region];
   setReadiness(region, levels[(levels.indexOf(state.readiness[region]) + 1) % levels.length]);
 }
 
@@ -3185,10 +3135,10 @@ function renderToday(build) {
       });
     }
     if (!inner) return;   // every move here was absorbed into a superset anchored elsewhere
-    // v4.3/v4.4: the warm-up and cool-down headers carry a length toggle (Gym tab, live only —
-    // not in preview, and not with the intent Short, which makes both short for the day).
+    // v4.3/v4.4: the warm-up and cool-down headers carry a length toggle (Gym tab, live only,
+    // not in preview).
     let headerExtra = '';
-    if (!preview && sessionIntent(state) !== 'short') {
+    if (!preview) {
       if (bl.key === 'warmup') headerExtra = renderLengthToggle('warmup-mode', 'warmupMode', 'Warm-up');
       else if (bl.key === 'cooldown') headerExtra = renderLengthToggle('cooldown-mode', 'cooldownMode', 'Cool-down');
     }
@@ -3733,7 +3683,33 @@ function renderMoves() {
     });
   });
   if (!moves.length) html += '<p class="muted">No moves yet</p>';
+  html += '<h4 class="mv-sec">Warm-up</h4>' + moduleList(state.routine, 'warmupModules').map(renderWarmupRow).join('');
   return html + '</div>';
+}
+
+// v4.22: a warm-up card as a row: its moves behind a tap, and the switch that leaves it out of every warm-up.
+function renderWarmupRow(m, i) {
+  const open = ui.openMoves.has('warmup:' + m.id);
+  return '<div class="mv-row' + (m.disabled ? ' mv-row-disabled' : '') + '">' +
+    '<button class="mv-line" data-action="wu-open" data-i="' + i + '" aria-expanded="' + open + '">' +
+      '<span class="mv-name">' + escapeHtml(m.name) + '</span>' + (m.disabled ? '<span class="mv-dose">Off</span>' : '') + '</button>' +
+    '<div class="mv-more"' + (open ? '' : ' hidden') + '>' +
+      '<div class="mv-why">' + m.moves.map((mv) => escapeHtml(mv.name)).join(', ') + '</div>' +
+      '<div class="mv-row-actions"><label class="mv-enable"><input type="checkbox" data-action="wu-toggle" data-i="' + i + '"' +
+        (m.disabled ? '' : ' checked') + '><span>On</span></label></div>' +
+    '</div></div>';
+}
+function toggleWarmupRow(i) {
+  const key = 'warmup:' + moduleList(state.routine, 'warmupModules')[i].id;
+  if (!ui.openMoves.delete(key)) ui.openMoves.add(key);
+  render();
+}
+function toggleWarmupModule(i) {
+  const m = moduleList(state.routine, 'warmupModules')[i];
+  if (m.disabled) delete m.disabled;
+  else m.disabled = true;
+  saveState();
+  render();
 }
 
 function renderMoveRow(m, idx, training) {
@@ -4107,15 +4083,10 @@ function renderSupersetBiasField() {
     '</div>';
 }
 
-// v4.0 (Phase 2): a 3-stop slider (0/1/2) for gymnastics classes expected this week.
-// More classes → a smaller session impact budget (fewer landing/jump moves). Reuses the
-// generic "setting" onChange handler (data-key="weeklyClasses").
+// Is there a gymnastics class this week? Then a session has a smaller impact budget (fewer landing/jump moves).
 function renderWeeklyClassesField() {
-  const val = weeklyClasses(state.settings);
-  return '<div class="field">' +
-    '<label>Gymnastics classes this week <span class="val">' + val + '</span></label>' +
-    '<input type="range" data-action="setting" data-key="weeklyClasses" min="0" max="2" step="1" value="' + val + '">' +
-    '</div>';
+  return '<div class="field toggle"><label for="class-week">Gymnastics this week</label>' +
+    '<input type="checkbox" id="class-week" data-action="toggle-class"' + (weeklyClasses(state.settings) ? ' checked' : '') + '></div>';
 }
 
 /* --- Settings view -------------------------------------------------------- */
@@ -4356,6 +4327,7 @@ const COACH_MODULE_SCHEMA = {
     contexts: { type: 'array', items: { type: 'string', enum: WARMUP_CONTEXTS }, description: 'omit to allow all contexts' },
     pinnedIn: { type: 'array', items: { type: 'string', enum: WARMUP_CONTEXTS }, description: 'contexts where this module is always included' },
     pick: { type: 'integer', minimum: 1, description: 'optional rotating move count, no larger than moves.length' },
+    disabled: { type: 'boolean', description: 'true leaves the module out, pinned or not' },
     moves: { type: 'array', items: COACH_MODULE_MOVE_SCHEMA, minItems: 1 }
   },
   required: ['id', 'name', 'role', 'moves']
@@ -4370,7 +4342,7 @@ const COACH_FIELDS = {
   'move': ['name', 'section', 'why', 'dose', 'goalScores', 'care', 'tags', 'family', 'loads', 'fatigue', 'qualitySensitive',
     'helps', 'muscle', 'noSuperset', 'rest', 'bar', 'progression', 'disabled', 'enjoyment'],
   'module move': ['name', 'why', 'dose', 'goals', 'loads', 'progression', 'rest'],
-  'module': ['id', 'name', 'role', 'contexts', 'pinnedIn', 'pick', 'moves'],
+  'module': ['id', 'name', 'role', 'contexts', 'pinnedIn', 'pick', 'disabled', 'moves'],
   'dose': ['sets', 'amount', 'unit', 'weight', 'tempoNote'],
   'progression': ['step', 'max', 'maxSets', 'weightStep']
 };
@@ -4976,10 +4948,9 @@ function coachSettingsContext() {
   // v4.7: gym-only is excluded from the priority list — it's the At gym / At home location toggle.
   const tags = ((state.routine.tags || []).filter((t) => t && t.id && !t.auto && t.id !== 'gym-only'))
     .map((t) => t.id + '=' + (typeof tp[t.id] === 'number' ? tp[t.id] : 3));
-  // v4.1: readiness + intent are per-session, athlete-only inputs — surface the current
+  // v4.1: readiness is a per-session, athlete-only input — surface the current
   // (non-default) values compactly so the Coach knows what filtered today's session.
   const rParts = readinessSummary(state.readiness);
-  const intent = sessionIntent(state);
   return 'Training goal weights (0-10): ' + (training.join(', ') || '(none)') + '\n' +
     'Tag priorities (1 avoid … 3 neutral … 5 favour): ' + (tags.join(', ') || '(none)') + '\n' +
     'Training location: ' + (state.settings.atGym === false
@@ -4994,9 +4965,8 @@ function coachSettingsContext() {
     'moves/session: ' + state.settings.moves +
     // v4.13.14: else a session that lists more moves than this looks like a fault of the planner.
     (state.autoSuperset ? ' (Auto superset is on: a Floor move in a superset counts as half, so a session can list more)' : '') +
-    ' · gymnastics classes this week: ' + weeklyClasses(state.settings) + '\n' +
-    'Readiness (today, athlete-set): ' + (rParts.length ? rParts.join(', ') : 'all good') + '\n' +
-    'Session intent: ' + (intent === 'default' ? 'default' : INTENT_LABELS[intent]);
+    ' · gymnastics class this week: ' + (weeklyClasses(state.settings) ? 'yes' : 'no') + '\n' +
+    'Readiness (today, athlete-set): ' + (rParts.length ? rParts.join(', ') : 'all good');
 }
 
 // The moves above step 1 of their ladder, with the dose they are at now. The step as the card says it: a
@@ -5057,7 +5027,6 @@ function coachSessionContext() {
 // v4.14.6: what made the session of a log entry another one than usual, or ''. All of it is in the log.
 function coachDayMarks(entry) {
   const marks = readinessSummary(entry.readiness);
-  if (INTENT_LABELS[entry.intent]) marks.push('intent ' + INTENT_LABELS[entry.intent]);
   if (entry.settings && entry.settings.atGym === false) marks.push('at home');
   if (entry.tweaked) marks.push('today-only tweaks');
   return marks.length ? ' [' + marks.join(', ') + ']' : '';
@@ -5126,22 +5095,22 @@ function dayKeyDiff(a, b) {
 // What stands where on the screen, for "where do I ...?". Whatever is in double quotes is read there, letter by letter
 // (`coachTold` in smoke.js looks): change a label, change it here.
 const COACH_SCREEN = [
-  '- Tabs at the bottom: "Gym", "Daily", "Moves", "Coach", "Settings".',
-  '- Top of the Gym and Daily tab: six gauges for how the athlete is today, "Shins", "Knee", "Foot", "Back", "Wrist", "Energy".',
-  '  A tap takes the next level: full = good, half = light, empty = skip ("Energy": three bars high, two normal, one low).',
-  '- The three dots at the top right of those two tabs open what is set less often. For today: "Class within 24 h" and',
-  '  "Session intent" (one of them "Short"). For good: "Number of moves", "Gymnastics classes this week", "Training location"',
-  '  (a tap changes At gym to At home) and the goal weights. On the Gym tab also "Coach review" and "Next session ▶", which',
-  '  shows the sessions to come.',
+  '- Tabs at the bottom: "Gym", "Moves", "Coach", "Settings".',
+  '- Top of the Gym tab: five gauges for how the athlete is today, "Shins", "Knee", "Foot", "Back", "Wrist".',
+  '  A tap takes the next level: full = good, half = light, empty = skip.',
+  '- The three dots at the top right of the Gym tab open what is set less often: "Number of moves", "Gymnastics this week"',
+  '  (a tick), "Training location" (a tap changes At gym to At home) and the goal weights; also "Coach review", "Next session ▶",',
+  '  which shows the sessions to come, and "Daily", the Daily tab. A tap on "Gym" leads back from there.',
   '- Settings has the same controls for good, and "Auto superset", which is only there.',
   '- The button beside the title of the Warm-up, the Cool-down and the Daily block sets its length: Short, Standard, Long.',
   '- A tap on a card of the Gym tab opens it: "▼ Easier" and "▲ Harder" go one step along its ladder, "Explain" asks you.',
   '  The Daily tab has no Easier or Harder.',
   '- A tap on a row of the Moves tab opens it: five hearts and "Always" (enjoyment), "On", "No superset", "Delete".',
+  '  Below the moves stand the cards of the warm-up: "On" in an opened one switches that card off for good, or on again.',
   '- Rows in Settings that open: "Coach" (the athlete profile), "Backup", "Routine history" (each of the last 10 routines has',
   '  "Roll back"; also the way to undo what was applied), "Routine editor".',
   '- Edits of yours for today only, once applied: "Clear", at the top of the Gym tab, takes them all back. It leaves the',
-  '  gauges and the session intent as they are.',
+  '  gauges as they are.',
   '- There is no button to finish a session: the day ends by itself at midnight and is logged then.'
 ];
 
@@ -5196,7 +5165,9 @@ function coachSystemPrompt() {
     '  non-empty goals[] of EXISTING goal ids (training or care). Optional: loads (per-region 0-3 — on the',
     '  daily tab these gate on the readiness check-in only), progression, dose.weight. A daily move whose only',
     '  training goals are all at weight 0 and which has no care goal is HIDDEN from the tab.',
-    '- A module, or a move in one, cannot be switched off (no "disabled", no enjoyment): to leave it out, delete it.',
+    '- A module is switched off with update_module { disabled: true }, and on with null. A single move in one cannot be (no',
+    '  "disabled", no enjoyment): to leave it out, delete it.',
+    '- With core work in the main moves the planner leaves the warm-up module "core-activate" out of that gym day.',
     '',
     'ON THE ATHLETE\'S SCREEN (when you say where something is, use these names; do not guess at others):',
     COACH_SCREEN.join('\n'),
@@ -5222,13 +5193,12 @@ function coachSystemPrompt() {
     '- You may delete a goal (delete_goal) — but only on explicit request: deleting a goal strips it from',
     '  every move that scored or referenced it, and the LAST training goal cannot be removed (the generator',
     '  needs at least one). To simply switch a training goal off, set its weight to 0 rather than deleting it.',
-    '- The session planner now enforces family caps (≤1 move per family), load budgets (Σ impact scaled by',
-    '  weekly gymnastics classes, plus caps on fatigue≥4 / arm-support / lumbar≥2 moves) and coverage slots.',
+    '- The session planner now enforces family caps (≤1 move per family), load budgets (Σ impact smaller in',
+    '  a week with a gymnastics class, plus caps on fatigue≥4 / arm-support / lumbar≥2 moves) and coverage slots.',
     '  So structure/diversity is handled by the generator — do not try to fix it purely by nudging scores.',
     '- A pre-session readiness check-in sets a per-region session DIAL — shins/knee/foot/back/wrist each at',
     '  good / light / skip ("go normal" / "go light on this region today" / "skip loading this region today") —',
-    '  plus energy and class-soon, and a session intent (gym prep, recovery, low-impact, upper, or short: two',
-    '  moves fewer, the warm-up and cool-down at their shortest). These',
+    '  set as gauges. These',
     '  filter and budget TODAY\'s session only; the athlete sets them on the Gym tab and you cannot set them.',
     '  These are today\'s dials, NOT injuries or chronic conditions — do not treat a light/skip region as a',
     '  medical flag, do not be alarmed by it, and do not over-restrict future planning because of it.',
@@ -5242,7 +5212,7 @@ function coachSystemPrompt() {
     '  athlete says they love or hate a move; keep programming judgement separate from it.',
     '- Enjoyment 6 means ALWAYS: the planner puts the move into every session first, past the family cap,',
     '  load budgets, goal weights and moves/session. Only disabled, At home (gym-only), a hard-avoid tag,',
-    '  or today\'s readiness/intent dials keep it out. Set or clear 6 only when the athlete asks; to leave',
+    '  or today\'s readiness dials keep it out. Set or clear 6 only when the athlete asks; to leave',
     '  an Always move out for one day use tweak_today_remove.',
     '',
     'CURRENT GENERATION SETTINGS:',
@@ -5502,7 +5472,7 @@ function coachHarderMove(name) {
 function coachReviewSession() {
   setView('coach');
   if (ui.coach.busy) return;
-  coachAsk('Review today\'s generated session (TODAY\'S GENERATED SESSION in your context). Critique it against my goals and their weights, today\'s readiness dials and intent, my recent log, and your guardrails: what is well placed, what is questionable? If changes would help, stage them: use the tweak_today_* tools for one-off adjustments to just today\'s session, and the permanent tools (update_move, set_goal_weight, ...) only for recurring issues. Small, targeted changes; brief reasoning. If the session already looks right, say so and change nothing.');
+  coachAsk('Review today\'s generated session (TODAY\'S GENERATED SESSION in your context). Critique it against my goals and their weights, today\'s readiness dials, my recent log, and your guardrails: what is well placed, what is questionable? If changes would help, stage them: use the tweak_today_* tools for one-off adjustments to just today\'s session, and the permanent tools (update_move, set_goal_weight, ...) only for recurring issues. Small, targeted changes; brief reasoning. If the session already looks right, say so and change nothing.');
 }
 
 function coachApplyPending() {
@@ -5666,8 +5636,6 @@ function onClick(e) {
     case 'toggle-adjust': ui.adjustOpen = !ui.adjustOpen; render(); scrollTo(0, 0); break;   // v4.14 the dots
     case 'toggle-at-gym': state.settings.atGym = !(state.settings.atGym !== false); saveState(); render(); break;   // v4.7 At gym / At home
     case 'gauge': turnGauge(el.dataset.region); break;   // v4.14 the check-in
-    case 'readiness-classsoon': setClassSoon(el.dataset.val === '1'); break;
-    case 'readiness-intent': setSessionIntent(el.dataset.intent); break;
     case 'toggle-block': toggleBlock(el.dataset.block); break;               // v3.6 collapse a session block
     case 'export': exportState(); break;
     case 'clear': clearData(); break;
@@ -5679,6 +5647,7 @@ function onClick(e) {
     case 'mv-delete': deleteMove(+el.dataset.idx); break;   // idx into renderedMoves
     case 'mv-enjoy': setMoveEnjoyment(+el.dataset.idx, +el.dataset.level); break;   // the hearts, 1–5, and Always
     case 'mv-open': toggleMoveRow(+el.dataset.idx); break;
+    case 'wu-open': toggleWarmupRow(+el.dataset.i); break;
     case 'mv-form': ui.newMove.open = !ui.newMove.open; render(); break;
     case 'mv-add': addMove(); break;
     case 'mv-add-tag': addTag(); break;                     // v3.7 create a routine tag
@@ -5741,6 +5710,12 @@ function onChange(e) {
     if (g && g.kind === 'training') g.weight = clamp(+el.value, 0, 10);
     saveState();
     render();
+  } else if (action === 'toggle-class') {
+    state.settings.weeklyClasses = el.checked ? 1 : 0;
+    saveState();
+    render();
+  } else if (action === 'wu-toggle') {
+    toggleWarmupModule(+el.dataset.i);
   } else if (action === 'toggle-superset') {
     state.autoSuperset = el.checked;   // v2.5 Auto Superset on/off
     saveState();
@@ -5921,6 +5896,7 @@ function setView(v) {
   ui.scroll[state.view] = inPreview() ? 0 : window.scrollY;     // a look ahead ends here, and its place with it
   state.view = v;
   previewOffset = 0;               // day preview is a Today-only transient — reset on tab change
+  if (v === 'daily') ui.adjustOpen = false;                     // the way there was behind the dots
   saveState();
   render();
   window.scrollTo(0, ui.scroll[v] || 0);
@@ -5954,17 +5930,6 @@ function ensureReadiness() {
 function setReadiness(region, level) {
   if (!region || !READINESS_LEVELS[region] || READINESS_LEVELS[region].indexOf(level) === -1) return;
   ensureReadiness()[region] = level;
-  saveState();
-  render();
-}
-function setClassSoon(on) {
-  ensureReadiness().classSoon = !!on;
-  saveState();
-  render();
-}
-function setSessionIntent(intent) {
-  if (SESSION_INTENTS.indexOf(intent) === -1) return;
-  state.sessionIntent = intent;
   saveState();
   render();
 }
@@ -6076,7 +6041,7 @@ function renameTweaks(tw, from, to) {
 }
 
 /* --- v4.8.1: calendar-day rollover --------------------------------------- *
- * The per-day state (checks, setsDone, rest clock, readiness dials, session intent)
+ * The per-day state (checks, setsDone, rest clock, readiness dials)
  * is meant to describe TODAY. If the app is left open (or a PWA is reopened) after
  * midnight, that stale state should not carry into the new calendar day. rolloverNewDay()
  * runs at the top of render() and when the app comes back into view (onResume): it compares
@@ -6127,10 +6092,9 @@ function logDailyPractice(gym) {
   return entry;
 }
 
-// v4.1: put the non-default intent and dials on a log entry, so that the volume nudge and the Coach can tell a session
+// v4.1: put the non-default dials on a log entry, so that the volume nudge and the Coach can tell a session
 // made another one on purpose from a normal one.
 function stampDay(entry) {
-  if (sessionIntent(state) !== 'default') entry.intent = state.sessionIntent;
   if (!readinessIsDefault(state.readiness)) entry.readiness = normalizeReadiness(state.readiness);
 }
 
@@ -6141,7 +6105,6 @@ function clearDay() {
   state.setsDone = {};
   state.rest = { name: null, startedAt: null };
   state.readiness = defaultReadiness();
-  state.sessionIntent = 'default';
   state.sessionTweaks = null;
   state.collapsed = {};          // every block unfolded
   previewOffset = 0;             // and no look ahead
@@ -6513,11 +6476,11 @@ function sessionCompletion(entry) {
   return ex.filter((e) => e.done).length / ex.length;
 }
 
-// v4.1: a session finished under a non-default intent or readiness, or changed for the day by the
+// v4.1: a session finished under a non-default readiness, or changed for the day by the
 // Coach (stamped on the entry by finishSession), was deliberately another one — it says nothing about
 // whether the base sliders fit, so the volume nudge skips it both ways.
 function unmodifiedEntry(e) {
-  return !!e && !e.intent && !e.readiness && !e.tweaked;
+  return !!e && !e.readiness && !e.tweaked;
 }
 
 // Were the main moves themselves left undone over these sessions? A skipped warm-up or cool-down is no
@@ -6528,10 +6491,10 @@ function mainLeftUndone(entries, routine) {
   return main.length > 0 && main.filter((ex) => ex.done).length / main.length < PARTLY_DONE;
 }
 
-// Would a normal day (no dial, no intent) be longer or shorter with the slider at `target`? v4.15.5: the moves that fit
+// Would a normal day (no dial) be longer or shorter with the slider at `target`? v4.15.5: the moves that fit
 // can run out before the slider does, at home above all, and an offer to move it then changed nothing.
 function changesLength(st, target) {
-  const day = Object.assign({}, st, { readiness: defaultReadiness(), sessionIntent: 'default' });
+  const day = Object.assign({}, st, { readiness: defaultReadiness() });
   const cost = (moves) => sessionMoveCost(selectMoves(Object.assign({}, day, { settings: Object.assign({}, st.settings, { moves: moves }) })),
     st.autoSuperset !== false, st.routine);
   return cost(target) !== cost(st.settings.moves);
@@ -6541,8 +6504,8 @@ function changesLength(st, target) {
  * Heuristic #1 — volume nudge: one move more or fewer. Returns a suggestion object or null.
  *   RAISE: the last 3 logged sessions all 100%. LOWER: the last 2 both < 60%, their main moves too.
  *   All of them logged at the slider's CURRENT value: only then do they speak of today's load, and the banner
- *   is not back the moment it is taken. Sessions stamped with a non-default intent/readiness or a change by the
- *   Coach count for neither (a cleared "short" session is not a mandate to raise the slider).
+ *   is not back the moment it is taken. Sessions stamped with a non-default readiness or a change by the
+ *   Coach count for neither (a cleared light session is not a mandate to raise the slider).
  *   Neither is offered when the session would stay as long as it is (changesLength).
  */
 function volumeNudge(st) {
@@ -6734,9 +6697,9 @@ if (typeof module !== 'undefined' && module.exports) {
     // v4.0 (Phase 2) — generator v2 pure helpers (metadata accessors, budgets, coverage, ordering, pairing)
     moveLoad, moveFatigue, moveFamilyId, moveFamilyEntry, moveFamilyRank, moveMaxPerFamily, isArmSupport,
     weeklyClasses, sessionBudgets, bustsBudget, coverageBoost, activeSlotCount, orderByPhase, supersetPairOk,
-    // v4.1 (Phase 3) — readiness check-in + session intents (pure)
+    // v4.1 (Phase 3) — readiness check-in (pure)
     defaultReadiness, normalizeReadiness, readinessIsDefault, unmodifiedEntry,
-    sessionIntent, readinessCaps, passesReadiness, effectiveMoveBudget,
+    readinessCaps, passesReadiness, isCoreWork,
     // v4.8 — readiness care promotion (pure)
     readinessLightKeys, moveHelps,
     // v3.7 — generic tag system (pure)

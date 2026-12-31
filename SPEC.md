@@ -2930,3 +2930,18 @@ The cache is `tumble-trainer-v4.21.4`; no data-schema change.
 - **Two saves that failed on a full store said nothing**: the athlete profile, as nothing was drawn after it (`showSaveError`), and the OpenAI key, which was gone from its box
   too. Now the key stays there, with the reason under it.
 - `smoke.js` looks at all of it (`addForm`, `stepsBack`, `storageFull`).
+
+## v4.22 — The app as he uses it
+
+The cache is `tumble-trainer-v4.22.0`; the data version is 28. His to-do e92b: how he uses the app, "consider design implications".
+
+- **A warm-up card can be switched off**: the Moves tab lists them under "Warm-up", each with "On" in its opened row (`disabled` on the module, as on a move). Off is off in every
+  length, pinned or not, on the Gym and the Daily tab. "Hips & knees" and "Thoracic", which he skips, are off from the start (`migrateRoutineV28`).
+- **No core activation before core work**: with a core move among the main moves of the day, the gym warm-up leaves that card out (`isCoreWork`). With the seed's moves that is every session;
+  one already ticked stays.
+- **The Daily tab is out of the tab bar.** It is a button behind the dots of the Gym tab; Gym leads back. Nothing of it changed, nor of its log.
+- **Out, as he never touched them: Energy, "Class within 24 h" and the session intent**, controls and planner both. A shorter day is the number of moves and the length buttons; a day off
+  the legs is the gauges. The dots carry no number any more, as nothing behind them is for today only.
+- **"Gymnastics this week" is a tick** in place of a slider from 0 to 2. Two classes count as one.
+- The Coach is told all of it: what stands where, that a module can be switched off (`update_module`), and why core activation is not there.
+- `smoke.js` looks at the switch (`controls`) and, after every click, that no card that is off and no core activation before core work is in the warm-up (`broken`).

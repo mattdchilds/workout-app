@@ -25,16 +25,16 @@
  *   - a tick anywhere on the Daily tab makes a Daily day, one that belongs to a gym session logged that day does not, and
  *     the Coach is told the doses done (`dailyDay`);
  *   - what steers a session does: goal weights, hearts, tags, day A or B, what was done last and a helper for a region at
- *     Light; the warm-up and cool-down take turns, go by their length, the intent Short and the dials; only moves that may do so share a
+ *     Light; the warm-up and cool-down take turns, go by their length and the dials; only moves that may do so share a
  *     superset; ▲ is marked after four times (`steers`);
  *   - the page runs no handler written into it and reaches no address but its own and OpenAI's (the policy in index.html);
  *   - the app boots and survives seeded random clicks on every tab with no exception, console
  *     error or failed request;
  *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
  *     built by: nothing over a dial, off, at home without the gym for it, or twice; the load budgets, one move a
- *     family, the number of moves (Short: two fewer than that day has without it), and every Always move that
+ *     family, the number of moves, no warm-up card that is off, nor core activation before core work, and every Always move that
  *     nothing keeps out (written out in `broken`);
- *   - each readiness dial, Upper, At home (also for a move the Coach added today) and a move's Off do on screen what
+ *   - each readiness dial, At home (also for a move the Coach added today) and the Off of a move or a warm-up card do on screen what
  *     they say, on the Gym and the Daily tab;
  *     a set starts the rest clock, which says Go, and the last set ends it, as does taking the set back; a superset
  *     ticked leaves the clock of another card alone, and one that loses a move while he rests keeps its own (once);
@@ -62,7 +62,7 @@
  *     stays; an edit that would do nothing is not among them (once);
  *   - the Coach is told what is so: today is no rest day once something is done, a move under way is, moves, ladder
  *     steps and Daily modules as they are now, why a session lists more moves than the slider says, and that a past
- *     one was made short, light or at home on purpose (once);
+ *     one was made light or at home on purpose (once);
  *   - when OpenAI refuses, breaks off or fails, the Coach says why and the question is back in its box; a batch of edits with
  *     a wrong one is not proposed, the Coach is told what was wrong and may try once more (`coachFails`, once);
  *   - Claude on the PC is asked before OpenAI, which gets the question whole when the PC gives no answer, with a line that
@@ -232,7 +232,17 @@ function inPage() {
   const $$ = (sel, el) => Array.from((el || document).querySelectorAll(sel));
   let saves = 0;                    // by the last random click, if that was a tick, a set or a round
   const tap = (sel) => $(sel).click();
-  const tab = (view) => tap('[data-action="tab"][data-view="' + view + '"]');
+  // The way to the Daily tab is behind the dots of the Gym tab, which are left as they were.
+  const tab = (view) => {
+    if (view !== 'daily') { tap('[data-action="tab"][data-view="' + view + '"]'); return; }
+    const open = ui.adjustOpen;
+    tab('today');
+    ui.adjustOpen = true;
+    render();
+    tap('.tools [data-action="tab"][data-view="daily"]');
+    ui.adjustOpen = open;
+    render();
+  };
   const copy = (v) => JSON.parse(JSON.stringify(v));
   const type = (sel, text) => {
     $(sel).value = text;
@@ -312,10 +322,8 @@ function inPage() {
   const load = (m, key) => (m.loads || {})[key] || 0;
   const always = (m) => m.enjoyment === 6;
   const REGIONS = { shins: 'shin', knee: 'knee', foot: 'foot', back: 'lumbar', wrist: 'wrist' };
-  const LEGS = ['impact', 'shin', 'knee', 'foot'];
-  // The most a move may load each region with this dial, or with the intent "Upper".
+  // The most a move may load each region with this dial.
   const dialCaps = (dial, level) => (level === 'good' ? {} : Object.assign({ [REGIONS[dial]]: level === 'skip' ? 0 : 1 }, dial === 'wrist' ? { elbow: 1 } : {}));
-  const UPPER = LEGS.reduce((caps, key) => Object.assign(caps, { [key]: 0 }), {});
   // Which rules today's plan breaks. They are written out here, not asked of the app, so that a slip there shows.
   // What is completed stays whatever the rules say. `size`: also hold the cards on screen against the number of
   // moves; only with nothing started, as work under way may cost a card more.
@@ -323,8 +331,7 @@ function inPage() {
     const st = state();
     const errs = [];
     const r = st.readiness;
-    const intent = st.sessionIntent;
-    const caps = Object.keys(REGIONS).map((dial) => dialCaps(dial, r[dial])).concat(intent === 'upper' ? UPPER : {});
+    const caps = Object.keys(REGIONS).map((dial) => dialCaps(dial, r[dial]));
     const over = (m) => caps.some((c) => Object.keys(c).some((key) => load(m, key) > c[key]));
     const done = (tab, block, key) => kept(tab).some((e) => e.block === block && e.key === key);
     const prep = (tab, block, moves) => moves.forEach((m) => {
@@ -333,6 +340,11 @@ function inPage() {
     const of = (key) => [].concat(...build.blocks.filter((bl) => bl.key === key).map((bl) => bl.exercises));
     prep('gym', 'warmup', of('warmup'));
     prep('gym', 'cooldown', of('cooldown'));
+    // What is off is in no warm-up, and core activation in none before core work.
+    const core = of('floor').concat(of('weights'), of('machines')).some((m) => m.muscle === 'core' || /^(trunk-(flexion|anti-)|gymnastics-shape)/.test(m.family || ''));
+    st.routine.blocks.warmupModules.filter((m) => m.disabled || (core && m.id === 'core-activate')).forEach((m) => {
+      if (of('warmup').some((x) => x.group === m.name) && !done('gym', 'warmup', 'warmup:' + m.name)) errs.push('the warm-up has "' + m.name + '", which is off or not for a day with core work');
+    });
     prep('daily', 'warmup', buildWarmup(st, 'daily'));
     prep('daily', 'daily', buildDaily(st));
     prep('daily', 'cooldown', buildCooldown(st, 'daily'));
@@ -342,7 +354,7 @@ function inPage() {
       const most = Math.min(m.pick, m.moves.filter((x) => !over(x)).length);
       if (shown < most && (shown || (tab === 'gym' && m.role === 'downshift' && mode !== 'short'))) errs.push(tab + ': the cool-down shows ' + shown + ' of "' + m.name + '", ' + most + ' would do');
     });
-    turns('gym', of('cooldown'), intent === 'short' ? 'short' : st.settings.cooldownMode);
+    turns('gym', of('cooldown'), st.settings.cooldownMode);
     turns('daily', buildCooldown(st, 'daily'));
 
     const main = [].concat(...['floor', 'weights', 'machines'].map(of));
@@ -364,10 +376,10 @@ function inPage() {
 
     // [what, what a move adds to it, the most of it, whether a dial lowered that most today]
     const easy = (cond, low, most) => [cond ? Math.min(low, most) : most, cond];
-    const classes = { 0: 4, 1: 3, 2: 2 }[st.settings.weeklyClasses];
+    const classes = { 0: 4, 1: 3 }[st.settings.weeklyClasses];
     const limits = [
-      ['impact', (m) => load(m, 'impact')].concat(intent === 'upper' || intent === 'low-impact' ? [0, true] : easy(r.classSoon || intent === 'gym-prep', 1, classes)),
-      ['tiring moves', (m) => +(m.fatigue >= 4)].concat(easy(intent === 'recovery' || r.energy === 'low', 1, 2)),
+      ['impact', (m) => load(m, 'impact'), classes, false],
+      ['tiring moves', (m) => +(m.fatigue >= 4), 2, false],
       ['moves on the arms', (m) => +(load(m, 'wrist') >= 2 || load(m, 'elbow') >= 2)].concat(easy(r.wrist !== 'good', 1, 2)),
       ['moves that load the back', (m) => +(load(m, 'lumbar') >= 2)].concat(easy(r.back !== 'good', 1, 2))
     ].concat(st.routine.families.map((f) => ['moves of ' + f.name, (m) => +(m.family === f.id), f.maxPerSession || 1, false]));
@@ -384,15 +396,7 @@ function inPage() {
     const long = (list) => $$('.card').map((card) => card.querySelectorAll('.ss-move').length / 2 ||
       +list.includes(title(card.querySelector('.card-name')))).reduce((a, b) => a + b, 0);
     const cards = long(names);
-    let want = st.settings.moves;
-    if (intent === 'short') {
-      // Two fewer than the same day has without it, which can be less than the slider says.
-      st.sessionIntent = 'default';
-      tab('today');
-      want = Math.max(3, Math.ceil(Math.min(want, long(st.routine.blocks.moves.map((m) => m.name)))) - 2);
-      st.sessionIntent = 'short';
-      tab('today');
-    }
+    const want = st.settings.moves;
     if (cards > want && !main.every(always)) errs.push('the session is ' + cards + ' moves long, the slider says ' + want);
     const fits = left.filter((m) => limits.every((l) => !l[1](m) || sum(l) + l[1](m) <= l[2]));
     if (cards <= want - 1 && fits.length) errs.push('the session is ' + cards + ' moves long, the slider says ' + want + ' and there was room for ' + fits.map((m) => m.name));
@@ -411,16 +415,13 @@ function inPage() {
   const turn = (dial, level) => {
     const gauge = () => $('.gauge[data-region="' + dial + '"]');
     for (let i = 0; i < 3 && state().readiness[dial] !== level; i++) gauge().click();
-    const full = { good: 2, light: 1, skip: 0, high: 3, normal: 2, low: 1 }[level];
+    const full = { good: 2, light: 1, skip: 0 }[level];
     const shown = gauge().querySelectorAll('.on').length;
     return state().readiness[dial] !== level ? ['three taps on ' + dial + ' never set it to ' + level]
       : shown !== full ? [dial + ' at ' + level + ' shows ' + shown + ' full bars, not ' + full] : [];
   };
   // All dials back as they are on a new day, by hand.
-  const allGood = () => {
-    press('[data-action="readiness-intent"][data-intent="default"]');
-    return [].concat(...Object.keys(REGIONS).map((dial) => turn(dial, 'good')), turn('energy', 'normal'));
-  };
+  const allGood = () => [].concat(...Object.keys(REGIONS).map((dial) => turn(dial, 'good')));
   // Hand the app a file, as the Import button does. It reads the file after this returns.
   const pick = (text) => {
     const files = new DataTransfer();
@@ -523,13 +524,9 @@ function inPage() {
       const seen = () => [].concat(...['daily', 'today'].map((view) => { tab(view); return drawn(); })).map((n) => all.find((m) => m.name === n));
       Object.assign(state().settings, { moves: 15, weeklyClasses: 0, warmupMode: 'long', cooldownMode: 'long', dailyMode: 'long' });
       const before = seen();
-      const tries = [['Upper', UPPER, () => {
-        press('[data-intent="upper"]');
-        return $('.dots-btn').innerText.trim() === '1' ? [] : ['the dots do not show that an intent is set'];
-      }]];
+      const tries = [];
       Object.keys(REGIONS).forEach((dial) => ['light', 'skip'].forEach((level) =>
         tries.push([dial + ' at ' + level, dialCaps(dial, level), () => turn(dial, level)])));
-      ['high', 'low'].forEach((level) => errs.push(...turn('energy', level)));
       tries.forEach(([button, caps, set]) => {
         errs.push(...allGood(), ...set());
         const now = seen();
@@ -554,6 +551,12 @@ function inPage() {
       tab('moves');
       $('[data-action="mv-toggle"][data-idx="' + renderedMoves.indexOf(off) + '"]').click();
       if (seen().includes(off)) errs.push('"' + off.name + '" is off and still in the session');
+      // A warm-up card is switched off on the Moves tab, and on again.
+      const at = b.warmupModules.findIndex((m) => m.id === 'shoulders');
+      const shoulders = () => session().blocks[0].exercises.some((ex) => ex.group === b.warmupModules[at].name);
+      const flips = [shoulders()].concat([1, 2].map(() => { tab('moves'); tap('[data-action="wu-toggle"][data-i="' + at + '"]'); return shoulders(); }));
+      if (!same(flips, [true, false, true])) errs.push('a warm-up card at first, switched off and on again is there: ' + flips);
+      tab('today');
 
       // The rest clock, on the first card with more than one set.
       const card = () => $$('.card').find((el) => el.querySelectorAll('.set-dot').length > 1);
@@ -615,16 +618,16 @@ function inPage() {
       told(') [done]', 'what is done today');
       told(') [1 of ', 'of a move under way');
       told('(2 days)', 'that today is no rest day');
-      // The same day, short, at home and with a dial set, once it is over (v4.14.6).
+      // The same day, at home and with a dial set, once it is over (v4.14.6).
       st.log[0].note = 'Auto-completed (new day)';
       st.log[0].calendarDay = shiftDayKey(st.dayStamp, -4);
-      Object.assign(st, { sessionIntent: 'short', dayStamp: shiftDayKey(st.dayStamp, -1) });
+      st.dayStamp = shiftDayKey(st.dayStamp, -1);
       st.readiness.wrist = 'light';
       st.settings.atGym = false;
       buildSession(st).blocks.concat({ exercises: buildDaily(st) }).forEach((b) => b.exercises.forEach((ex) => { st.checks[ex.name] = true; }));
       tab('today');
-      told(') [wrist light, intent Short, at home]: ', 'that a session was made another one on purpose');
-      told('Daily tab (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light, intent Short]: ', 'the same of a Daily day');
+      told(') [wrist light, at home]: ', 'that a session was made another one on purpose');
+      told('Daily tab (' + lengthMode(st.settings, 'dailyMode') + ') [wrist light]: ', 'the same of a Daily day');
       // Each tool it is told of or offered is one that applyCoachTool knows.
       const tools = COACH_TOOLS.map((t) => t.name);
       (coachSystemPrompt().match(/\b(add|update|delete|set|tweak)_[a-z_]*[a-z]\b(?!_)/g) || []).filter((n) => !tools.includes(n))
@@ -726,7 +729,7 @@ function inPage() {
         const dials = rnd(2) ? ['good'] : ['good', 'good', 'light', 'skip'];
         st.session = 1 + rnd(8);
         st.autoSuperset = rnd(4) > 0;
-        Object.assign(st.settings, { moves: 3 + rnd(13), weeklyClasses: rnd(3), atGym: rnd(3) > 0, tagPriority: { smoke: 1 + rnd(5) } });
+        Object.assign(st.settings, { moves: 3 + rnd(13), weeklyClasses: rnd(2), atGym: rnd(3) > 0, tagPriority: { smoke: 1 + rnd(5) } });
         st.routine.tags.push({ id: 'smoke', name: 'smoke' });
         st.routine.goals.filter((g) => g.kind === 'training').forEach((g) => { if (!rnd(4)) g.weight = rnd(11); });
         st.routine.blocks.moves.forEach((m) => {
@@ -736,11 +739,9 @@ function inPage() {
           if (!rnd(8)) m.tags = (m.tags || []).concat('smoke');
         });
         Object.keys(REGIONS).forEach((dial) => { st.readiness[dial] = dials[rnd(dials.length)]; });
-        Object.assign(st.readiness, { energy: ['normal', 'low', 'high'][rnd(3)], classSoon: !rnd(4) });
-        st.sessionIntent = ['default', 'default', 'default', 'gym-prep', 'recovery', 'low-impact', 'short', 'upper'][rnd(8)];
         tab('today');
         const errs = broken(session(), true);
-        if (errs.length) return errs.concat('(mix ' + i + ': ' + JSON.stringify([Object.assign({}, st.settings, { coachProfile: undefined }), st.readiness, st.sessionIntent, st.session]) + ')');
+        if (errs.length) return errs.concat('(mix ' + i + ': ' + JSON.stringify([Object.assign({}, st.settings, { coachProfile: undefined }), st.readiness, st.session]) + ')');
       }
       this.back(was);
       return [];
@@ -853,7 +854,7 @@ function inPage() {
       if (loggedDaily === 1) daily.forEach((e) => look(st.dailyLog[st.dailyLog.length - 1], e, 'daily'));
       const now = this.stays(this.night.log, this.night.dailyLog);
       Object.keys(now).filter((k) => !same(now[k], this.night.stays[k])).forEach((k) => errs.push('the new day changed the ' + k));
-      if (Object.keys(st.readiness).some((k) => !['good', 'normal', false].includes(st.readiness[k])) || st.sessionIntent !== 'default') errs.push('the new day kept a readiness dial');
+      if (Object.keys(st.readiness).some((k) => st.readiness[k] !== 'good')) errs.push('the new day kept a readiness dial');
       if (st.session !== this.night.session + logged) errs.push(logged + ' sessions were logged and the count went from ' + this.night.session + ' to ' + st.session);
       if (Object.keys(st.checks).length || kept('gym').length || kept('daily').length) errs.push('the new day did not start clean');
       return { errs: errs, doses: (logged === 1 ? gym.length : 0) + (loggedDaily === 1 ? daily.length : 0) };
@@ -863,8 +864,9 @@ function inPage() {
       tab('today');
       allGood();
       const was = this.names(session());
-      press('[data-action="readiness-intent"][data-intent="upper"]');
-      if (this.names(session()) === was) return ['the intent "Upper" changed nothing, so the look ahead was not tried'];
+      turn('knee', 'skip');
+      turn('foot', 'skip');
+      if (this.names(session()) === was) return ['knee and foot at skip changed nothing, so the look ahead was not tried'];
       this.ahead = this.names(buildFutureSession(state(), 1));
       session().blocks.forEach((bl) => bl.exercises.forEach((ex) => {
         state().checks[bl.key === 'warmup' ? 'warmup:' + ex.group : ex.name] = true;
@@ -1440,8 +1442,7 @@ function inPage() {
     // A superset and a card of its own, all sets done but the last; the Coach then cuts them to the sets done.
     cutToDone() {
       this.superset();
-      state().sessionIntent = 'default';
-      Object.assign(state().readiness, { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good', energy: 'normal', classSoon: false });
+      Object.assign(state().readiness, { shins: 'good', knee: 'good', foot: 'good', back: 'good', wrist: 'good' });
       tab('today');
       const find = (dots) => $$('.card').find((el) => el.querySelectorAll(dots).length > 1);
       // Nothing done to begin with. First of all, as a superset un-ticked may be regrouped.
@@ -2093,8 +2094,7 @@ function dailyDay() {
   const day = (tick, want) => {
     const st = fresh();
     // So that the Daily tab has a warm-up card the gym has not.
-    st.sessionIntent = 'short';
-    st.settings.dailyMode = 'long';
+    Object.assign(st.settings, { warmupMode: 'short', cooldownMode: 'short', dailyMode: 'long' });
     const gym = app.buildSession(st).blocks;
     const of = (key) => [].concat(...gym.filter((bl) => bl.key === key).map((bl) => bl.exercises));
     const both = app.buildWarmup(st, 'daily').find((ex) => of('warmup').some((x) => x.group === ex.group));
@@ -2208,12 +2208,6 @@ function steers() {
       errs.push(setting + ' changes nothing or the wrong thing in the ' + key + ' (' + context + '): ' + [short, standard, long].map((x) => x.length) + ' moves');
     }
   });
-  // The intent Short makes the warm-up and cool-down of the gym short, also when set to Long, and leaves the Daily tab alone.
-  [['warmup', 'warmupMode'], ['cooldown', 'cooldownMode']].forEach(([key, setting]) => {
-    const hurry = (to) => (st) => { st.settings[setting] = to; st.settings.dailyMode = 'long'; st.sessionIntent = 'short'; };
-    if (String(block(key, 'gym-impact', hurry('long'))) !== String(block(key, 'gym-impact', (st) => { st.settings[setting] = 'short'; }))) errs.push('the intent Short does not make the ' + key + ' short');
-    if (String(block(key, 'daily', hurry('short'))) !== String(block(key, 'daily', (st) => { st.settings.dailyMode = 'long'; }))) errs.push('the intent Short changes the ' + key + ' of the Daily tab');
-  });
   // On the Daily tab each day done there has another turn than the one before, however many gym sessions (`gym`) lie between.
   const rest = (n, gym) => (st) => {
     st.settings.dailyMode = 'standard';
@@ -2223,7 +2217,7 @@ function steers() {
   };
   [['warmup', 'warmupModules'], ['cooldown', 'cooldownModules']].forEach(([key, list]) => {
     const seen = new Set([].concat(...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => block(key, 'daily', rest(n)))));
-    b[list].filter((m) => !m.contexts || m.contexts.includes('daily')).forEach((m) => {
+    b[list].filter((m) => !m.disabled && (!m.contexts || m.contexts.includes('daily'))).forEach((m) => {
       if (![...seen].some((x) => x.indexOf(m.name + ': ') === 0)) errs.push('ten Daily days in a row and "' + m.name + '" was never in the ' + key);
     });
     for (let n = 0; n < 10; n++) [0, 1, 2].forEach((gym) => {
@@ -2234,6 +2228,7 @@ function steers() {
   ['today', 'daily'].forEach((view) => {
     const st = fresh();
     rest(1)(st);
+    st.settings.warmupMode = st.settings.dailyMode = 'long';
     st.view = view;
     const cards = (tab) => app.warmupGroups(tab === 'today' ? app.buildSession(st).blocks.find((bl) => bl.key === 'warmup').exercises : app.buildWarmup(st, 'daily'))
       .filter((it) => it.kind === 'group').map((it) => [it.card.name, it.card.moves.map((m) => m.name).join()]);
@@ -2277,7 +2272,7 @@ function steers() {
   [['warmup', 'gym-impact', 'warmupModules'], ['cooldown', 'gym-impact', 'cooldownModules']].forEach(([key, context, list]) => {
     const seen = new Set();
     for (let n = 1; n <= 12; n++) block(key, context, (st) => { st.session = n; }).forEach((x) => seen.add(x));
-    b[list].filter((m) => !m.contexts || m.contexts.includes(context)).forEach((m) => m.moves.forEach((mv) => {
+    b[list].filter((m) => !m.disabled && (!m.contexts || m.contexts.includes(context))).forEach((m) => m.moves.forEach((mv) => {
       if (!seen.has(m.name + ': ' + mv.name)) errs.push('twelve sessions at the gym and "' + mv.name + '" was never in the ' + key);
     }));
   });
@@ -2488,7 +2483,7 @@ async function main() {
     }
 
     await test('lookAhead');
-    trail.push('(a session with the intent "Upper", all done)');
+    trail.push('(a session with knee and foot at skip, all done)');
     await test('flownWest');
     await ev('__smoke.midnight(), __smoke.tab("today")');
     check((await page('dayEnded')).errs.concat(await page('lookedRight')));

@@ -48,7 +48,7 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV3`…`V27`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
+- **Migrations**: `migrateRoutineV3`…`V28`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
   repair). A step that a later one undoes goes out.
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
@@ -86,8 +86,8 @@ Moves carry `loads` (0–3 per LOAD_KEY — the biomechanical gating data), `fat
 the move, omitted at the neutral default 3, worth a gentle ×0.7…×1.3 in `selectMoves` only;
 v4.10: 6 = **Always**, picked first in every session (see `alwaysBudgets` for what outranks it).
 The pre-session **readiness check-in** (`state.readiness`) is a set
-of per-region session dials — shins/knee/foot/back/wrist, each `good`/`light`/`skip`, plus
-`energy` and `classSoon` — transient, reset by `finishSession`, repaired by
+of per-region session dials — shins/knee/foot/back/wrist, each `good`/`light`/`skip` —
+transient, reset by `finishSession`, repaired by
 `normalizeReadiness` on load. Dials are NOT injuries or chronic conditions; the coach
 prose says so explicitly. Gating = loads vs `readinessCaps`. Persistent per-move state
 (progression level, disabled) is keyed by move NAME — renaming a move needs migration care.
@@ -148,7 +148,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - A tick, a set or a round is saved by `render(true)`, once with what `syncDone` makes of it: no `saveState()` before it (v4.18.11).
 - Call `completeFull` wherever a dose changes other than by ▲ / ▼: a dose down to the sets already done is done (v4.13.15).
 - State of one day only is cleared in `clearDay`, for days with and without gym work alike (v4.14.2).
-- The Gym and the Daily tab share the tick of a card both show; with a gym session logged that day it is of that session, else of the Daily day (v4.18).
+- The Gym and the Daily tab (behind the dots of the Gym tab since v4.22) share the tick of a card both show; with a gym session logged that day it is of that session, else of the Daily day (v4.18).
 - The day turns in `rolloverNewDay`, also when the app comes back into view (`onResume`, v4.12.2); a clock set back ends no session (v4.14.1).
 - A superset with rounds done stays together (`supersetPlan` reads `state.setsDone`, v4.12.1). Whose rest clock it is goes by the moves of
   a card (`restsOn`, `endRest`), not by its name, which changes with the plan (v4.14.5).
@@ -157,9 +157,10 @@ it leaves such a rule, and a line that a later one replaces goes out.
 **The planner**
 - Same state, same session: no chance and no clock in what builds one, a new input goes in `state`. The look ahead, and each redraw of today, build on it (v4.0).
 - Short, and the offer of a move more or fewer, go by how long the day really is, not by the slider: the moves that fit may run out
-  first (`effectiveMoveBudget`, v4.15.3; `changesLength`, v4.15.5). Sessions with a dial, an intent or a change by the Coach (`tweaked`) count for no offer.
+  first (`changesLength`, v4.15.5). Sessions with a dial or a change by the Coach (`tweaked`) count for no offer.
 - In a `pick` module a move that a dial keeps out gives its turn to the next one (`moduleMoves`, v4.15.2).
-- How long the warm-up or cool-down is, ask `blockLength`, not the setting: the intent Short outranks it (v4.16).
+- How long the warm-up or cool-down is, ask `blockLength`, not the setting: the Daily tab has one length for all.
+- With core work among the main moves the gym warm-up has no core activation, so `buildWarmup` wants the moves of the session as its third argument (v4.22).
 - The Daily tab's turn goes by the days done on it (`dailyRotationIndex`, v4.19.1), the Gym tab's by the sessions: add the two and days repeat. A warm-up
   card ticked on one tab has the moves done there, at the dose done, on the other too (`syncDone`, v4.19.2); so has a cool-down module with a `pick` (`moduleMoves`).
 - A module move that jumps on a region or bears weight on it says so in its `loads`, or a dial at Skip lets it through (v4.19). Pinned care has none, on purpose.
@@ -176,11 +177,11 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - Refuse what no tab can be drawn with: `validateRoutine`, and `canDraw` for a backup. Names are checked in `moveErrors`, so that an old backup still loads.
 - No number may freeze the app: a ladder has `LADDER_MAX` steps at most (a weight has `WEIGHT_TIERS` rises, so no end he reaches: say no "of N" there), a stored dose goes through `isDose` (v4.14.4).
 - When you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which old migrations miss it: they look moves up in today's seed (v4.13.18).
-- A logged session has its own copy of the settings, without the athlete profile (`finishSession`, v4.15.7); intent and dials by `stampDay`.
+- A logged session has its own copy of the settings, without the athlete profile (`finishSession`, v4.15.7); the dials by `stampDay`.
 
 **The Coach**
 - A button or label that moves or gets another name: change it in `COACH_SCREEN` too, from which the Coach says where things are (v4.21.1). `structure` in the
-  seed goes to the Coach as well: after a change of its text `migrateRoutineV27` takes the new version's number.
+  seed goes to the Coach as well: after a change of its text `migrateRoutineV28` takes the new version's number.
 - A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
 - What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
 - What the Coach is told goes in the first message of `input`, never in the field `instructions`: the model charges that in full in every round (v4.19).
@@ -198,4 +199,4 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - A box whose text is only in memory goes in `unsaved`: Home (v4.15.0) and a new release (`startNewRelease`, v4.13.6) ask it first.
 
 **Gone on purpose, do not bring back:** the 24 h feedback (`regionStatus`) and the joint-stress tags (v4.6: readiness and `loads` do it), the skip-swap
-(v4.8.1), the Finish button (v4.8.9: the day ends by itself), the to-dos in the app (v4.13.2). The superset bias is hidden, its code kept (v4.8.5).
+(v4.8.1), Energy, class within 24 h and the session intent (v4.22: he never touched them), the Finish button (v4.8.9: the day ends by itself), the to-dos in the app (v4.13.2). The superset bias is hidden, its code kept (v4.8.5).
