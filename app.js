@@ -3119,6 +3119,11 @@ function renderToday(build) {
   // other members are skipped.
   const ssMap = state.autoSuperset ? supersetPlan(build, preview ? null : state.setsDone) : null;
 
+  // With the cards of a Short warm-up all off, its title stays: the way back to a longer one is on it.
+  if (!preview && !build.blocks.some((bl) => bl.key === 'warmup') && moduleList(state.routine, 'warmupModules').some((m) => !m.disabled)) {
+    html += renderBlock('warmup', 'Warm-up', '', [], renderLengthToggle('warmup-mode', 'warmupMode', 'Warm-up'));
+  }
+
   build.blocks.forEach((bl) => {
     if (!bl.exercises.length) return;   // skip empty blocks (e.g. machines at count 0)
     const startIdx = renderedExercises.length;   // v3.6: this block's slice, for the collapsed count
