@@ -30,8 +30,6 @@ Candidate free-time work, one line each.
   behind the dots, Settings would be five rows. A proposal.
 - [low] **The Coach cannot see which moves you left undone.** Of a past session it gets "5/9 done" and the names and doses of the five. By reading. The
   names of the rest make each question longer: a proposal.
-- [low] **Low impact still starts with jumping jacks or skipping.** Half a minute at the start of each such gym session, seen by running 60 of them. The intent
-  works on the main moves only; for some that much is no matter: a proposal.
 - [low] **Nothing says how long a session takes.** Both strangers looked for minutes when short of time. Sets, doses and rests are known, his pace is not. A proposal.
 - [low] **A table from the Coach shows as raw bars and dashes.** `coachMarkdown` draws none, and on a phone one hardly fits. By reading; whether the model ever sends
   one is not known. One line in its instructions, a list instead of a table, would do (Claude on the PC has it since v4.21): a proposal, as it steers his Coach.
@@ -70,6 +68,18 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2026-12-31, his to-do e92b: the app as he uses it (v4.22.0).** He told how he trains and asked for no thing in particular ("consider design implications"). What came of each line:
+  he skips two warm-up cards every time, so any card can be switched off on the Moves tab and those two are off; he skips core activation before core work, so the planner leaves it out there;
+  the Daily tab went behind the dots; Energy, class within 24 h and the intent are out, planner and all; classes a week is a tick.
+  Measured in Node with the seed: core work is in 30 of 30 sessions, with and without a class, so core activation is in no gym warm-up as things stand.
+  His weekday of class was "just FYI": nothing in the app goes by weekdays, and nothing was made of it.
+  Proof: `smoke.js` passes (3 days, seed 1; 15 old data versions updated) with new checks in `controls` and `broken`, not run on the old `app.js`; Gym and Moves at 412 px and the open dots at 360 px
+  looked at, no row too wide on those or on Daily.
+  Not covered: his own routine (a module of his with another id than the seed's stays on), a real phone, the real Coach on its new text.
+  Codex: two finds, both true. With every card of a Short warm-up off its title went too, and the way back to a longer one with it: seen in a hidden browser, mended, seen gone; then `smoke.js`
+  again (2 days, seed 1, beside it 1 day, seed 2). No check of it in there. Left: sessions logged with an intent would now count for the offer of one move more; he never set one.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew.
 
 - **2026-12-30, Menu [medium]: a move added without goal scores never came up (v4.21.4).** Add move now refuses it ("Score at least one goal."), and so does the Coach's `add_move`, but
   for one on Always. Moves without a score that are in his routine already stay as they are: no row marks them, and the Coach can score them. One scored only for a goal at weight 0 is
@@ -182,37 +192,16 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Left on purpose: a change of the plan (a length, a dial) that brings a card already ticked on the other tab may still save twice; it is rare.
   Not covered: a real phone, his own data.
 
-- **2026-12-28, free time: the Daily tab, day after day (a question, no release).** The queue was empty. From the Menu; the tab was never tried by itself.
-  By running, ten days on it alone in a hidden browser with the clock moved on: every card ticked, the count and the log of each day right, no error. But all ten days had the same cards.
-  The mend is made and waits (For Matthew): the Daily tab's turn also counts the Daily days since the last gym session (`dailyRotationIndex`). The Gym tab's does not, so on a day with
-  both the Core card can have other moves on each; ticked on one tab, it has the moves done there on the other too (`syncDone`).
-  Proof, on a copy with it: the same ten days again, all five moving parts and all four core moves in the first five; `smoke.js` passes (2 days, seed 1) with new checks in `steers`,
-  which were not run on the old `app.js`. All five patches under For Matthew go in together, this one first or last, and `smoke.js` passes with all in (1 day, seed 2).
-  Tried on paper and dropped: to count all Daily days there are. With gym and rest days in turns it moves on by two, and a part with two moves would always show the same one.
-  Not covered: his own modules; how often he has rest days in a row.
-
-- **2026-12-28, Check, bugs: a whole year of training, played through (a question, no release).** Free time: the queue was empty. So far 60 sessions at most were run.
-  By running, on the real functions in Node with the seed: four made-up years of 365 days (some 140 gym sessions and 130 Daily days each): usual, often sore and half done, always at
-  home, all done with no dial. No fault: no day without main moves, no session twice in a row the same, nothing reshuffled by a tick, every morning's state the same after a start of the app,
-  nothing odd in what the Coach is told. The store ends at 0.54 to 0.62 MB.
-  Found: the ladders run out. In three more such years, with Harder taken in 35 or 70 of 100 sessions where its dot is on, 14 to 29 % of the moves he does are on their last step in the
-  fifth month, 28 to 60 % in the eighth, 58 to 75 % in the twelfth. There Harder is dead but looks alive, also for weights, which end 20 to 40 lb above the first (the seed's moves).
-  And the Moves tab shows the first dose of each move, not the one he is at (135 lb for a deadlift at 175).
-  The mend is made and waits (For Matthew). Proof, on a copy with it: every step of today is the same step there, for all 41 moves; `smoke.js` passes (2 days, seed 1, beside it 1 day,
-  seed 2) with new checks in `coachButtons` and `wrongNumbers`, which were not run on the old `app.js`; pictures at 412 px looked at, at 360 px no row too wide.
-  It goes on together with the other three patches under For Matthew: `smoke.js` passes with all four in (1 day, seed 2); the dimming came after the two runs above and was in this one.
-  Not covered: how fast he really climbs (his own data), what the Coach proposes when that button is pressed (no key here).
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
 - Completed cards stay as they were for the rest of the day; Explain says only what a move is and how to do it (869c, c0c9). A completed
   card shows the dose done, then "next time 3 × 9" (b506).
 - Tags show weight × score, strongest first, none for a goal at weight 0 (4396).
-- The Gym tab's top: six gauges, the rest behind the dots (1a9a). Not wanted: the other two of the three pictures.
+- The Gym tab's top: the gauges (five since v4.22, without Energy), the rest behind the dots (1a9a). Not wanted: the other two of the three pictures.
 - The Coach's proposal says "3 × 10, now 3 × 14 reps" (6a3e). To-dos live on the Go page, not in Settings (3d67).
 
 - Yes to all six on 12-28 (v4.19): Skip keeps the five warm-up moves out, Harder goes on, the Daily tab changes on rest days, the Coach on GPT-6.2 Sol, Settings with
@@ -269,7 +258,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
-- A year of training, ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28 (above).
+- A year of training (no fault but the ladders that ran out, mended in v4.19), ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28.
 - Larger text, 130 and 150 % (v4.18.8), and the contrast of all text (v4.18.10): 12-28. The request to OpenAI against its docs: 12-28 (v4.18.7).
 - Never tried: a real phone, the real OpenAI, his own data.
 
