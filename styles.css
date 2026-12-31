@@ -56,8 +56,8 @@ html, body {
 }
 #app-header .title { font-size: 20px; font-weight: 700; letter-spacing: 0.2px; }
 #app-header .sub { color: var(--muted); font-size: 14px; margin-top: 2px; }
-/* v4.14: the Gym and Daily tabs: one row, with the dots for what is not needed each time */
-.head-row { display: flex; align-items: center; margin: -8px -8px 0 0; }
+/* v4.14: the Gym and Daily tabs: one row */
+.head-row { display: flex; align-items: center; min-height: 44px; margin-top: -8px; }
 #app-header .head-row .sub { margin: 4px 0 0 10px; font-variant-numeric: tabular-nums; }
 /* v4.15: Home stands first in the header; its house lines up with the cards under it */
 .head-name { display: flex; }
@@ -65,9 +65,6 @@ html, body {
 .home-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .head-name .home-btn { margin-top: -6px; }   /* where it is on the Gym and Daily tabs */
 .head-row + .progress { margin-top: 4px; }
-.dots-btn { position: relative; width: 48px; height: 48px; margin-left: auto; padding: 12px; background: none; border: 0; border-radius: 12px; color: var(--muted); cursor: pointer; }
-.dots-btn svg { display: block; width: 24px; height: 24px; fill: currentColor; }
-.dots-btn.is-open { background: var(--surface-2); color: var(--text); }
 .progress {
   margin-top: 10px;
   height: 6px;
@@ -664,6 +661,9 @@ textarea {
 .bars i.on { background: currentColor; }
 .gauge.is-light { color: var(--amber); border-color: var(--amber); }
 .gauge.is-skip { color: var(--danger); border-color: var(--danger); }
+.dots-btn { flex: none; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; background: none; border: 0; border-radius: 10px; color: var(--muted); cursor: pointer; }
+.dots-btn svg { width: 24px; height: 24px; fill: currentColor; }
+.dots-btn.is-open { background: var(--surface-2); color: var(--text); }
 .tools { display: flex; gap: 8px; margin-bottom: 14px; }
 .tools .btn { flex: 1 1 auto; min-height: 44px; }
 .adjust-panel {

@@ -2945,3 +2945,11 @@ The cache is `tumble-trainer-v4.22.0`; the data version is 28. His to-do e92b: h
 - **"Gymnastics this week" is a tick** in place of a slider from 0 to 2. Two classes count as one.
 - The Coach is told all of it: what stands where, that a module can be switched off (`update_module`), and why core activation is not there.
 - `smoke.js` looks at the switch (`controls`) and, after every click, that no card that is off and no core activation before core work is in the warm-up (`broken`).
+
+## v4.22.1 — The dots stand above what they open
+
+The cache is `tumble-trainer-v4.22.1`; no data-schema change. His to-do c25a.
+
+- **The three dots left the header for the end of the row of gauges**, after "Wrist", on the Gym and the Daily tab: what they open comes right under them. In the header the gauges
+  stood between the two. A press no longer takes the page to its top, as the dots are there already.
+- The Coach is told the new place (`COACH_SCREEN`).

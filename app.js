@@ -2940,7 +2940,7 @@ function restClockText(elapsed, target, done) {
   return (done ? 'Go ' : 'Rest ') + mmss(elapsed) + ' / ' + mmss(target);
 }
 
-// v4.14: the dots in the header of the Gym and Daily tabs.
+// v4.14: the dots, for what is not needed each time; last in the row of gauges, right above what they open (v4.22.1).
 function renderDots() {
   return '<button class="dots-btn' + (ui.adjustOpen ? ' is-open' : '') + '" data-action="toggle-adjust" ' +
     'aria-expanded="' + ui.adjustOpen + '" aria-label="Adjust session">' +
@@ -2976,7 +2976,7 @@ function onHome(e) {
 function renderHeader(build, subtitleOrPreview) {
   const h = document.getElementById('app-header');
   if (state.view === 'daily') {
-    h.innerHTML = '<div class="head-row">' + renderHome() + '<div class="title">Daily</div>' + renderDots() + '</div>';
+    h.innerHTML = '<div class="head-row">' + renderHome() + '<div class="title">Daily</div></div>';
     return;
   }
   // Preview mode: session/day only, no live progress bar (read-only future peek).
@@ -2990,7 +2990,7 @@ function renderHeader(build, subtitleOrPreview) {
   const pct = total ? (done / total * 100) : 0;
   h.innerHTML =
     '<div class="head-row">' + renderHome() + '<div class="title">Day ' + build.day + '</div>' +
-      '<div class="sub">' + done + '/' + total + '</div>' + renderDots() + '</div>' +
+      '<div class="sub">' + done + '/' + total + '</div></div>' +
     '<div class="progress"><div class="progress-bar" style="width:' + pct + '%"></div></div>';
 }
 
@@ -3050,7 +3050,7 @@ function renderGauges() {
     return '<button class="gauge is-' + level + '" data-action="gauge" data-region="' + region + '" aria-label="' + region + ': ' + level + '">' +
       '<span class="bars">' + '<i class="on"></i>'.repeat(on) + '<i></i>'.repeat(2 - on) + '</span>' +
       region[0].toUpperCase() + region.slice(1) + '</button>';
-  }).join('') + '</div>';
+  }).join('') + renderDots() + '</div>';
 }
 function turnGauge(region) {
   const levels = READINESS_LEVELS[region];
@@ -5103,7 +5103,7 @@ const COACH_SCREEN = [
   '- Tabs at the bottom: "Gym", "Moves", "Coach", "Settings".',
   '- Top of the Gym tab: five gauges for how the athlete is today, "Shins", "Knee", "Foot", "Back", "Wrist".',
   '  A tap takes the next level: full = good, half = light, empty = skip.',
-  '- The three dots at the top right of the Gym tab open what is set less often: "Number of moves", "Gymnastics this week"',
+  '- The three dots beside the gauges open what is set less often: "Number of moves", "Gymnastics this week"',
   '  (a tick), "Training location" (a tap changes At gym to At home) and the goal weights; also "Coach review", "Next session ▶",',
   '  which shows the sessions to come, and "Daily", the Daily tab. A tap on "Gym" leads back from there.',
   '- Settings has the same controls for good, and "Auto superset", which is only there.',
@@ -5638,7 +5638,7 @@ function onClick(e) {
     case 'warmup-mode': cycleLength('warmupMode'); break;
     case 'cooldown-mode': cycleLength('cooldownMode'); break;
     case 'daily-mode': cycleLength('dailyMode'); break;
-    case 'toggle-adjust': ui.adjustOpen = !ui.adjustOpen; render(); scrollTo(0, 0); break;   // v4.14 the dots
+    case 'toggle-adjust': ui.adjustOpen = !ui.adjustOpen; render(); break;   // v4.14 the dots
     case 'toggle-at-gym': state.settings.atGym = !(state.settings.atGym !== false); saveState(); render(); break;   // v4.7 At gym / At home
     case 'gauge': turnGauge(el.dataset.region); break;   // v4.14 the check-in
     case 'toggle-block': toggleBlock(el.dataset.block); break;               // v3.6 collapse a session block

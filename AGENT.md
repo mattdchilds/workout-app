@@ -68,7 +68,7 @@ only pick it up if the service-worker cache name was bumped.
   rebuild. Never let a plan change drop, re-dose or regroup a completed card, and never let a tick
   reshuffle the unfinished ones. Log doses through `loggedDose` and draw them through `cardDose` /
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
-- **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots in the header `renderDots` and what they
+- **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots at the end of its row `renderDots` and what they
   open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags), cool-down/daily cards,
   Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings (`renderFold`: rows that open, `ui.openSettings` the ones opened), Coach (chat with Claude on his PC, else OpenAI; context
   builders summarize state into prose).
