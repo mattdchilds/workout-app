@@ -69,6 +69,18 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-01, a lead of ChatGPT's: what changes under a half-done edit (v4.22.3).** The queue was empty. Codex looked through the app for faults of two open copies and named four. Each tried in a
+  hidden browser on v4.22.2 first, all four happen; three mended:
+  a move the Coach renames while an edit stands in the routine editor was there twice after Save (one window is enough for that); a tag he made himself while the Coach's waited for Apply was there
+  twice; a half-typed athlete profile left its box when the other copy saved.
+  The fourth, two copies that save at once and the later one undoes the earlier: lost at 0 ms apart, kept at 20 and 100 ms. No hand is that fast: left, under **Open, too rare to mend**.
+  Found beside it by `smoke.js` with seed 2, and there in v4.22.2 too: a tap on a set dot that does nothing broke up a begun superset, unsaved. Mended in `setDone`. The same seed then tripped over
+  the test's own rest day, which folded a warm-up that its look ahead did not have: `restDay` put right.
+  Proof: the same script before and after; `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2), with new checks `editorRenamed`, `madeMeanwhile` and one in `twoCopies`, not run on the old `app.js`.
+  Codex on the commit: two finds. True: an edit went to the move that had taken the old name; seen, mended before the push, in `editorRenamed` now. Not so in a real browser: that the kept
+  profile text is never saved after such a redraw (Chromium tells of the change as the box goes, and it was there after a restart).
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, the real Coach, his own data.
+
 - **2027-01-01, free time: the rest clock goes on when the phone's clock is set back (v4.22.2).** The queue was empty; a find of Codex's look through the app for faults of time, its only one, and true.
   Seen in a hidden browser on v4.22.1: with the clock an hour back the rest stood at 0:00, also after a redraw and a restart. Now it goes on; after a restart it begins anew.
   The other half of the find, a clock set forward ends the rest early, is left on purpose: to the page that looks the same as a phone that slept.
@@ -189,25 +201,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Looked at with it, by reading, nothing found: the five warm-up moves with loads, Find a harder move, the rows of Settings, the numbers beside the sliders.
   Not covered: the real OpenAI, his own data, a real phone.
 
-- **2026-12-28, his to-dos: the six questions he said yes to (v4.19.0).** 1e8f, 2e51, f0d7, 8a85, de6b, 5ea4: each had its mend ready, so one release has them all (SPEC v4.19).
-  All five patches went on without a clash. Only a comment that had come to stand over the wrong function was put right; `REDESIGN.md` is out (`git show 9ec760c:REDESIGN.md`).
-  Proof: `smoke.js` passes with all in (3 days, seed 1; 12 old data versions updated). Looked at Settings shut and open, Gym with moves on their last step, Moves
-  and Daily in a hidden browser at 412 and 360 px, 64 made-up sessions: no row too wide, no error. OpenAI's docs of today: the model takes the effort `medium` and a first
-  `developer` message, and charges `instructions` in full.
-  Not covered: the real OpenAI (no key here): should the Coach fail, look at that first message (`coachFetch`) first. His own data, a real phone.
-
-- **2026-12-28, free time: a tick is saved once, not twice (v4.18.11).** The queue was empty. From the Menu (taps get slower), the half of it that needs no new way of storing.
-  A tick was saved as tapped, then again with the card as `syncDone` keeps it. Each save writes all, also the ten old routines (some 290 KB), which the Menu had not counted.
-  Measured in a hidden browser at a quarter of this PC's speed, ten old routines each time, saving in one tick before and after: 26 and 15 ms with no session, 47 and 28 with 70, 100 and 56 with 300.
-  The whole tick with 300: 152 and 105 ms. With 70: 87 and 83, but the PC was busier in the second run (what did not change took half as long again).
-  Proof: `smoke.js` passes (2 days, seed 1) with a new check: after each random click the stored text is the state, and a tick, a set or a round saves once. That check was not run on the old `app.js`.
-  All five patches under For Matthew still fit (`git apply --check`), not tested anew.
-  Left on purpose: a change of the plan (a length, a dial) that brings a card already ticked on the other tab may still save twice; it is rare.
-  Not covered: a real phone, his own data.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -258,6 +254,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - A move that takes the name of one done today shows as done for that day, and rolled back the same day such moves may lose a tick; so may one renamed
   and deleted in one go. The steps are right (v4.15.8), but for one case: two moves that swapped names by a third one, both renames rolled back, and that roll back
   rolled back too. Then the one that took the name has the other's step (seen 12-30).
+- Two copies of the app that save within some 20 ms of each other: the later save undoes the earlier (seen 2027-01-01).
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
 - Where the raw editor and a slider changed the same thing, the editor wins.
