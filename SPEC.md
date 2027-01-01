@@ -2977,3 +2977,13 @@ The cache is `tumble-trainer-v4.22.3`; no data-schema change. Three of four find
   `smoke.js` with another seed (1 day, seed 2).
 - Left: two copies that save within some 20 ms of each other, where the later one undoes the earlier. No hand is that fast.
 - `smoke.js` looks at all three (`editorRenamed`, `madeMeanwhile`, `twoCopies`).
+
+## v4.22.4 — Numbers that said two things
+
+The cache is `tumble-trainer-v4.22.4`; no data-schema change. Three finds of Codex's look through the app for faults of numbers, all three true.
+
+- **In a superset left unfinished, a move with all its sets done was logged as not done.** With moves of 3, 3 and 4 sets and three rounds done, the first two were finished and the log had none:
+  the ticks come only with the last round. So the planner took them for not done lately, and the Coach was told so. `loggedMove` now goes by the sets too. Days logged before stay as they are.
+- **A goal weight above 10, typed in the routine editor, counted in full while its slider said 10.** It is brought to the slider's range, 0 to 10, on saving and at each start.
+- **"Next time" left out the unit when that had changed**: "1 × 5 min, next time 1 × 300" now ends in "sec".
+- `smoke.js` looks at all three (`setsLogged`, `wrongNumbers`).

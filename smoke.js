@@ -12,7 +12,9 @@
  *   - an install of any data version in git (`git log routine-seed.json`), updated by today's app, has the routine a
  *     new install gets, and keeps his own move, dose and ladder step and what he deleted: a change to routine-seed.json
  *     without its migration fails here (`oldInstalls`);
- *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end (`wrongNumbers`);
+ *   - no number in a dose, a ladder or a stored card makes a ladder or a row of dots without end, a goal weighs no more than its
+ *     slider says, and "next time" has its unit when that is another one (`wrongNumbers`);
+ *   - a move with all its sets done is logged as done, also in a superset that was not finished (`setsLogged`);
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
@@ -1995,6 +1997,11 @@ function wrongNumbers() {
     Object.keys(app.normalizeSessionTweaks({ session: 1, doses: { x: d } }, 1).doses).length].join();
   if (kept(dose(8, 10)) !== '1,1') errs.push('a dose of 8 sets, done or for today, is lost at the next start');
   if (kept(dose(1e6, 10)) !== '0,0') errs.push('a stored dose of a million sets is drawn');
+  const st = fresh();
+  st.routine.goals.find((g) => g.kind === 'training').weight = 20;
+  if (app.normalizeState(st).routine.goals.find((g) => g.kind === 'training').weight !== 10) errs.push('a goal weight of 20 counts for more than the 10 its slider says');
+  const next = app.renderDose({ name: 'x', doneDose: { sets: 1, amount: 5, unit: 'min' }, dose: { sets: 1, amount: 300, unit: 'sec' } });
+  if (!next.includes('next time 1 × 300 sec')) errs.push('done at 5 min, a dose of 300 sec reads "' + next + '"');
   return errs;
 }
 
@@ -2144,6 +2151,16 @@ function logsSettings() {
   if (JSON.stringify(st.log).includes('smoke profile')) errs.push('a logged session has a copy of the athlete profile');
   if (st.settings.coachProfile !== 'smoke profile') errs.push('logging a session took the athlete profile out of Settings');
   return errs;
+}
+
+// Three rounds of a superset of moves of 3 and 4 sets, then the day ends: the first is done, the second is not.
+function setsLogged() {
+  const st = fresh();
+  const [a, b] = app.buildSession(st).blocks.find((bl) => bl.key === 'floor').exercises;
+  Object.assign(st.setsDone, { [a.name]: app.effectiveDose(a).sets, [b.name]: app.effectiveDose(b).sets - 1 });
+  app.finishSession();
+  const done = st.log[0].exercises.filter((ex) => ex.done).map((ex) => ex.name).join();
+  return done === a.name ? [] : ['with all sets of "' + a.name + '" done and not all of "' + b.name + '", the log has as done: ' + (done || 'nothing')];
 }
 
 // What makes a Daily day, and what the Coach is told of it. The gym and the Daily tab share the tick of a card both show.
@@ -2419,7 +2436,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
-  [wrongNumbers, perSide, fewerSets, todayOnly, todayTweaks, goalGone, madeMeanwhile, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
+  [wrongNumbers, perSide, fewerSets, todayOnly, todayTweaks, goalGone, madeMeanwhile, offersCount, logsSettings, setsLogged, dailyDay, steers].forEach((test) => fail(test()));
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.

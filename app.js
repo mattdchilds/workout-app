@@ -999,6 +999,11 @@ function normalizeState(obj) {
     routine.blocks.moves = routine.blocks.moves.filter((m) => tombstones.indexOf(m && m.name) === -1);
   }
 
+  // v4.22.4: to the range its slider has: one typed in the raw editor counted in full, and the slider said 10.
+  if (Array.isArray(routine.goals)) {
+    routine.goals.forEach((g) => { if (g && typeof g.weight === 'number') g.weight = clamp(g.weight, 0, 10); });
+  }
+
   const base = freshState(routine);
   const merged = Object.assign(base, obj, {
     settings: Object.assign({}, base.settings, obj.settings || {}),
@@ -2814,13 +2819,14 @@ function perSide(ex, dose) {
 }
 
 // A card's dose line (v4.12): cardDose, the plates per side, then `note` if any, then "next time 3 × 9" once ▲ / ▼ has moved
-// a completed move off the dose it was done at.
+// a completed move off the dose it was done at, with its unit if that is another one.
 function renderDose(ex, note) {
-  const dose = formatDose(cardDose(ex));
+  const was = cardDose(ex);
+  const dose = formatDose(was);
   // A completed card holds the move as it was then: what comes next goes by the move as it is now (v4.13.12).
   const next = effectiveDose((!ex.tweakDose && doneDose(ex) && findExerciseByName(state.routine, ex.name)) || ex);
-  return escapeHtml(dose + perSide(ex, cardDose(ex)) + (note || '')) + (formatDose(next) === dose ? '' :
-    ' <span class="next-dose">next time ' + escapeHtml(next.sets + ' × ' + next.amount +
+  return escapeHtml(dose + perSide(ex, was) + (note || '')) + (formatDose(next) === dose ? '' :
+    ' <span class="next-dose">next time ' + escapeHtml(next.sets + ' × ' + next.amount + (next.unit === was.unit ? '' : ' ' + next.unit) +
       (next.weight != null ? ' @ ' + next.weight + ' lb' : '')) + '</span>');
 }
 
@@ -4034,7 +4040,7 @@ function renderMovesSlider() {
 // A 0–10 weight slider per TRAINING goal (0 = off).
 function renderGoalWeightSliders() {
   return trainingGoals(state.routine).map((g) => {
-    const w = clamp(typeof g.weight === 'number' ? g.weight : 0, 0, 10);
+    const w = typeof g.weight === 'number' ? g.weight : 0;
     return '<div class="field">' +
       '<label>' +
         '<span class="chip c-' + escapeHtml(g.colorId || 'gray') + '">' + escapeHtml(g.name) + '</span> ' +
@@ -6090,8 +6096,11 @@ function loggedWarmup(exercises) {
     ? { name: item.groupName, category: 'warmup', done: !!state.checks[item.card.name] }
     : { name: item.ex.name, goals: (item.ex.goals || []).slice(), done: !!state.checks[item.ex.name] }));
 }
+// A move with all its sets done is done, also without a tick: in a superset that was not finished, or after ▼ (v4.22.4).
 function loggedMove(ex) {
-  return { name: ex.name, goals: (ex.goals || []).slice(), dose: loggedDose(ex), done: !!state.checks[ex.name] };
+  const dose = loggedDose(ex);
+  return { name: ex.name, goals: (ex.goals || []).slice(), dose: dose,
+    done: !!state.checks[ex.name] || (state.setsDone[ex.name] || 0) >= dose.sets };
 }
 
 // Record the prior day's Daily tab when anything on it was ticked: warm-up, practice or cool-down (v4.18).
