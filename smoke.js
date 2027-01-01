@@ -19,6 +19,8 @@
  *   - a move the Coach takes out of today's session or puts in is out or in, also the other way round after, and goes when
  *     it is switched off or a dial forbids it (`todayTweaks`);
  *   - a goal the Coach deletes is gone from every move, and one that something cannot do without stays (`goalGone`);
+ *   - a tag, family or goal of the Coach's that he made himself before Apply is there once (`madeMeanwhile`);
+ *   - a move renamed under an edit in the routine editor is there once, with the edit (`editorRenamed`);
  *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
  *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
@@ -893,8 +895,9 @@ function inPage() {
     restDay() {
       tab('today');
       press('[data-action="toggle-block"]');
+      const folded = $('.block.is-collapsed');            // looked at here: the look ahead may not have that block
       press('[data-action="next-day"]');
-      const set = $('.block.is-collapsed') && $('#view.is-preview');
+      const set = folded && $('#view.is-preview');
       const log = state().log.length;
       state().dayStamp = '2000-01-01';
       document.dispatchEvent(new Event('visibilitychange'));
@@ -1670,6 +1673,24 @@ function inPage() {
       tab('settings');
       return slide($('[data-action="goal-weight"]'));
     },
+    // A move is renamed while an edit of it stands in the routine editor: saved, it is one move, with the new name and the edit.
+    editorRenamed() {
+      const NEW = 'smoke editor';
+      tab('settings');
+      const typed = JSON.parse($('#routine-json').value);
+      const move = typed.blocks.moves[0];
+      const count = typed.blocks.moves.length;
+      move.why = 'smoke typed';
+      type('#routine-json', JSON.stringify(typed));
+      coachDoes([rename(move.name, NEW)]);
+      tab('settings');
+      tap('[data-action="save-routine"]');
+      const errs = poolMove(NEW) && poolMove(NEW).why === 'smoke typed' && !this.hasMove(move.name) && state().routine.blocks.moves.length === count ? []
+        : ['a move renamed while the routine editor held an edit of it is there twice, or lost the edit'];
+      undo();
+      undo();
+      return errs;
+    },
     // A second copy beside this one, tapped in turn: both hear of a save at once.
     async twoCopies() {
       const f = document.createElement('iframe');
@@ -1680,8 +1701,14 @@ function inPage() {
       const other = f.contentWindow.__smoke;
       const one = this.slideGoal();
       if (!await soon(() => other.goalWeight() === one)) errs.push('a second open copy did not take over a change');
+      const profile = state().settings.coachProfile;
+      tab('settings');
+      type('#coach-profile', 'smoke half');
       const two = other.slideGoal();
       if (!await soon(() => this.goalWeight() === two)) errs.push('a change in a second open copy did not come here');
+      if ($('#coach-profile').value !== 'smoke half') errs.push('a change in a second open copy took the half-typed athlete profile out of its box');
+      type('#coach-profile', profile);
+      $('#coach-profile').dispatchEvent(new Event('change', { bubbles: true }));
       f.remove();
       return errs;
     },
@@ -2077,6 +2104,30 @@ function goalGone() {
   return errs;
 }
 
+// The Coach's new tag, family or goal waits for Apply, and he makes one of that name himself: one is left, and the edits after it go by it.
+function madeMeanwhile() {
+  const errs = [];
+  const name = 'Smoke new';
+  [['add_tag', 'tags', {}, { tags: ['smoke-new'] }], ['add_family', 'families', { phase: 'trunk' }, { family: 'smoke-new' }],
+    ['add_goal', 'goals', { kind: 'training' }, { goalScores: { 'smoke-new': 5 } }]].forEach(([tool, list, more, patch]) => {
+    const st = fresh();
+    const move = st.routine.blocks.moves[0].name;
+    const args = Object.assign({ name }, more);
+    const staged = app.coachTrialBase();
+    const calls = [[tool, args], ['update_move', { name: move, patch }]].map(([n, a]) => Object.assign({ name: n, args: a }, app.applyCoachTool(n, a, staged)));
+    const made = (routine) => routine[list].filter((x) => x.name === name).length;
+    const plain = app.coachReplay({ calls, day: st.dayStamp });
+    if (plain.misfits.length || made(plain.trial.routine) !== 1) errs.push(tool + ' does not come through Apply');
+    const his = app.coachTrialBase();
+    app.applyCoachTool(tool, args, his);
+    st.routine = his.routine;
+    const { trial, misfits } = app.coachReplay({ calls, day: st.dayStamp });
+    if (made(trial.routine) !== 1 || misfits.length !== 1) errs.push(tool + ' makes a second one of a name he made meanwhile, or does not say so');
+    errs.push(...app.validateRoutine(trial.routine).errors);
+  });
+  return errs;
+}
+
 // What a session logs of the settings is a copy of its own, without the athlete profile.
 function logsSettings() {
   const st = fresh();
@@ -2365,7 +2416,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
-  [wrongNumbers, perSide, fewerSets, todayOnly, todayTweaks, goalGone, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
+  [wrongNumbers, perSide, fewerSets, todayOnly, todayTweaks, goalGone, madeMeanwhile, offersCount, logsSettings, dailyDay, steers].forEach((test) => fail(test()));
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.
@@ -2549,6 +2600,9 @@ async function main() {
     await test('settingsBoxes');
     trail.push('(a routine edit typed and saved)');
     await whole('after a routine edit was saved');
+    await test('editorRenamed');
+    trail.push('(a move renamed under a routine edit, rolled back)');
+    await whole('after a move was renamed under a routine edit');
     await test('backup');
     trail.push('(a backup, Clear, and the backup put back)');
     await whole('after a backup was put back');

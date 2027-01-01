@@ -109,7 +109,7 @@ The log keeps old names: read it by move with `loggedNames` (its name and `was`,
   which tells the other copy; `adoptStored` replaces `state` whole, so hold no reference into it across a wait.
 - `render()` makes every box anew and empties it. Code that runs without a tap of his (an answer, an event) redraws only
   the tab it concerns. A box gets back what was in it only if that is kept in `ui` (`coach.draft`, `newMove`, `keyDraft`,
-  `routineDraft`), and `startNewRelease` waits for it: do the same for a new box.
+  `profileDraft`, `routineDraft`), and `startNewRelease` waits for it: do the same for a new box.
 - All apps on mattdchilds.github.io share one localStorage and one set of caches. Touch only what is named
   `tumbleTrainer.` or `tumble-trainer-` (and `home-page`, the way back to Home, which they share: `findHome`), and expect another app to delete the cache.
 - The page runs only its own files and reaches only itself, his PC (`COACH_PC`) and OpenAI (the policy in `index.html`): no `<script>` or `onclick=` in
@@ -173,7 +173,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - A name is not a move: in one go of the Coach's one may take the name of another. Whose step a move has: `stepOf` in the trial (v4.15.8). What is changed
   of it for today goes along in the trial too (`renameTweaks`, v4.15.9), and goes away with a deleted move, whoever deletes it (v4.18.1).
 - An edit in the raw editor is saved on top of what was changed since it was begun (`mergeEdits`, v4.13.10); the Coach's Apply makes its
-  edits on the routine as it is by then (`coachReplay`, v4.13.1).
+  edits on the routine as it is by then (`coachReplay`, v4.13.1). Both may meet a move renamed or a tag made meanwhile: `namedAsNow`, and the `id` a staged edit made (v4.22.3).
 - Refuse what no tab can be drawn with: `validateRoutine`, and `canDraw` for a backup. Names are checked in `moveErrors`, so that an old backup still loads.
 - No number may freeze the app: a ladder has `LADDER_MAX` steps at most (a weight has `WEIGHT_TIERS` rises, so no end he reaches: say no "of N" there), a stored dose goes through `isDose` (v4.14.4).
 - When you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which old migrations miss it: they look moves up in today's seed (v4.13.18).

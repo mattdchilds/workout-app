@@ -98,10 +98,12 @@ const ui = {
   openSettings: new Set(),        // the rows of the Settings tab he opened: coach, data, history, editor
   // The add-a-move form: what is typed and ticked in it, by box (boxKey), why it was refused, and if it is open.
   newMove: { boxes: {}, errors: [], open: false },
-  // Typed in Settings and not saved yet: the key, and the routine as { base: the one it was typed on, text, scroll, errors }.
+  // Typed in Settings and not saved yet: the key, the athlete profile (null: nothing), and the routine as { base: the one it
+  // was typed on, text, scroll, errors }.
   // keyError: why the key could not be saved.
   keyDraft: '',
   keyError: '',
+  profileDraft: null,
   routineDraft: null
 };
 
@@ -4156,7 +4158,7 @@ function renderSettings() {
     '<div class="field">' +
       '<label for="coach-profile">Athlete profile</label>' +
       '<textarea id="coach-profile" data-action="coach-profile" spellcheck="false">' +
-        escapeHtml(state.settings.coachProfile || '') + '</textarea>' +
+        escapeHtml(ui.profileDraft != null ? ui.profileDraft : state.settings.coachProfile || '') + '</textarea>' +
     '</div>');
 
   const count = (n, what) => n + ' ' + what + (n === 1 ? '' : 's');
@@ -4549,7 +4551,7 @@ function coachTrialBase() {
     // when it has the name of one deleted or renamed.
     stepOf: Object.fromEntries(moveNames(state.routine).map((n) => [n, n])),
     dosed: [],                             // v4.13.12: the moves given a dose, by the name they have before these edits
-    calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary }
+    calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary, id }
     day: state.dayStamp,                   // the day the today-only tweaks are for
     // v4.8.8: today-only session tweaks the coach may add to (see the tweak_today_* tools). Carry the
     // athlete's current tweaks if they belong to this session; else start clean (null → lazily created).
@@ -4609,11 +4611,14 @@ function doseChange(was, is) {
   return (was.unit === is.unit ? text(was).replace(' ' + was.unit, '') : text(was)) + ', now ' + text(is);
 }
 
-// Apply one tool call to `trial`. Returns { ok:true, summary } or { ok:false, error }.
-function applyCoachTool(name, args, trial) {
-  const ok = (summary) => ({ ok: true, summary: summary });
+// Apply one tool call to `trial`. Returns { ok:true, summary } or { ok:false, error }, for a new tag, family or goal its `id` too.
+// `madeId`: the id it got when it was staged, which the edits after it call it by (coachReplay).
+function applyCoachTool(name, args, trial, madeId) {
+  const ok = (summary, id) => ({ ok: true, summary: summary, id: id });
   const err = (msg) => ({ ok: false, error: name + ': ' + msg });
   args = args || {};
+  // '' when something else has taken the id since it was staged.
+  const newId = (list) => (!madeId ? uniqueTagId(slugify(args.name), list) : list.some((x) => x && x.id === madeId) ? '' : madeId);
   const moves = () => (trial.routine.blocks && trial.routine.blocks.moves) || [];
   const findMove = (n) => moves().find((x) => x && x.name === n);
 
@@ -4750,21 +4755,23 @@ function applyCoachTool(name, args, trial) {
     case 'add_tag': {
       if (!args.name) return err('"name" is required');
       trial.routine.tags = trial.routine.tags || [];
-      const id = uniqueTagId(slugify(args.name), trial.routine.tags);
+      const id = newId(trial.routine.tags);
+      if (!id) return err('it is there already');
       trial.routine.tags.push({ id: id, name: args.name });
       trial.settings.tagPriority[id] = 3;
-      return ok('Add tag: ' + args.name + ' (id ' + id + ', priority 3)');
+      return ok('Add tag: ' + args.name + ' (id ' + id + ', priority 3)', id);
     }
     case 'add_family': {
       if (!args.name) return err('"name" is required');
       if (FAMILY_PHASES.indexOf(args.phase) === -1) return err('"phase" must be one of ' + FAMILY_PHASES.join(', '));
       trial.routine.families = trial.routine.families || [];
-      const id = uniqueTagId(slugify(args.name), trial.routine.families);
+      const id = newId(trial.routine.families);
+      if (!id) return err('it is there already');
       const fam = { id: id, name: args.name, phase: args.phase };
       if (Number.isInteger(args.maxPerSession) && args.maxPerSession > 0) fam.maxPerSession = args.maxPerSession;
       trial.routine.families.push(fam);
       return ok('Add family: ' + args.name + ' (id ' + id + ', phase ' + args.phase +
-        (fam.maxPerSession ? ', max ' + fam.maxPerSession + '/session' : '') + ')');
+        (fam.maxPerSession ? ', max ' + fam.maxPerSession + '/session' : '') + ')', id);
     }
     case 'set_tag_priority': {
       if (!args.tagId) return err('"tagId" is required');
@@ -4781,7 +4788,8 @@ function applyCoachTool(name, args, trial) {
       if (!args.name) return err('"name" is required');
       if (args.kind !== 'training' && args.kind !== 'care') return err('"kind" must be "training" or "care"');
       trial.routine.goals = trial.routine.goals || [];
-      const id = uniqueTagId(slugify(args.name), trial.routine.goals);
+      const id = newId(trial.routine.goals);
+      if (!id) return err('it is there already');
       const used = new Set(trial.routine.goals.map((g) => g && g.colorId));
       const colorId = GOAL_COLORS.find((c) => !used.has(c)) || 'gray';
       const goal = { id: id, name: args.name, kind: args.kind, colorId: colorId };
@@ -4789,7 +4797,7 @@ function applyCoachTool(name, args, trial) {
         goal.weight = (typeof args.weight === 'number' && isFinite(args.weight)) ? clamp(Math.round(args.weight), 0, 10) : 5;
       }
       trial.routine.goals.push(goal);
-      return ok('Add ' + args.kind + ' goal: ' + args.name + (args.kind === 'training' ? ' (weight ' + goal.weight + ')' : ''));
+      return ok('Add ' + args.kind + ' goal: ' + args.name + (args.kind === 'training' ? ' (weight ' + goal.weight + ')' : ''), id);
     }
     case 'set_goal_weight': {
       if (!args.goalId) return err('"goalId" is required');
@@ -4945,13 +4953,14 @@ function coachStagePending(trial) {
 }
 
 // Make the staged edits on the state as it is now. Returns the trial, and in `misfits` a line for
-// each edit that no longer fits (its move was deleted meanwhile, today's plan no longer has it...).
+// each edit that no longer fits (its move was deleted meanwhile, today's plan no longer has it...). v4.22.3: a new tag,
+// family or goal keeps the id it was staged with; if he made one like it meanwhile, the edits after it go by his.
 function coachReplay(pending) {
   const trial = coachTrialBase();
   const misfits = [];
   pending.calls.forEach((c) => {
     const over = c.name.indexOf('tweak_today_') === 0 && pending.day !== state.dayStamp;
-    const r = over ? { ok: false, error: 'that day is over' } : applyCoachTool(c.name, c.args, trial);
+    const r = over ? { ok: false, error: 'that day is over' } : applyCoachTool(c.name, c.args, trial, c.id);
     if (!r.ok) misfits.push(c.summary + ' (' + r.error.replace(c.name + ': ', '') + ')');
   });
   return { trial: trial, misfits: misfits };
@@ -5399,7 +5408,7 @@ async function coachRun() {
         try { args = JSON.parse(tc.arguments || '{}'); }
         catch (e) { return { id: tc.call_id, error: 'Invalid JSON arguments' }; }
         const r = applyCoachTool(tc.name || '', args, trial);
-        if (r.ok) trial.calls.push({ name: tc.name, args: args, summary: r.summary });
+        if (r.ok) trial.calls.push({ name: tc.name, args: args, summary: r.summary, id: r.id });
         return { id: tc.call_id, summary: r.ok ? r.summary : null, error: r.ok ? null : r.error };
       });
       const anyErr = results.some((r) => r.error);
@@ -5567,6 +5576,7 @@ function coachClearKey() {
 
 function coachSaveProfile(el) {
   state.settings.coachProfile = (el && el.value) || '';
+  ui.profileDraft = null;
   saveState();
   showSaveError();
 }
@@ -5874,6 +5884,7 @@ function setDone(ex, blockKey, k) {
   const eff = cardDose(ex);
   // As drawn: after several ▼ there can be more sets done than the card has dots, and its last dot takes one back.
   const cur = Math.min(state.setsDone[ex.name] || 0, eff.sets);
+  if (k !== cur && k !== cur - 1) return;       // before anything is changed: nothing would save it (v4.22.3)
   // On its own card, though it has rounds done in a superset (Auto superset is off, or the plan lost
   // the other members): from here on it counts its sets alone.
   const together = startedSuperset(ex.name, state.setsDone);
@@ -5886,11 +5897,9 @@ function setDone(ex, blockKey, k) {
     state.setsDone[ex.name] = cur + 1;
     const target = restTarget(ex, blockKey);   // warmup/cooldown => null => no clock
     if (target != null) state.rest = { name: ex.name, startedAt: Date.now() };
-  } else if (k === cur - 1) {
+  } else {
     state.setsDone[ex.name] = cur - 1;
     endRest([ex]);
-  } else {
-    return;
   }
   const now = state.setsDone[ex.name];
   if (now >= eff.sets) {
@@ -6187,7 +6196,7 @@ function startNewRelease() {
 
 // Is anything he typed, or a change that would not save, in memory only? A new box goes in here.
 function unsaved() {
-  return !!(saveError || ui.coach.draft || Object.keys(ui.newMove.boxes).length || ui.keyDraft || ui.routineDraft);
+  return !!(saveError || ui.coach.draft || Object.keys(ui.newMove.boxes).length || ui.keyDraft || ui.profileDraft != null || ui.routineDraft);
 }
 
 // The other open copy of the app saved something.
@@ -6452,12 +6461,28 @@ function mergeEdits(base, mine, now) {
   return lists ? merged.map((e) => e[1]) : Object.fromEntries(merged);
 }
 
+// v4.22.3: the routines `base` and `mine`, with each move by the name it has in `now`: a move renamed since he began to type
+// (by the Coach, or back by a roll back) is the same one, and mergeEdits goes by names.
+function namedAsNow(base, mine, now) {
+  const [had, typed, has] = [base, mine, now].map(moveNames);
+  const names = new Map();
+  [].concat(...collectPools(now)).forEach((m) => {
+    if (had.includes(m.name) || typed.includes(m.name)) return;
+    const old = loggedNames(m).find((n) => had.includes(n) && !has.includes(n));
+    if (old) names.set(old, m.name);
+  });
+  return [base, mine].map(deepClone).map((routine) => {
+    [].concat(...collectPools(routine)).forEach((m) => { if (m && names.has(m.name)) m.name = names.get(m.name); });
+    return routine;
+  });
+}
+
 function saveRoutineFromEditor() {
   keepRoutineText(document.getElementById('routine-json'));
   const draft = ui.routineDraft;
   let routine;
   try {
-    routine = mergeEdits(draft.base, JSON.parse(draft.text), state.routine);
+    routine = mergeEdits(...namedAsNow(draft.base, JSON.parse(draft.text), state.routine), state.routine);
     draft.errors = validateRoutine(routine).errors;
     // Only what this edit brings: a fault that was there before does not hold up another edit.
     if (!draft.errors.length) draft.errors = moveErrors(routine).filter((e) => !moveErrors(state.routine).includes(e));
@@ -6644,6 +6669,7 @@ async function init() {
     if (e.target.type === 'range') showSliderValue(e.target);
     else if (e.target.id === 'coach-input') ui.coach.draft = e.target.value;
     else if (e.target.id === 'coach-key') ui.keyDraft = e.target.value;
+    else if (e.target.id === 'coach-profile') ui.profileDraft = e.target.value;
     else if (e.target.id === 'routine-json') keepRoutineText(e.target);
     else if (e.target.closest('.add-move')) keepAddMoveBox(e.target);
   });

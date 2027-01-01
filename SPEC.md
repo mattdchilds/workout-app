@@ -2963,3 +2963,17 @@ The cache is `tumble-trainer-v4.22.2`; no data-schema change.
 - Left: a clock set forward ends the rest early. To the page that looks the same as a phone that slept, and then the time did pass.
 - A change of the time zone, or to summer time, never touched it.
 - `smoke.js` looks at it (`controls`).
+
+## v4.22.3 — What changes under a half-done edit
+
+The cache is `tumble-trainer-v4.22.3`; no data-schema change. Three of four finds of Codex's look through the app for two open copies; the first two need no second copy.
+
+- **A move renamed by the Coach while an edit stood in the routine editor was there twice after Save**: the merge goes by names. The text he began from and the one he typed now get
+  the names the routine has by then (`namedAsNow`), also after a roll back of a rename.
+- **A tag the Coach proposed, and he made himself before Apply, was there twice**, the second with a slider that did nothing: it got another id, and the edits after it went to his. A new
+  tag, family or goal now keeps the id it was staged with. Is that taken, it is left out, which Apply says, and the edits after it go by his.
+- **A half-typed athlete profile went out of its box** when another open copy saved something. It stays there now (`ui.profileDraft`), as in the other boxes.
+- **A tap on a set dot that does nothing** (the first of two done) took a move out of the superset it was begun in, unsaved and unseen until the next tap. Now it changes nothing. Found by
+  `smoke.js` with another seed (1 day, seed 2).
+- Left: two copies that save within some 20 ms of each other, where the later one undoes the earlier. No hand is that fast.
+- `smoke.js` looks at all three (`editorRenamed`, `madeMeanwhile`, `twoCopies`).
