@@ -69,6 +69,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-01, a lead of ChatGPT's: numbers that said two things (v4.22.4).** The queue was empty. Codex looked through the app for faults of numbers and named three. Each tried in a hidden
+  browser on v4.22.3 first, all three true, all three mended: in a superset left unfinished the moves with all their sets done were logged as not done (sets of 3, 3 and 4, three rounds done: none of
+  them in the log, now two); a goal weight of 20 typed in the routine editor counted as 20 while the slider said 10; "next time 1 × 300" after "1 × 5 min" had no unit.
+  With it a move whose last dots were filled by ▼ is logged as done too. Days logged before stay as they are. Still so: such a move can be planned away by a dial before its superset is finished, and is
+  then not in the log (by reading; decided earlier for moves with only some sets done).
+  Proof: the same script before and after; the card looked at, 412 px; `smoke.js` passes (3 days, seed 1) with new checks (`setsLogged`, two in `wrongNumbers`), not run on the old `app.js`.
+  Codex on the commit: one find, true (seen in Node), left: under **Open, too rare to mend**.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
+
 - **2027-01-01, a lead of ChatGPT's: what changes under a half-done edit (v4.22.3).** The queue was empty. Codex looked through the app for faults of two open copies and named four. Each tried in a
   hidden browser on v4.22.2 first, all four happen; three mended:
   a move the Coach renames while an edit stands in the routine editor was there twice after Save (one window is enough for that); a tag he made himself while the Coach's waited for Apply was there
@@ -254,6 +263,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - A move that takes the name of one done today shows as done for that day, and rolled back the same day such moves may lose a tick; so may one renamed
   and deleted in one go. The steps are right (v4.15.8), but for one case: two moves that swapped names by a third one, both renames rolled back, and that roll back
   rolled back too. Then the one that took the name has the other's step (seen 12-30).
+- ▲ on a card not yet done sets the dose of today: a move of a superset with all its sets done, then ▲ before the last round, is logged at the harder dose. So it was before v4.22.4
+  too, with the superset finished (seen 2027-01-01).
 - Two copies of the app that save within some 20 ms of each other: the later save undoes the earlier (seen 2027-01-01).
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
