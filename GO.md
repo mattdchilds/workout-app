@@ -69,6 +69,14 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-01, free time: the rest clock goes on when the phone's clock is set back (v4.22.2).** The queue was empty; a find of Codex's look through the app for faults of time, its only one, and true.
+  Seen in a hidden browser on v4.22.1: with the clock an hour back the rest stood at 0:00, also after a redraw and a restart. Now it goes on; after a restart it begins anew.
+  The other half of the find, a clock set forward ends the rest early, is left on purpose: to the page that looks the same as a phone that slept.
+  Proof: the same script before and after; `smoke.js` passes (3 days, seed 1) with a new check in `controls`, not run on the old `app.js`.
+  Codex on the commit: one find, true (seen in the hidden browser), left: under **Open, too rare to mend**.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew.
+  Not covered: a real phone, so also one that sleeps in the middle of a rest after such a change.
+
 - **2026-12-31, his to-do c25a: the dots stand above what they open (v4.22.1).** Of the three ways he named, the one beside the gauges: the dots are the last in that row, on the Gym and the Daily
   tab, out of the header. A press no longer takes the page to its top. The price: with the page scrolled down the dots are out of sight, as the gauges are; in the header they stayed.
   Proof: opened and shut in a hidden browser at 412 and 360 px, no row too wide, with and without Home; `smoke.js` passes (3 days, seed 1). No new check of the place. Codex: no findings.
@@ -253,6 +261,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
 - Where the raw editor and a slider changed the same thing, the editor wins.
+- With the phone's clock set back during a rest, a backup chosen for import and then cancelled in that same rest begins the rest anew: `canDraw` draws the backup, and `restSeen`
+  then is of its rest (seen 2027-01-01, v4.22.2).
 - A step up, tried and taken back on the same day, leaves no trace in the log, so the dot on Harder stays on (v4.17.2). A routine edit undone by hand still counts as unsaved.
 
 **What the checks have looked at** (12-27: the entries above)
