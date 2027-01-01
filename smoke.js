@@ -20,7 +20,7 @@
  *     it is switched off or a dial forbids it (`todayTweaks`);
  *   - a goal the Coach deletes is gone from every move, and one that something cannot do without stays (`goalGone`);
  *   - a tag, family or goal of the Coach's that he made himself before Apply is there once (`madeMeanwhile`);
- *   - a move renamed under an edit in the routine editor is there once, with the edit (`editorRenamed`);
+ *   - moves renamed under an edit in the routine editor are there once, the edit on the one it was made on (`editorRenamed`);
  *   - a logged session has the settings it was done with, whatever is changed later, and no copy of the athlete
  *     profile (`logsSettings`);
  *   - one move more or fewer is offered only when it makes the session longer or shorter (`offersCount`);
@@ -1673,20 +1673,23 @@ function inPage() {
       tab('settings');
       return slide($('[data-action="goal-weight"]'));
     },
-    // A move is renamed while an edit of it stands in the routine editor: saved, it is one move, with the new name and the edit.
+    // While an edit of a move stands in the routine editor it is renamed, another takes its name, and a third, deleted, gives
+    // its name to a fourth: saved, each is there once, and the edit is on the move it was made on.
     editorRenamed() {
       const NEW = 'smoke editor';
       tab('settings');
       const typed = JSON.parse($('#routine-json').value);
-      const move = typed.blocks.moves[0];
+      const [move, next, gone, last] = typed.blocks.moves;
       const count = typed.blocks.moves.length;
       move.why = 'smoke typed';
       type('#routine-json', JSON.stringify(typed));
-      coachDoes([rename(move.name, NEW)]);
+      coachDoes([rename(move.name, NEW), rename(next.name, move.name), ['delete_move', { name: gone.name }], rename(last.name, gone.name)]);
       tab('settings');
       tap('[data-action="save-routine"]');
-      const errs = poolMove(NEW) && poolMove(NEW).why === 'smoke typed' && !this.hasMove(move.name) && state().routine.blocks.moves.length === count ? []
-        : ['a move renamed while the routine editor held an edit of it is there twice, or lost the edit'];
+      const why = (name) => (poolMove(name) || {}).why;
+      const errs = same([why(NEW), why(move.name), why(gone.name)], ['smoke typed', next.why, last.why]) && !this.hasMove(next.name) &&
+        !this.hasMove(last.name) && state().routine.blocks.moves.length === count - 1 ? []
+        : ['moves renamed while the routine editor held an edit are there twice, or the edit is on another one'];
       undo();
       undo();
       return errs;

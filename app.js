@@ -6462,17 +6462,23 @@ function mergeEdits(base, mine, now) {
 }
 
 // v4.22.3: the routines `base` and `mine`, with each move by the name it has in `now`: a move renamed since he began to type
-// (by the Coach, or back by a roll back) is the same one, and mergeEdits goes by names.
+// (by the Coach, or back by a roll back) is the same one, and mergeEdits goes by names. Its old name may be another move's by now.
 function namedAsNow(base, mine, now) {
-  const [had, typed, has] = [base, mine, now].map(moveNames);
-  const names = new Map();
+  const [had, typed] = [base, mine].map(moveNames);
+  const names = new Map();                 // the name in `base` -> the name now
   [].concat(...collectPools(now)).forEach((m) => {
-    if (had.includes(m.name) || typed.includes(m.name)) return;
-    const old = loggedNames(m).find((n) => had.includes(n) && !has.includes(n));
-    if (old) names.set(old, m.name);
+    const old = findExerciseByName(base, m.name);
+    if (!old && typed.includes(m.name)) return;                 // he typed a move of that name himself
+    const from = loggedNames(m).slice(1).find((n) => had.includes(n) && n !== m.name && !(old && loggedNames(old).includes(n)));
+    if (from) names.set(from, m.name);
   });
+  const taken = new Set(names.values());
   return [base, mine].map(deepClone).map((routine) => {
-    [].concat(...collectPools(routine)).forEach((m) => { if (m && names.has(m.name)) m.name = names.get(m.name); });
+    collectPools(routine).forEach((pool) => {
+      // One whose name another has now, and that has no new one, was deleted.
+      pool.splice(0, pool.length, ...pool.filter((m) => !m || names.has(m.name) || !taken.has(m.name)));
+      pool.forEach((m) => { if (m && names.has(m.name)) m.name = names.get(m.name); });
+    });
     return routine;
   });
 }
