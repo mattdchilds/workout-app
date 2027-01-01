@@ -2953,3 +2953,13 @@ The cache is `tumble-trainer-v4.22.1`; no data-schema change. His to-do c25a.
 - **The three dots left the header for the end of the row of gauges**, after "Wrist", on the Gym and the Daily tab: what they open comes right under them. In the header the gauges
   stood between the two. A press no longer takes the page to its top, as the dots are there already.
 - The Coach is told the new place (`COACH_SCREEN`).
+
+## v4.22.2 — The rest clock goes on when the phone's clock is set back
+
+The cache is `tumble-trainer-v4.22.2`; no data-schema change.
+
+- **With the phone's clock set back during a rest, the rest clock stood at 0:00** for as long as the clock had gone back. It went by the time of day alone; now also by the page's own
+  clock, which nobody can set (`restElapsed`). Starting the app anew after such a change begins the rest anew.
+- Left: a clock set forward ends the rest early. To the page that looks the same as a phone that slept, and then the time did pass.
+- A change of the time zone, or to summer time, never touched it.
+- `smoke.js` looks at it (`controls`).

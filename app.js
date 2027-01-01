@@ -2909,13 +2909,25 @@ function render(changed) {
  * render() starts/stops the interval by presence. */
 let restTicker = null;
 
+// Seconds since the rest began. v4.22.2: a phone's clock set back held it at 0:00 for as long as it went back, so from one
+// look to the next the larger of two steps counts: that of the clock, and that of the page, which nobody can set but which may
+// stand still while the phone sleeps. After a restart of the app with the clock set back, the rest begins anew.
+let restSeen = {};
+function restElapsed(startedAt) {
+  const clock = Date.now(), page = performance.now();
+  if (restSeen.startedAt !== startedAt) restSeen = { startedAt, ms: Math.max(0, clock - startedAt), clock, page };
+  const ms = restSeen.ms + Math.max(clock - restSeen.clock, page - restSeen.page);
+  restSeen = { startedAt, ms, clock, page };
+  return Math.floor(ms / 1000);
+}
+
 function tickRest() {
   if (typeof document === 'undefined') return;
   const clocks = document.querySelectorAll('.rest-clock');
   if (!clocks.length) { stopRestTicker(); return; }
   clocks.forEach((el) => {
     const target = +el.dataset.target;
-    const elapsed = Math.max(0, Math.floor((Date.now() - el.dataset.started) / 1000));
+    const elapsed = restElapsed(+el.dataset.started);
     const done = elapsed >= target;
     el.className = 'rest-clock' + (done ? ' rest-done' : '');
     el.textContent = restClockText(elapsed, target, done);
@@ -3550,7 +3562,7 @@ function endRest(moves) { if (restsOn(moves)) state.rest = { name: null, started
 function renderRestClock(moves, target, setsLeft) {
   if (inPreview() || !setsLeft || target == null || !restsOn(moves) || !state.rest.startedAt) return '';
   const startedAt = state.rest.startedAt;
-  const elapsed = Math.max(0, Math.floor((Date.now() - startedAt) / 1000));
+  const elapsed = restElapsed(startedAt);
   const done = elapsed >= target;
   return '<div class="rest-clock' + (done ? ' rest-done' : '') + '" ' +
     'data-started="' + startedAt + '" data-target="' + target + '">' +

@@ -36,8 +36,8 @@
  *     nothing keeps out (written out in `broken`);
  *   - each readiness dial, At home (also for a move the Coach added today) and the Off of a move or a warm-up card do on screen what
  *     they say, on the Gym and the Daily tab;
- *     a set starts the rest clock, which says Go, and the last set ends it, as does taking the set back; a superset
- *     ticked leaves the clock of another card alone, and one that loses a move while he rests keeps its own (once);
+ *     a set starts the rest clock, which goes on when the phone's clock is set back and says Go, and the last set ends it,
+ *     as does taking the set back; a superset ticked leaves the clock of another card alone, and one that loses a move while he rests keeps its own (once);
  *   - a completed card is never changed or dropped by a later click (AGENT.md, "Completed work"),
  *     shows the dose it was done at with every set filled, and shows it when ▲ then sets a next dose;
  *   - the sets a card shows as done never change by a click elsewhere, also when that click regroups
@@ -564,6 +564,10 @@ function inPage() {
       const dots = card().querySelectorAll('.set-dot').length;
       card().querySelector('.set-dot').click();
       if (!/^Rest 0:0\d \/ [1-9]:\d\d$/.test(clock())) errs.push('after a first set the rest clock says ' + clock());
+      const now = Date.now;
+      Date.now = () => now() - 3600000;        // the phone's clock set back an hour: the rest goes on
+      if (!await soon(() => /^Rest 0:0[2-9]/.test(clock()))) errs.push('with the phone\'s clock set back the rest clock stays at ' + clock());
+      Date.now = now;
       const el = $('.rest-clock');
       if (el) el.dataset.started -= el.dataset.target * 1000;
       if (!await soon(() => /^Go /.test(clock()))) errs.push('with the rest over, the clock says ' + clock());
