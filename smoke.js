@@ -397,7 +397,7 @@ function inPage() {
       ['impact', (m) => load(m, 'impact'), classes, false],
       ['tiring moves', (m) => +(m.fatigue >= 4), 2, false],
       ['moves on the arms', (m) => +(load(m, 'wrist') >= 2 || load(m, 'elbow') >= 2)].concat(easy(r.wrist !== 'good', 1, 2)),
-      ['moves that load the back', (m) => +(load(m, 'lumbar') >= 2)].concat(easy(r.back !== 'good', 1, 2))
+      ['moves that load the back', (m) => +(load(m, 'lumbar') >= 2)].concat(easy(r.back !== 'good', 1, 3))
     ].concat(st.routine.families.map((f) => ['moves of ' + f.name, (m) => +(m.family === f.id), f.maxPerSession || 1, false]));
     const sum = (l) => main.reduce((n, m) => n + l[1](m), 0);
     limits.forEach((l) => {

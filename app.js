@@ -938,6 +938,17 @@ function migrateRoutineV28(r, seed) {
   r.structure.sliders.moves = range;
 }
 
+// Schema 29: a bridge loads the lower back as much as the arch holds, a press overhead does a little. Not where he or the Coach
+// set other loads.
+function migrateRoutineV29(r, seed) {
+  const was = { 'Bridge push-ups': 1, 'Overhead press': 0 };
+  Object.keys(was).forEach((name) => {
+    const ex = findExerciseByName(r, name);
+    const now = seed.blocks.moves.find((m) => m.name === name);
+    if (ex && now && ex.loads && moveLoad(ex, 'lumbar') === was[name]) ex.loads.lumbar = now.loads.lumbar;
+  });
+}
+
 // What brings a stored routine of an older data version up to date, oldest first: the steps work on one copy.
 // Seed edits alone never reach an install that has its routine already. A number missing here had a step that changes nothing any more.
 const MIGRATIONS = [
@@ -945,7 +956,8 @@ const MIGRATIONS = [
   [6, (r, seed) => { try { return migrateRoutineV6(r, seed); } catch (e) { return deepClone(seed); } }],
   [8, migrateRoutineV8], [11, migrateRoutineV11], [12, migrateRoutineV12], [14, migrateRoutineV14], [15, migrateRoutineV15],
   [16, migrateRoutineV16], [17, migrateRoutineV17], [18, migrateRoutineV18], [19, migrateRoutineV19], [21, migrateRoutineV21],
-  [23, migrateRoutineV23], [25, migrateRoutineV25], [26, migrateRoutineV26], [28, migrateRoutineV28]
+  [23, migrateRoutineV23], [25, migrateRoutineV25], [26, migrateRoutineV26], [28, migrateRoutineV28],
+  [29, migrateRoutineV29]
 ];
 function updateRoutine(routine, seed) {
   let r = routine;
@@ -1679,7 +1691,7 @@ const GENERATOR_BUDGETS = {
   impactByClasses: { 0: 4, 1: 3 },      // Σ moveLoad(impact) over the session, by weeklyClasses
   highFatigue: 2,                             // max moves with fatigue ≥ 4
   armSupport: 2,                              // max arm-support moves (wrist∨elbow ≥ 2)
-  lumbar: 2                                    // max moves with lumbar ≥ 2
+  lumbar: 3                                    // max moves with lumbar ≥ 2 (1 with the back at Light or Skip)
 };
 // Ordered coverage slots (soft). Each lists the families that satisfy it; while an
 // active slot is unfilled, candidates in its families get a ×COVERAGE_BOOST nudge.

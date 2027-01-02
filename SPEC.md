@@ -3075,3 +3075,14 @@ The cache is `tumble-trainer-v4.24.0`; no data-schema change. Matthew's yes of 2
 - **A new move starts on reps**, not seconds, and the form says beforehand that it needs one goal score.
 - **Once added it stands open and in view.** Before, the list stayed where it was, and the move was at the end of its section.
 - The Coach knows of the boxes (`COACH_SCREEN`). `smoke.js` looks at them (`doseBoxes`).
+
+## v4.25 — A sore back keeps bridges and the overhead press out
+
+The cache is `tumble-trainer-v4.25.0`; data schema 29. Matthew's yes of 2027-01-02.
+
+- **Bridge push-ups came in with a sore back.** They said they load the lower back 1, the arch hold and arch rocks 2, so the back at Light kept those away and not the bridges: at home they stood in 60
+  of 60 sessions. They load it 2 now: out at Light and at Skip.
+- **The overhead press said nothing of the back** and came in at Skip. It loads it 1 now: out at Skip, still there at Light.
+- At most three moves that load the back by 2 may be in a session, where it was two: else the bridges would have pushed others out on good days. With the back at Light or Skip it stays one.
+- With the back at Good the seed's sessions are the same as before. At home with the back at Light and 10 moves a session has one move less.
+- `migrateRoutineV29` changes the two moves in a routine that is there already, but not where other loads were set.

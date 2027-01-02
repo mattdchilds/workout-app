@@ -48,7 +48,7 @@ only pick it up if the service-worker cache name was bumped.
   OpenAI key separate under `tumbleTrainer.openaiKey`, excluded from backup export),
   transient `ui` object, `READINESS_LEVELS`, `defaultReadiness`/`normalizeReadiness`,
   `freshState(routine)`.
-- **Migrations**: `migrateRoutineV3`…`V28`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
+- **Migrations**: `migrateRoutineV3`…`V29`, the list `MIGRATIONS` and `updateRoutine`, then `normalizeState` (that + settings
   repair). A step that a later one undoes goes out.
 - **Move metadata**: `LOAD_KEYS = ['impact','shin','knee','foot','wrist','elbow','lumbar']`,
   `moveLoad`, `moveFatigue`, `isArmSupport`, `GENERATOR_BUDGETS`.
