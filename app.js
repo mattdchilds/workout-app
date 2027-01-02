@@ -939,13 +939,14 @@ function migrateRoutineV28(r, seed) {
 }
 
 // Schema 29: a bridge loads the lower back as much as the arch holds, a press overhead does a little. Not where he or the Coach
-// set other loads.
+// set other loads. Also under the name the Coach gave it.
 function migrateRoutineV29(r, seed) {
   const was = { 'Bridge push-ups': 1, 'Overhead press': 0 };
   Object.keys(was).forEach((name) => {
-    const ex = findExerciseByName(r, name);
     const now = seed.blocks.moves.find((m) => m.name === name);
-    if (ex && now && ex.loads && moveLoad(ex, 'lumbar') === was[name]) ex.loads.lumbar = now.loads.lumbar;
+    if (!now) return;
+    ((r.blocks && r.blocks.moves) || []).filter((ex) => ex && ex.loads && loggedNames(ex).includes(name) && moveLoad(ex, 'lumbar') === was[name])
+      .forEach((ex) => { ex.loads.lumbar = now.loads.lumbar; });
   });
 }
 

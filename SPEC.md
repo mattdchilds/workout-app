@@ -3085,4 +3085,5 @@ The cache is `tumble-trainer-v4.25.0`; data schema 29. Matthew's yes of 2027-01-
 - **The overhead press said nothing of the back** and came in at Skip. It loads it 1 now: out at Skip, still there at Light.
 - At most three moves that load the back by 2 may be in a session, where it was two: else the bridges would have pushed others out on good days. With the back at Light or Skip it stays one.
 - With the back at Good the seed's sessions are the same as before. At home with the back at Light and 10 moves a session has one move less.
-- `migrateRoutineV29` changes the two moves in a routine that is there already, but not where other loads were set.
+- `migrateRoutineV29` changes the two moves in a routine that is there already, also when the Coach renamed them, but not where other loads were set.
+  `smoke.js` looks at it (`oldInstalls`).

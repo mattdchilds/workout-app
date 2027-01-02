@@ -2203,6 +2203,11 @@ function oldInstalls() {
     if (old.version > 5 && st.settings.moves !== 9) errs.push(where + 'the number of moves is outside the range of its slider');
     if (has('Dead bug').dose.amount !== bug.dose.amount) errs.push(where + 'a dose he changed is not kept');
     if ((st.intensity['Hollow body hold'] || {}).level !== 1) errs.push(where + 'a ladder step is lost');
+    if (old.version === 28) {
+      const renamed = JSON.parse(text);
+      Object.assign(renamed.blocks.moves.find((m) => m.name === 'Bridge push-ups'), { name: 'His bridge', was: ['Bridge push-ups'] });
+      if (app.moveLoad(app.findExerciseByName(load(renamed).routine, 'His bridge'), 'lumbar') !== 2) errs.push(where + 'a bridge the Coach renamed does not load the back');
+    }
   });
   fail(errs.length > 12 ? errs.slice(0, 12).concat('... ' + errs.length + ' in all') : errs);
   return commits.length;

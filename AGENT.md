@@ -179,6 +179,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
   edits on the routine as it is by then (`coachReplay`, v4.13.1). Both may meet a move renamed or a tag made meanwhile: `namedAsNow`, and the `id` a staged edit made (v4.22.3).
 - Refuse what no tab can be drawn with: `validateRoutine`, and `canDraw` for a backup. Names are checked in `moveErrors`, so that an old backup still loads.
 - No number may freeze the app: a ladder has `LADDER_MAX` steps at most (a weight has `WEIGHT_TIERS` rises, so no end he reaches: say no "of N" there), a stored dose goes through `isDose` (v4.14.4).
+- A migration that changes a move finds it by `loggedNames`, not by its name alone: the Coach may have renamed it (v4.25).
 - When you take a move or a field out of the seed, `smoke.js` (`oldInstalls`) says which old migrations miss it: they look moves up in today's seed (v4.13.18).
 - A logged session has its own copy of the settings, without the athlete profile (`finishSession`, v4.15.7); the dials by `stampDay`.
 
