@@ -18,7 +18,7 @@
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
  *   - a dose typed in an opened row of the Moves tab is the move's, and one that cannot be is not (`doseBoxes`);
  *   - a roll back puts a move on the step it was on with the dose that comes back, also when he typed another dose since, the
- *     Coach gave it one and he went on from there, or he deleted it and added one of that name (`doseUndone`);
+ *     Coach gave it one and he went on from there, or it was deleted and one of that name added, or renamed before (`doseUndone`);
  *   - a slider, a gauge and a tick keep the keyboard after they redrew the page; the tick of another move does not
  *     get it, nor a box he types in (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
@@ -1761,7 +1761,8 @@ function inPage() {
     doseUndone() {
       const errs = [];
       const [m, other] = state().routine.blocks.moves.filter((x) => x.dose.weight && !x.disabled);
-      const name = m.name;
+      const old = m.name;
+      let name = old;                        // what it is called just now
       const now = () => (currentLevel({ name }) + 1) + ': ' + formatDose(effectiveDose(poolMove(name)));
       const row = () => {
         tab('moves');
@@ -1785,16 +1786,21 @@ function inPage() {
       const dose = ['update_move', { name, patch: { dose: { sets: 2, amount: 6, unit: 'reps', weight: 50 } } }];
       const harder = () => { stepLevel({ name }, 1); stepLevel({ name }, 1); };
       const step = copy(state().intensity);
+      const renamed = () => { name = 'smoke renamed'; typed(); };
+      const anew = Object.assign(copy(m), { dose: { sets: 2, amount: 6, unit: 'reps', weight: 50 } });
       const tries = [['a typed dose', 5, change, typed], ['a typed dose, then \u25b2', 0, change, () => { typed(); harder(); }],
-        ['a move added anew', 3, change, again], ['a dose of the Coach\'s, then \u25b2', 0, dose, harder]];
+        ['a move added anew', 3, change, again], ['a dose of the Coach\'s, then \u25b2', 0, dose, harder],
+        ['a typed dose after a rename', 5, rename(old, 'smoke renamed'), renamed],
+        ['a move the Coach replaced, then \u25b2', 0, [['delete_move', { name: old }], ['add_move', { move: anew }]], harder]];
       tries.forEach(([what, level, call, then]) => {
         if (level) state().intensity[name] = { level };
         else delete state().intensity[name];
         const before = now();
-        coachDoes([call]);
+        coachDoes(Array.isArray(call[0]) ? call : [call]);
         then();
         const changed = now();
         undo();
+        name = old;
         if (changed === before || now() !== before) errs.push(what + ', rolled back, is step ' + now() + ', was step ' + before + ' (between: ' + changed + ')');
       });
       state().intensity = step;

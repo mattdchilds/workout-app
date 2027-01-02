@@ -5421,7 +5421,8 @@ function coachApplyPending() {
   moveNames(trial.routine).forEach((n) => {
     steps[n] = trialStep(trial, trial.stepOf[n]);
   });
-  Object.keys(trial.steps).forEach(keepStep);
+  const kept = Object.values(trial.stepOf);
+  moveNames(before).filter((n) => n in trial.steps || !kept.includes(n)).forEach(keepStep);     // another dose, or deleted
   setSteps(steps);
   state.routine = trial.routine;
   renameModules(before);
@@ -6243,11 +6244,14 @@ function setSteps(steps) {
   });
 }
 
-// v4.25.1: the newest history entry keeps the step this move is on, unless it has one of it from before. For whatever gives a
-// move another dose, also from step 1: what he climbs after it is of the new dose.
+// v4.25.1: the newest history entry keeps the step this move is on, by the name it has there, unless it has one of it from
+// before. For whatever gives a move another dose, also from step 1: what he climbs after it is of the new dose.
 function keepStep(name) {
   const last = state.routineHistory[0];
-  if (last) last.steps = Object.assign({ [name]: currentLevel({ name: name }) }, last.steps);
+  if (!last) return;
+  const move = findExerciseByName(state.routine, name);
+  const there = (move && loggedNames(move).find((n) => findExerciseByName(last.routine, n))) || name;
+  last.steps = Object.assign({ [there]: currentLevel({ name: name }) }, last.steps);
 }
 
 // Take a whole routine from the history or the raw editor. Like a stored one it goes through
