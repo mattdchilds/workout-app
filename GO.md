@@ -22,6 +22,11 @@ What waits on your eyes or a decision. Delete an entry once answered.
   do. Ticked ones stay as they are. Picture, left now, right new: I:/go/data/shown/tumble-ticks-20270102. Yes or no. (Half a minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-ticks-20270102/change.patch`, then the release. Styles only.
 
+- **Shall a sore back keep bridge push-ups and the overhead press out too?** With the back at Light the arch holds and the deadlift stay away, bridge push-ups do not: at home they came in
+  all 60 of 60 sessions, at the gym in 20. With the back at Skip the overhead press still came in 45 of 60. Yes: no bridges at Light or Skip, no overhead press at Skip.
+  Days with the back at Good stay exactly as they are. The price: at home with the back at Light a session has one move less. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-sore-back-20270102/change.patch`, then the release. Data schema 29, its migration is in it.
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -78,9 +83,22 @@ Candidate free-time work, one line each.
 - [low] **The Coach's empty page says the same thing twice.** "Ephemeral chat · edits need your Apply" stands above "nothing changes until you tap Apply", 30 words in all; `I:/go/DESIGN.md`
   wants six. Seen on screen. A proposal.
 
+- [low] **A sore back still gets the big jumps.** With the back at Skip each of 30 gym sessions had one (jump tucks, broad jumps, straight jump to tuck), though the warm-up leaves its own
+  jumps out then. Measured in Node on the seed. It may be meant so: a proposal.
+
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, bugs: what a dial at Light or Skip still lets through among the main moves (no release, a question).** Free time: the queue was empty. The check of 12-28 found that the main moves keep to
+  their `loads`; whether those loads are right had not been asked. Read: the loads of all 41 moves of the seed. Two do not fit the rest: bridge push-ups load the lower back 1, the arch hold and arch rocks 2;
+  the overhead press 0. The sessions that came of it, in Node on the seed with 10 moves: under **For Matthew**.
+  In the waiting change they are 2 and 1. With that alone bridges went from 15 to 1 of 30 on good days at the gym, as at most two moves of 2 may be in a session; so that most is 3 now. It never
+  bound before: of the three moves with 2, two are of one family.
+  Proof: with the back at Good the old and the new app chose the same main moves in all 216 mixes tried (gym and home, six numbers of moves, a class or none, the other dials; 60 sessions each). The migration keeps loads set
+  otherwise, and a deleted move stays gone (four tries). `smoke.js` passes on a copy with it (2 days, seed 1, beside it 1 day, seed 2; 16 old data versions updated), its own number for the most changed along; no new check in it.
+  It applies alone, and after it the other three waiting changes go on too; `smoke.js` passes with all four in (2 days, seed 3).
+  Left, not judged: the Copenhagen plank says nothing of the knee, leg curl neither (by choice). Not covered: his own routine and log, his own moves that load the back by 2, a screen looked at.
 
 - **2027-01-02, Check, design: every screen looked at (v4.22.7).** Free time: the queue was empty, and v4.22 had changed much since the last look. All tabs, the dots, the dials, the look ahead, an opened
   card and superset, the rest clock, the Coach with a talk, Settings all open, the Add form: at 412 px after six made-up days, some at 360 and 1600 px.
@@ -283,6 +301,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: most of `app.js` read through 12-30 (v4.21.3, above), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
+- Bugs: the loads of the main moves against the dials 2027-01-02 (above).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
 - Design: every screen 2027-01-02 (v4.22.7, above).
