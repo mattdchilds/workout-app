@@ -3771,7 +3771,9 @@ function setMoveDose(el) {
   m.dose = dose;
   delete state.intensity[m.name];
   completeFull();
+  syncDone();                        // a move that this made done is done at this dose, whatever he types next
   saveState();
+  showSaveError();
 }
 
 // How much he likes a move: 1 to 5, or 6 = Always (the hearts of its row). No field at the neutral 3, which

@@ -89,6 +89,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   half a number in a box ("2e") goes back to what it was, where it would have taken the weight away.
   Proof: `smoke.js` passes (3 days, seed 1; with v4.23.1 in, 1 day, seed 2) with its new check `doseBoxes`. By hand at 360 px: each box typed over and read back from the store, also after a reload;
   the tap into the next box keeps the keyboard there; 9 sets refused.
+  Codex: two findings, both true, made to happen and mended before the push: a move that fewer sets made done was logged at the next dose typed, and a full store gave no "Not saved".
   Known and left: the "45 lb bar" tick of a move that just got its first weight comes when the row is next drawn. Not covered: a real phone's keyboard.
 
 - **2027-01-02, his to-do 1fe6: an empty tick is an outline (v4.23.1).** His yes to the question of the same day; the waiting change went in as it was, styles only.
