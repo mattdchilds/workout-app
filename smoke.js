@@ -51,7 +51,7 @@
  *     the supersets;
  *   - no card has a tag of a goal at weight 0, and the number on each other tag is the goal's weight ×
  *     the move's score (a superset: the average of its moves);
- *   - state survives a reload unchanged; after every click it is stored as it is, a tick by one save;
+ *   - state survives a reload unchanged; after every click it is stored as it is, and a restart would leave it so, a tick by one save;
  *   - at the day rollover every completed move is logged as done, at the dose it was done at, even
  *     when ▲ was tapped after the tick; the new day keeps the routine, the settings, the ladder steps and the
  *     older log, starts with all dials at good, and Day A and B take turns;
@@ -516,6 +516,9 @@ function inPage() {
     snap() {
       const unsaved = [];
       if (localStorage.getItem(STORE) !== JSON.stringify(state())) unsaved.push('what is stored is not what the app shows');
+      const restart = copy(normalizeState(copy(state())));
+      Object.keys(restart).filter((k) => JSON.stringify(restart[k]) !== JSON.stringify(state()[k]))
+        .forEach((k) => unsaved.push('a restart would change what is stored under ' + k));
       if (saves > 1) unsaved.push('one tick saved ' + saves + ' times');
       saves = 0;
       const plan = { warmup: [], main: [], cooldown: [] };
