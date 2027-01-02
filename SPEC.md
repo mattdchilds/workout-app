@@ -3006,3 +3006,10 @@ The cache is `tumble-trainer-v4.22.6`; no data-schema change. Nothing looks or w
 - **The three kinds of card (a move, a warm-up group, a superset) had each their own copy of the same frame**, tick and set dots. Now `renderFrame` draws the frame, `renderSetDots` the dots
   and `renderMemberLadders` what opens below a card of several moves. Likewise `renderSlider`, `renderSwitch` and `renderRowTick` for the controls, `changeMove` for a tap in a row of the Moves tab.
 - `renderHeader` goes by the tab and the look ahead itself, and no longer wants to be told.
+
+## v4.22.7 — Two controls in line with the others
+
+The cache is `tumble-trainer-v4.22.7`; no data-schema change. Styles only.
+
+- **"Explain" in an opened superset or warm-up card stood 6 px further in** than the Easier and Harder above it. Now they share an edge, as on a card of one move.
+- **The ticks "Gymnastics this week" and "Auto superset" stood 9 px short of the right edge** the buttons and numbers around them keep: the box is drawn in the middle of its 44 px. The 44 px stay, for the finger.

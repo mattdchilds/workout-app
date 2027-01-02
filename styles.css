@@ -288,7 +288,7 @@ html, body {
    separates it when it is the only detail (Daily tab, where progression is hidden). */
 .card-explain { padding: 10px 14px 12px; border-top: 1px solid var(--line); margin-top: -1px; }
 .progression + .card-explain { border-top: 0; padding-top: 0; margin-top: -6px; }
-.ss-prog-move .card-explain { border-top: 0; padding: 0 14px 10px 20px; margin-top: -4px; }
+.ss-prog-move .card-explain { border-top: 0; padding: 0 14px 10px; margin-top: -4px; }
 
 .check {
   flex: 0 0 auto;
@@ -422,7 +422,7 @@ textarea {
 }
 .field input[type="range"] { width: 100%; accent-color: var(--accent); height: 30px; }
 .field.toggle { display: flex; align-items: center; justify-content: space-between; }
-.field.toggle input { width: 44px; height: 26px; accent-color: var(--accent); }
+.field.toggle input { width: 44px; height: 26px; margin-right: -9px; accent-color: var(--accent); }   /* the box is drawn 26 px wide in the middle: its edge, not that of the 44, stands at the right */
 
 .settings .panel > :last-child { margin-bottom: 0; }
 
