@@ -16,7 +16,8 @@
  *     slider says, and "next time" has its unit when that is another one (`wrongNumbers`);
  *   - a move with all its sets done is logged as done, also in a superset that was not finished (`setsLogged`);
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
- *   - a slider, a gauge and a tick keep the keyboard after they redrew the page, and a box he types in does not get it back (`keyboard`);
+ *   - a slider, a gauge and a tick keep the keyboard after they redrew the page; the tick of another move does not
+ *     get it, nor a box he types in (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
  *   - a move the Coach takes out of today's session or puts in is out or in, also the other way round after, and goes when
@@ -1733,6 +1734,16 @@ function inPage() {
       tab('today');
       for (let i = 0; i < 3; i++) stays('[data-region="knee"]', (el) => el.click());
       for (let i = 0; i < 2; i++) stays('.card .check', (el) => el.click());
+      // A done card that a dial keeps out goes once its tick is taken off: the next one is not to get the keyboard.
+      const first = () => title($('.card .card-name'));
+      const card = first();
+      tap('.card .check');
+      for (let i = 0; i < 2; i++) tap('[data-region="knee"]');
+      $('.card .check').focus();
+      tap('.card .check');
+      if (first() === card) errs.push('"' + card + '" stays with the knee at Skip: nothing was tried');
+      else if (document.activeElement.matches('.check')) errs.push('with "' + card + '" gone, the next key ticks "' + first() + '"');
+      tap('[data-region="knee"]');
       tab('moves');
       tap('[data-action="mv-form"]');
       $('#mv-name').focus();

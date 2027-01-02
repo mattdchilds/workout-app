@@ -2889,10 +2889,14 @@ function restTarget(ex, blockKey) {
 /* --- 6. Rendering --------------------------------------------------------- */
 
 // v4.22.8: a redraw makes every control anew, and the one that had the keyboard is gone: an arrow key moved a slider once
-// and then did nothing. Which one it was, by what it does (`data-...`), or '' for none and for a box he types in, whose
-// cursor would jump.
+// and then did nothing. Which one it was, by what it does (`data-...`) and the move it is for, as another may come in its
+// place; or '' for none and for a box he types in, whose cursor would jump.
 const KEYED = 'button, input[type="range"], input[type="checkbox"]';
-function controlKey(el) { return el && el.matches(KEYED) ? el.id + JSON.stringify(Object.assign({}, el.dataset)) : ''; }
+function controlKey(el) {
+  if (!el || !el.matches(KEYED)) return '';
+  const item = (state.view === 'moves' ? renderedMoves : renderedExercises)[el.dataset.idx];
+  return JSON.stringify([el.id, Object.assign({}, el.dataset), item ? item.name : '']);
+}
 
 function render(changed) {
   if (typeof document === 'undefined') return;   // no-op under Node (smoke tests call mutators directly)

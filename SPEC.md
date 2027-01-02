@@ -3020,6 +3020,7 @@ The cache is `tumble-trainer-v4.22.8`; no data-schema change.
 
 - **With the keyboard, on the PC, a control worked once.** An arrow key moved a slider one step, Enter turned a gauge once, Space ticked a card, and the next press did nothing: each of them
   draws the page anew, and the control that had the keyboard was gone with the old one. `render` now gives it back to the same control (`controlKey`).
+  On a card that is the control of the same move: with its card gone, no other gets it.
 - A box he types in does not get it back: its cursor would jump.
 - On the phone nothing looks different: the browser draws a ring round a control only after a key press.
 - `smoke.js` looks at it (`keyboard`).

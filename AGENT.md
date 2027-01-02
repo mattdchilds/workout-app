@@ -197,7 +197,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 - Text on a tint of its own colour is that colour with 40 % white, as in `.tag`: the plain colour cannot be read there (v4.18.10).
 - Anything that sticks to an edge adds the phone's own bars to its size (`env(safe-area-inset-...)`, v4.13.17).
 - Each tab opens where he left it (`setView`, `ui.scroll`), a new day at its top (v4.13.19).
-- `render` gives the keyboard back to the control that had it, found by its `data-...` and id (`controlKey`, v4.22.8): two controls of one tab never have both alike.
+- `render` gives the keyboard back to the control that had it, found by its `data-...`, its id and the move it is for (`controlKey`, v4.22.8): two controls of one tab never have both alike.
 - A closed row of Settings keeps its boxes in the page, and says "not saved" when one holds text (v4.19).
 - A box whose text is only in memory goes in `unsaved`: Home (v4.15.0) and a new release (`startNewRelease`, v4.13.6) ask it first.
 
