@@ -2367,10 +2367,12 @@ function assembleModules(st, context, block, all, roles, choose, fits) {
  * The warm-up, as long as blockLength says.
  *   short: pinned, and at the gym the raise modules; standard: also rotating mobilize slots (two at the gym,
  *   one on the Daily tab), and at the gym glutes + potentiate where eligible (impact days only); long: all.
- *   `selected`: the main moves of the session. With core work among them the core activation stays out (v4.22).
+ *   `selected`: the main moves of the session. With core work among them the core activation stays out (v4.22), and with a
+ *   move that stands on the hands the wrists are in; in standard they take the place of a module in turn.
  */
 const CORE_FAMILIES = ['trunk-flexion', 'trunk-anti-extension', 'trunk-anti-rotation', 'gymnastics-shape'];
 const isCoreWork = (move) => move.muscle === 'core' || CORE_FAMILIES.includes(move.family);
+const onHands = (move) => moveLoad(move, 'wrist') >= 2;
 function buildWarmup(st, context, selected) {
   const coreDay = (selected || []).some(isCoreWork);
   const mode = blockLength(st, context, 'warmupMode');
@@ -2385,10 +2387,14 @@ function buildWarmup(st, context, selected) {
     const is = (...roles) => rest.filter((m) => roles.includes(m.role));
     const picked = rest.filter((m) => (READINESS_CARE_MODULES[m.id] || []).some((k) => lightKeys.includes(k)));
     if (isGym) picked.push(...is('raise'));
-    if (mode === 'standard') {
+    const wrists = rest.filter((m) => m.id === 'wrists' && (selected || []).some(onHands));
+    if (mode !== 'standard') picked.push(...wrists);
+    else {
       // The posture module is pinned only on the Daily tab, so at the gym it joins the mobilize rotation.
       const slots = rest.filter((m) => m.role === 'mobilize' || (isGym && m.id === 'posture'));
-      picked.push(...warmupRotatePick(slots, R, isGym ? 2 : 1));
+      const turn = warmupRotatePick(slots, R, isGym ? 2 : 1);
+      if (wrists.length && !turn.includes(wrists[0])) turn.splice(-1, 1, wrists[0]);
+      picked.push(...turn);
       if (isGym) picked.push(...is('activate', 'potentiate'));
     }
     return picked;
@@ -5035,7 +5041,8 @@ function coachSystemPrompt() {
     '  training goals are all at weight 0 and which has no care goal is HIDDEN from the tab.',
     '- A module is switched off with update_module { disabled: true }, and on with null. A single move in one cannot be (no',
     '  "disabled", no enjoyment): to leave it out, delete it.',
-    '- With core work in the main moves the planner leaves the warm-up module "core-activate" out of that gym day.',
+    '- With core work in the main moves the planner leaves the warm-up module "core-activate" out of that gym day. With a',
+    '  move of wrist load 2 or more in them it puts the module "wrists" in.',
     '',
     'ON THE ATHLETE\'S SCREEN (when you say where something is, use these names; do not guess at others):',
     COACH_SCREEN.join('\n'),

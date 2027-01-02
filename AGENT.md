@@ -162,7 +162,8 @@ it leaves such a rule, and a line that a later one replaces goes out.
   first (`changesLength`, v4.15.5). Sessions with a dial or a change by the Coach (`tweaked`) count for no offer.
 - In a `pick` module a move that a dial keeps out gives its turn to the next one (`moduleMoves`, v4.15.2).
 - How long the warm-up or cool-down is, ask `blockLength`, not the setting: the Daily tab has one length for all.
-- With core work among the main moves the gym warm-up has no core activation, so `buildWarmup` wants the moves of the session as its third argument (v4.22).
+- With core work among the main moves the gym warm-up has no core activation, so `buildWarmup` wants the moves of the session as its third argument (v4.22). With a move of wrist load 2
+  or more among them (`onHands`) the Wrists module is always in, on Standard in place of a card in turn (v4.23).
 - The Daily tab's turn goes by the days done on it (`dailyRotationIndex`, v4.19.1), the Gym tab's by the sessions: add the two and days repeat. A warm-up
   card ticked on one tab has the moves done there, at the dose done, on the other too (`syncDone`, v4.19.2); so has a cool-down module with a `pick` (`moduleMoves`).
 - A module move that jumps on a region or bears weight on it says so in its `loads`, or a dial at Skip lets it through (v4.19). Pinned care has none, on purpose.

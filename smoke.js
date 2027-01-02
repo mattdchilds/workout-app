@@ -39,8 +39,8 @@
  *     error or failed request;
  *   - after every click, and over 150 random mixes of settings, dials and hearts, the plan keeps the rules it is
  *     built by: nothing over a dial, off, at home without the gym for it, or twice; the load budgets, one move a
- *     family, the number of moves, no warm-up card that is off, nor core activation before core work, and every Always move that
- *     nothing keeps out (written out in `broken`);
+ *     family, the number of moves, no warm-up card that is off, nor core activation before core work, the wrists before a move on the hands, and every
+ *     Always move that nothing keeps out (written out in `broken`);
  *   - each readiness dial, At home (also for a move the Coach added today) and the Off of a move or a warm-up card do on screen what
  *     they say, on the Gym and the Daily tab;
  *     a set starts the rest clock, which goes on when the phone's clock is set back and says Go, and the last set ends it,
@@ -352,8 +352,12 @@ function inPage() {
     const of = (key) => [].concat(...build.blocks.filter((bl) => bl.key === key).map((bl) => bl.exercises));
     prep('gym', 'warmup', of('warmup'));
     prep('gym', 'cooldown', of('cooldown'));
-    // What is off is in no warm-up, and core activation in none before core work.
-    const core = of('floor').concat(of('weights'), of('machines')).some((m) => m.muscle === 'core' || /^(trunk-(flexion|anti-)|gymnastics-shape)/.test(m.family || ''));
+    // What is off is in no warm-up, and core activation in none before core work. The wrists are in before a move on the hands.
+    const main = [].concat(...['floor', 'weights', 'machines'].map(of));
+    const wrists = st.routine.blocks.warmupModules.find((m) => m.id === 'wrists' && !m.disabled && m.moves.some((mv) => !over(mv)));
+    const hands = main.find((m) => load(m, 'wrist') >= 2);
+    if (wrists && hands && !of('warmup').some((x) => x.group === wrists.name)) errs.push('no "' + wrists.name + '" in the warm-up before "' + hands.name + '"');
+    const core = main.some((m) => m.muscle === 'core' || /^(trunk-(flexion|anti-)|gymnastics-shape)/.test(m.family || ''));
     st.routine.blocks.warmupModules.filter((m) => m.disabled || (core && m.id === 'core-activate')).forEach((m) => {
       if (of('warmup').some((x) => x.group === m.name) && !done('gym', 'warmup', 'warmup:' + m.name)) errs.push('the warm-up has "' + m.name + '", which is off or not for a day with core work');
     });
@@ -369,7 +373,6 @@ function inPage() {
     turns('gym', of('cooldown'), st.settings.cooldownMode);
     turns('daily', buildCooldown(st, 'daily'));
 
-    const main = [].concat(...['floor', 'weights', 'machines'].map(of));
     const names = main.map((m) => m.name);
     const twice = names.filter((n, i) => names.indexOf(n) !== i);
     if (twice.length) errs.push('the session has "' + twice + '" twice');

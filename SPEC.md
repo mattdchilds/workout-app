@@ -3045,3 +3045,14 @@ The cache is `tumble-trainer-v4.22.10`; no data-schema change.
 - Left as it is: a superset with moves of unequal sets, taken apart half way (Auto superset off, a dial), may leave a move with all its dots and no tick. It is logged as done, and the superset
   is whole again once that is turned back; a tick would part it for the day.
 - `smoke.js` looks at it (`takenBack`).
+
+## v4.23 — The wrists are warmed up before a handstand or a bridge
+
+The cache is `tumble-trainer-v4.23.0`; no data-schema change. Matthew's yes of 2027-01-02.
+
+- **The Wrists card came in its turn, whatever followed.** It was pinned on days with a jump only. With the shins or the foot at Skip every other session had handstands, bridge push-ups, shoulder
+  taps or an L-sit with no Wrists card before them, and on Short all had.
+- Now a main move that bears weight on the hands (wrist load 2 or more, `onHands`) brings the card in. On Standard it takes the place of one of the cards in turn (Shoulders, Ankles, Posture ...), so
+  the warm-up is as long as before; on Short it is one card longer. Long had it already.
+- Switched off, the Wrists card stays off. The overhead press and the wrist curls (load 1) do not bring it in. The Daily tab is as it was.
+- The Coach is told (`coachSystemPrompt`). `smoke.js` has the rule in `broken`.

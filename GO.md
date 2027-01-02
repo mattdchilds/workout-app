@@ -32,11 +32,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
   A dose you type is step 1 of Harder again. Pictures, today and new: I:/go/data/shown/tumble-stranger-20270102. Yes, or which ones. (A minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-stranger-20270102/change.patch`, then the release. No data changes.
 
-- **Shall the wrists be warmed up before every handstand or bridge?** With the shins or the foot at Skip, every other session had handstands, bridge push-ups or shoulder taps with no Wrists card before them;
-  with the warm-up on Short all had. With no dial and 6 moves a session it is one in six, with 10 none. Yes: on such a day the Wrists card is always in.
-  The price: on Standard it takes the place of one other card (Shoulders, Ankles or Posture), on Short the warm-up is three small moves longer. Other days stay as they are. No: all stays. (Half a minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-wrists-20270102/change.patch`, then the release. No data changes.
-
 ## Menu
 
 Candidate free-time work, one line each.
@@ -92,9 +87,18 @@ Candidate free-time work, one line each.
 - [low] **A sore back still gets the big jumps.** With the back at Skip each of 30 gym sessions had one (jump tucks, broad jumps, straight jump to tuck), though the warm-up leaves its own
   jumps out then. Measured in Node on the seed. It may be meant so: a proposal.
 
+- [low] **The handstand on the Daily tab often has no wrist warm-up.** It stands there only while the goal aerial has a weight. The Wrists card comes on one day in three, in its turn
+  (20 of 60 days in Node on the seed, Standard). His yes of 2027-01-02 was asked about the gym sessions, so v4.23 left this tab alone: a proposal.
+
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, his to-do b8eb: the wrists warmed up before every handstand or bridge (v4.23.0).** His yes to the question of the same day; the waiting change went in as it was.
+  Proof, old and new `app.js` in Node on the seed, 60 sessions each: moves on the hands with no Wrists card, 6 moves 15 before, the shins at Skip 30, the foot at Skip at home 30, on Short 60; now 0 in all. On
+  Standard as many cards as before, on Short one more, the main moves the same in every session. `smoke.js` passes (3 days, seed 1), with the rule in `broken`. Looked at on 360 px, Standard and Short.
+  The notes in `structure` (seed) do not name the rule, as that takes a data version; the Coach has it in its instructions.
+  Left: the Daily tab (Menu). Not covered: his own routine: a wrist module of his with another id than `wrists` does not come in.
 
 - **2027-01-02, Check, bugs: does a restart, a backup or a roll back change anything (no release).** Free time: the queue was empty. Random taps in Node with a stand-in for the page, on the Gym, Daily, Moves and
   Settings tabs, with days that turn and with edits of the Coach's (names, doses, ladders, deletes, goals, today only). No fault found.
