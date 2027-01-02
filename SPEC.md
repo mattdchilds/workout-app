@@ -3056,3 +3056,10 @@ The cache is `tumble-trainer-v4.23.0`; no data-schema change. Matthew's yes of 2
   the warm-up is as long as before; on Short it is one card longer. Long had it already.
 - Switched off, the Wrists card stays off. The overhead press and the wrist curls (load 1) do not bring it in. The Daily tab is as it was.
 - The Coach is told (`coachSystemPrompt`). `smoke.js` has the rule in `broken`.
+
+## v4.23.1 — An empty tick is an outline
+
+The cache is `tumble-trainer-v4.23.1`; no data-schema change, styles only. Matthew's yes of 2027-01-02.
+
+- **The empty ticks were white squares**, the brightest thing on every screen, brighter than the move. Now they are an outline in the grey of the small text, as the empty dots are outlines.
+- It holds for every tick: the cards, the dots, the Moves tab and its Add form, Settings. A ticked one is as it was, and nothing moves or changes size when one is ticked.

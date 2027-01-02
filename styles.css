@@ -299,6 +299,10 @@ html, body {
   cursor: pointer;
 }
 
+/* An empty tick is an outline, as an empty dot is: the browser draws it white, the loudest thing on the screen. */
+input[type="checkbox"]:not(:checked) { appearance: none; box-sizing: border-box; border: 2px solid var(--muted); border-radius: 4px; }
+.mv-tag-chip input { vertical-align: middle; }
+
 /* --- Per-set tracking circles (Feature E) --- */
 .sets-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .set-dot {
@@ -422,7 +426,7 @@ textarea {
 }
 .field input[type="range"] { width: 100%; accent-color: var(--accent); height: 30px; }
 .field.toggle { display: flex; align-items: center; justify-content: space-between; }
-.field.toggle input { width: 44px; height: 26px; margin-right: -9px; accent-color: var(--accent); }   /* the box is drawn 26 px wide in the middle: its edge, not that of the 44, stands at the right */
+.field.toggle input { width: 26px; height: 26px; margin-right: 0; accent-color: var(--accent); }
 
 .settings .panel > :last-child { margin-bottom: 0; }
 

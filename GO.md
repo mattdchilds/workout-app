@@ -18,10 +18,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
   One you leave undone does not push harder for it. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-turns-20270102/change.patch`, then the release. No data changes.
 
-- **Shall an empty tick be an outline in place of a white square?** The white squares are the brightest thing on every screen, brighter than the move. An outline looks like the empty dots
-  do. Ticked ones stay as they are. Picture, left now, right new: I:/go/data/shown/tumble-ticks-20270102. Yes or no. (Half a minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-ticks-20270102/change.patch`, then the release. Styles only.
-
 - **Shall a sore back keep bridge push-ups and the overhead press out too?** With the back at Light the arch holds and the deadlift stay away, bridge push-ups do not: at home they came in
   all 60 of 60 sessions, at the gym in 20. With the back at Skip the overhead press still came in 45 of 60. Yes: no bridges at Light or Skip, no overhead press at Skip.
   Days with the back at Good stay exactly as they are. The price: at home with the back at Light a session has one move less. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
@@ -93,6 +89,11 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, his to-do 1fe6: an empty tick is an outline (v4.23.1).** His yes to the question of the same day; the waiting change went in as it was, styles only.
+  Proof, in a hidden browser at 412 and 360 px: the Gym tab, the dots, an opened move, the Add form and the open part of Settings looked at; no tick there changes size or place when it is turned, no page too wide,
+  Space ticks and unticks, and the keyboard's ring shows round the outline. `smoke.js` passes (3 days, seed 1). No check in it looks at the outline. No Codex review, as `app.js` is as it was.
+  The other four waiting changes still fit, each alone (`git apply --check`), not tested anew. Not covered: a real phone.
 
 - **2027-01-02, his to-do b8eb: the wrists warmed up before every handstand or bridge (v4.23.0).** His yes to the question of the same day; the waiting change went in as it was.
   Proof, old and new `app.js` in Node on the seed, 60 sessions each: moves on the hands with no Wrists card, 6 moves 15 before, the shins at Skip 30, the foot at Skip at home 30, on Short 60; now 0 in all. On
@@ -227,21 +228,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Codex on the commit: one find, true (seen in Node), left: under **Open, too rare to mend**.
   The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
 
-- **2027-01-01, a lead of ChatGPT's: what changes under a half-done edit (v4.22.3).** The queue was empty. Codex looked through the app for faults of two open copies and named four. Each tried in a
-  hidden browser on v4.22.2 first, all four happen; three mended:
-  a move the Coach renames while an edit stands in the routine editor was there twice after Save (one window is enough for that); a tag he made himself while the Coach's waited for Apply was there
-  twice; a half-typed athlete profile left its box when the other copy saved.
-  The fourth, two copies that save at once and the later one undoes the earlier: lost at 0 ms apart, kept at 20 and 100 ms. No hand is that fast: left, under **Open, too rare to mend**.
-  Found beside it by `smoke.js` with seed 2, and there in v4.22.2 too: a tap on a set dot that does nothing broke up a begun superset, unsaved. Mended in `setDone`. The same seed then tripped over
-  the test's own rest day, which folded a warm-up that its look ahead did not have: `restDay` put right.
-  Proof: the same script before and after; `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2), with new checks `editorRenamed`, `madeMeanwhile` and one in `twoCopies`, not run on the old `app.js`.
-  Codex on the commit: two finds. True: an edit went to the move that had taken the old name; seen, mended before the push, in `editorRenamed` now. Not so in a real browser: that the kept
-  profile text is never saved after such a redraw (Chromium tells of the change as the box goes, and it was there after a restart).
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, the real Coach, his own data.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`, two (the Coach's way through the PC v4.21.2, the Coach asked for real v4.21.1): `git show 755dca1:GO.md`, two (v4.21.3, v4.21.4): `git show 3556529:GO.md`, two (v4.22.0 as he uses it, v4.22.1 where the dots stand): `git show 1e3429d:GO.md`, one (the rest clock with the clock set back, v4.22.2): `git show 4a67725:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`, two (the Coach's way through the PC v4.21.2, the Coach asked for real v4.21.1): `git show 755dca1:GO.md`, two (v4.21.3, v4.21.4): `git show 3556529:GO.md`, two (v4.22.0 as he uses it, v4.22.1 where the dots stand): `git show 1e3429d:GO.md`, one (the rest clock with the clock set back, v4.22.2): `git show 4a67725:GO.md`, one (what changes under a half-done edit, v4.22.3): `git show 27a851c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
