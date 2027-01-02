@@ -96,6 +96,16 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-02, Check, bugs: dots and ticks that must agree (v4.22.10).** Free time: the queue was empty. Random taps in Node with a stand-in for the page, on dots, ticks, Harder, Easier, Reset, Auto superset,
+  the number of moves, the dials, At home and both tabs, with sets and ladders made uneven; after each tap every card is read: all dots and no tick, a tick with dots open, a rest clock on a done card,
+  the log saying otherwise, a card twice.
+  Found and mended: a card done, its step then brought down for next time, its last dot taken back: all dots, no tick (it stood under **Open**). My first mend left the old record beside the new tick; the
+  same taps showed it. Found and left: a superset taken apart half way (under **Open**, with why). The others never came.
+  Proof: some 30 runs of 200 taps before and after, the same seeds: that kind gone, no new one. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2) with a new check `takenBack`, a move and a superset, not run on the old `app.js`.
+  Codex on the commit: no findings.
+  All six waiting changes still fit, each alone (`git apply --check`), not tested anew.
+  Not covered: a real phone, the Coach's doses for today in those taps, his own data.
+
 - **2027-01-02, Check, bugs: does the warm-up prepare for what follows (no release, a question).** Free time: the queue was empty. Looked at as a trainer would, in Node on the seed: the steps of Harder of every move,
   which moves share a superset, and the warm-up against the main moves. The first two: nothing wrong seen.
   The warm-up: the Wrists module is pinned on days with a jump only (v4.3); on the others it comes in its turn, whether or not there is a handstand. Moves with wrist load 2 and no Wrists card, in 60 sessions, Standard:
@@ -221,26 +231,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   The change for Back (For Matthew) still fits (`git apply --check`), not tested anew.
   Not covered: a real phone, so also one that sleeps in the middle of a rest after such a change.
 
-- **2026-12-31, his to-do c25a: the dots stand above what they open (v4.22.1).** Of the three ways he named, the one beside the gauges: the dots are the last in that row, on the Gym and the Daily
-  tab, out of the header. A press no longer takes the page to its top. The price: with the page scrolled down the dots are out of sight, as the gauges are; in the header they stayed.
-  Proof: opened and shut in a hidden browser at 412 and 360 px, no row too wide, with and without Home; `smoke.js` passes (3 days, seed 1). No new check of the place. Codex: no findings.
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone.
-
-- **2026-12-31, his to-do e92b: the app as he uses it (v4.22.0).** He told how he trains and asked for no thing in particular ("consider design implications"). What came of each line:
-  he skips two warm-up cards every time, so any card can be switched off on the Moves tab and those two are off; he skips core activation before core work, so the planner leaves it out there;
-  the Daily tab went behind the dots; Energy, class within 24 h and the intent are out, planner and all; classes a week is a tick.
-  Measured in Node with the seed: core work is in 30 of 30 sessions, with and without a class, so core activation is in no gym warm-up as things stand.
-  His weekday of class was "just FYI": nothing in the app goes by weekdays, and nothing was made of it.
-  Proof: `smoke.js` passes (3 days, seed 1; 15 old data versions updated) with new checks in `controls` and `broken`, not run on the old `app.js`; Gym and Moves at 412 px and the open dots at 360 px
-  looked at, no row too wide on those or on Daily.
-  Not covered: his own routine (a module of his with another id than the seed's stays on), a real phone, the real Coach on its new text.
-  Codex: two finds, both true. With every card of a Short warm-up off its title went too, and the way back to a longer one with it: seen in a hidden browser, mended, seen gone; then `smoke.js`
-  again (2 days, seed 1, beside it 1 day, seed 2). No check of it in there. Left: sessions logged with an intent would now count for the offer of one move more; he never set one.
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`, two (the Coach's way through the PC v4.21.2, the Coach asked for real v4.21.1): `git show 755dca1:GO.md`, two (v4.21.3, v4.21.4): `git show 3556529:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`, two (the Coach's way through the PC v4.21.2, the Coach asked for real v4.21.1): `git show 755dca1:GO.md`, two (v4.21.3, v4.21.4): `git show 3556529:GO.md`, two (v4.22.0 as he uses it, v4.22.1 where the dots stand): `git show 1e3429d:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -296,7 +289,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   rolled back too. Then the one that took the name has the other's step (seen 12-30).
 - ▲ on a card not yet done sets the dose of today: a move of a superset with all its sets done, then ▲ before the last round, is logged at the harder dose. So it was before v4.22.4
   too, with the superset finished (seen 2027-01-01).
-- A card done at 4 sets, then Reset or ▼ to a step of 3, and then its last dot tapped: it shows 3 of 3 filled and no tick. The tick still works, and the log has it as done (seen 2027-01-02).
+- A superset with moves of unequal sets, taken apart half way (Auto superset off, fewer moves, a dial), may leave a move with all its dots and no tick. It is logged as done while it stands in the
+  session, its tick works, and turned back the superset is whole again: a tick of itself would part it (seen 2027-01-02).
 - Two copies of the app that save within some 20 ms of each other: the later save undoes the earlier (seen 2027-01-01).
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
@@ -310,6 +304,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: most of `app.js` read through 12-30 (v4.21.3), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
 - Bugs: the loads of the main moves against the dials 2027-01-02 (above). The warm-up against the main moves, the steps of Harder, the supersets 2027-01-02 (above).
+- Bugs: dots against ticks, random taps 2027-01-02 (v4.22.10, above).
 - Bugs: the keyboard on the PC 2027-01-02 (v4.22.8, above). The Coach asked for real, 26 questions to Claude 12-29 (v4.21.1). What it is told, against v4.22, 2027-01-02 (v4.22.9, above).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2: nothing ran, nothing changed without Apply; that server turns "@" into " at ", so a move with "@" in its name is missed at the first try). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
@@ -327,6 +322,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   function, or an outer one that ran hides an inner one that did not.
 - A change that should change nothing: both versions in `vm` contexts of Node, with one fixed clock and a stand-in `document`, the buttons read out of the `innerHTML` and handed to `onClick` /
   `onChange`; 2,000 taps take under a minute and need no browser.
+- Random taps in Node with a stand-in page: count what it tapped and the cards it read. The first run found no fault, as it had seen no card.
 - Back: the waiting change goes by a `CloseWatcher`, tried with Esc only; that Android's Back reaches it in an installed app is not known.
 - `smoke.js` does the same clicks on two runs with one seed: a trace of old and new proves a change that should change nothing.
 - Looking for dead lines in the styles: putting a rule back by its own `cssText` loses a `border` with a `var()` in it: write back the text of the file.

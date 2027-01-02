@@ -5673,6 +5673,7 @@ function roundDone(card, k) {
   } else if (state.checks[card.name]) {
     delete state.checks[card.name];                        // dropped below complete — unmark
     card.moves.forEach((ex) => { delete state.checks[ex.name]; });
+    completeFull(card.moves[0].name);
   }
   render(true);
 }
@@ -5687,8 +5688,11 @@ function completeCard(card, moves) {
 /*
  * v4.13.15: a dose can come down to the sets already done (the Coach, a roll back, Reset...). Such a card has all its
  * dots filled and none left to tap, so it is done. Not after ▼: that may take several taps, and the first would end it.
+ * v4.22.10: so can a completed card when its last dot is taken back, as it then goes from the dose it was done at to that of
+ * now; `only` is its (first) move, and no other card is looked at.
  */
-function completeFull() {
+function completeFull(only) {
+  if (only) syncDone();                         // the record of what was done goes first, and its dose with it
   const build = buildSession(state);
   const plan = state.autoSuperset ? supersetPlan(build, state.setsDone) : new Map();
   const today = build.blocks.filter((b) => b.key !== 'warmup').map((b) => b.exercises)
@@ -5696,6 +5700,7 @@ function completeFull() {
   new Set([].concat(...today)).forEach((ex) => {
     const card = plan.get(ex);
     const moves = card ? card.moves : [ex];
+    if (only && ex.name !== only) return;
     if (state.checks[ex.name] || !moves.every((m) => (state.setsDone[m.name] || 0) >= effectiveDose(m).sets)) return;
     if (card) setRounds(card, supersetRounds(card));
     completeCard(card || ex, moves);
@@ -5743,6 +5748,7 @@ function setDone(ex, blockKey, k) {
     endRest([ex]);
   } else if (state.checks[ex.name]) {
     delete state.checks[ex.name];               // dropped below complete — unmark
+    completeFull(ex.name);
   }
   render(true);
 }
@@ -6620,7 +6626,7 @@ if (typeof module !== 'undefined' && module.exports) {
     sessionTweaksActive, normalizeSessionTweaks,
     logDailyPractice, rolloverNewDay, finishSession,
     // v4.11 work completed today
-    mergeEdits, setDone, stepLevel, applySessionTweaks, renderProgression,
+    mergeEdits, setDone, roundDone, stepLevel, applySessionTweaks, renderProgression,
     syncDone, completeFull, isDoneToday, forgetMove, normalizeDone, selectToday, loggedDose, renderDose,
     _ui: ui,
     _set: (s) => { state = s; },

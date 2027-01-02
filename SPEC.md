@@ -3034,3 +3034,14 @@ The cache is `tumble-trainer-v4.22.9`; no data-schema change. Only what the Coac
 - **It could not see how long the warm-up, the cool-down and the Daily tab are set to be**, though that decides which cards are in them. It is told all three now, and when Auto superset is off.
 - The description of `update_module` names `disabled` too.
 - `smoke.js` looks at the lengths (`coachTold`).
+
+## v4.22.10 — The last dot taken back
+
+The cache is `tumble-trainer-v4.22.10`; no data-schema change.
+
+- **A card could show all its sets done and no tick.** Done at three sets, then ▼ or Reset to a step of two for next time, then its last dot tapped to take a set back: the card goes back to the
+  dose of now, so it showed two of two filled, unticked, and not one dot left to tap. Now it is done, at two sets, and the next tap on the last dot opens it again. A superset likewise.
+- `completeFull(only)` does it for that one card, after `syncDone` has dropped the record of the three sets.
+- Left as it is: a superset with moves of unequal sets, taken apart half way (Auto superset off, a dial), may leave a move with all its dots and no tick. It is logged as done, and the superset
+  is whole again once that is turned back; a tick would part it for the day.
+- `smoke.js` looks at it (`takenBack`).

@@ -19,6 +19,7 @@
  *   - a slider, a gauge and a tick keep the keyboard after they redrew the page; the tick of another move does not
  *     get it, nor a box he types in (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
+ *   - a completed move or superset made easier for next time, whose last dot is then taken back, is done at the easier dose (`takenBack`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
  *   - a move the Coach takes out of today's session or puts in is out or in, also the other way round after, and goes when
  *     it is switched off or a dial forbids it (`todayTweaks`);
@@ -2212,6 +2213,40 @@ function fewerSets() {
   return st.setsDone.x === 2 && st.checks.x ? [] : ['that dot tapped again does not complete the move'];
 }
 
+// Done at three sets, its step then brought down to two, and its last dot taken back: two of two is done, at the dose of two.
+// Seen on the Gym tab, for a move and for a superset.
+function takenBack() {
+  const errs = [];
+  [false, true].forEach((together) => {
+    const st = fresh();
+    st.autoSuperset = together;
+    st.routine.blocks.moves.forEach((m) => {
+      m.dose.sets = 2;
+      m.progression = { max: m.dose.amount, maxSets: 3 };      // the next step is a set more
+      if (m.muscle) delete m.dose.weight;
+    });
+    const plan = app.supersetPlan(app.buildSession(st), st.setsDone);
+    const card = together ? [...plan.values()][0]
+      : [].concat(...app.buildSession(st).blocks.map((b) => b.exercises)).find((ex) => ex.muscle);
+    if (!card) { errs.push('no superset in the first session, so a round taken back was not tried'); return; }
+    const moves = card.moves || [card], what = together ? 'a superset' : 'a move';
+    const now = () => [...app.supersetPlan(app.buildSession(st), st.setsDone).values()].find((c) => c.name === card.name);
+    const tap = (k) => (together ? app.roundDone(now(), k) : app.setDone(card, 'floor', k));
+    moves.forEach((ex) => { st.intensity[ex.name] = { level: 1 }; });
+    [0, 1, 2].forEach(tap);
+    app.syncDone();
+    if (!moves.every((ex) => st.checks[ex.name] && app.loggedDose(ex).sets === 3)) { errs.push(what + ' with three sets done is not done at three'); return; }
+    st.intensity = {};
+    tap(2);
+    app.syncDone();
+    if (!moves.every((ex) => st.checks[ex.name] && st.setsDone[ex.name] === 2 && app.loggedDose(ex).sets === 2)) errs.push(what + ' with two of two sets left is not done at two');
+    tap(1);
+    app.syncDone();
+    if (moves.some((ex) => st.checks[ex.name] || st.setsDone[ex.name] !== 1)) errs.push(what + ' with one of two sets left is still done');
+  });
+  return errs;
+}
+
 // A dose of the Coach's for today only stays on the card when ▲ is tapped: the line under the buttons says what the step is.
 function todayOnly() {
   const st = fresh();
@@ -2623,7 +2658,7 @@ async function main() {
   }
 
   const versions = oldInstalls();
-  [wrongNumbers, perSide, fewerSets, todayOnly, todayTweaks, goalGone, madeMeanwhile, offersCount, logsSettings, setsLogged, dailyDay, steers].forEach((test) => fail(test()));
+  [wrongNumbers, perSide, fewerSets, takenBack, todayOnly, todayTweaks, goalGone, madeMeanwhile, offersCount, logsSettings, setsLogged, dailyDay, steers].forEach((test) => fail(test()));
 
   // A fresh profile per run. One a just-ended browser still holds is swept by a later run, an hour
   // on, so that a run going on beside this one keeps its own.
