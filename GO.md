@@ -12,12 +12,16 @@ What waits on your eyes or a decision. Delete an entry once answered.
   The price: from another tab, leaving takes one press more. On the PC, Esc does the same. No: all stays. (Half a minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-back-20261228/change.patch`, then the release. No data changes.
 
+- **Shall every move on your list get its turn?** With the app's own goals and 10 moves a session, 13 of the 41 never came in 60 sessions: leg curl, face pulls, Nordic curl,
+  Copenhagen plank... With 6 moves it is 18. Yes: the longer a move has waited, the stronger it pulls. With 10 moves all 41 came, with 6 all but 5.
+  The price: some you get often come less, the deadlift in 43 of 60 sessions in place of 60, V-ups in 18 in place of 30; and the first three sessions have 2 to 5 of the new ones each.
+  One you leave undone does not push harder for it. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-turns-20270102/change.patch`, then the release. No data changes.
+
 ## Menu
 
 Candidate free-time work, one line each.
 
-- [low] **Some moves never come up in any session.** With the seed's own settings 12 of the 41 pool moves in 60 sessions at the gym, 5 at home (Copenhagen plank,
-  Nordic hamstring curl, face pulls...). His goals and hearts may differ: look at an export of his before proposing anything.
 - [low] **The goal tags on the cards are printed very small.** 10 and 11 px, where `I:/go/DESIGN.md` wants 12. At 12 a Gym tab of 32 lines of tags gets 3 more and is
   some 130 of 3,900 px longer (measured, the seed's moves). Fewer tags a card would pay for it. He would notice: a proposal.
 - [low] **The routine editor explains mistakes in the code's language.** It refuses with paths out of the code ("blocks.moves[3]: ..."); `I:/go/DESIGN.md` wants plain words. A proposal.
@@ -68,6 +72,16 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, Menu: why some moves never come up (no release, a question).** Free time: the queue was empty. The bonus for waiting stops at six sessions (x 1.6), so a move whose goals
+  score under some two thirds of its rivals never wins a place. In the waiting change it goes on to 30 sessions (x 4), counted from when the move last stood in a session; from when it was
+  last done it counts to six, as now. So one left undone does not grow.
+  Measured in Node on the seed, all done each time, 60 sessions the old way and then 60 more, old against new: moves that never come, at the gym with 10 moves 13 to 0, with 6 moves 18 to 5;
+  at home 5 to 0 and 7 to 0. The goal score of an average pick falls by 3 to 5 %. Shorter waits (12, 20) and a flatter rise left more of them out.
+  To build a session takes 4.5 ms in place of 2.7 on this PC.
+  Proof: `smoke.js` passes on a copy with the change in (2 days, seed 1) and two new checks in `steers`; the first of them fails on the old `app.js`. It fits with the change for Back, each alone and both
+  together (`git apply --check`); both together were not run. Not covered: his own goals, hearts and log (no export of his is on hand), sessions with dials, the look on a screen.
+  Looked at first and left: ▲ on a move of a superset that is done before the others (under **Open**): which dose is meant there is open, and the log is one step off at most.
 
 - **2027-01-02, Check, tests: what the test never runs, measured again (no release).** Free time: the queue was empty, and much is new since the last time (v4.19.3). `smoke.js` (2 days, seed 1) runs
   all but 4,300 of the 349,000 characters of `app.js`. What is left is guards against data that cannot be, old migrations of routines no version in git has, the superset bias, and some corners. Those were tried
@@ -180,28 +194,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   To ask it again: `app.js` in Node with `fetch` handing the body of `/ask` to `serve.ask_claude` in a hidden Python; one question is some 72,000 characters of his plan, so a handful, not dozens.
   The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: OpenAI, which gets the same new text; his own data, his phone.
 
-- **2026-12-29, his to-do b39a: the Coach is Claude on his PC, else OpenAI (v4.21.0).** On his plan, through the server his Meal Planner already runs (port 8445), so he has nothing to
-  switch on: that server answers every page of this address, and Chrome's leave to reach the PC is given to the address too. A server of its own would have wanted a setup by him.
-  `coachPcFetch` puts the talk in that server's form. Its prompt asks for three plain sentences, as fits the Meal Planner; a line at the start of the talk takes that back here.
-  When the PC gives nothing, OpenAI gets the question from the start, with one grey line a chat. The page "Set up the Coach" is gone: without a key the Coach works too.
-  Proof: real Claude over the real Tailscale address, in a hidden browser at 412 px with the seed: a question in 8 s, two changes for sore wrists in 10 s, Apply, one of them taken back
-  in 7 s; PC cut off and no key: the reason, the question back, "Add key". `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2) with its new check `coachPc`.
-  Codex: one find, true, mended: an empty answer of the PC ended in an error and never went to OpenAI (the check failed on the version before).
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. The Meal Planner's next go is told that the Coach uses its server.
-  Not covered: his phone, his own data, the real OpenAI. Effort and model are the server's (Opus, low): should the Coach seem shallow, look there first.
-
-- **2026-12-29, his to-do e31a: the plates per side for moves with a bar (v4.20.0).** The card's dose ends in "(45/side)" at 135 lb.
-  He wrote "weight/2 -45", which gives 22.5 at 135: read as (weight - 45) / 2, the bar off first. The Hex bar deadlift and the Overhead press have a bar, and so has a move of his own at 45 lb or more
-  with barbell, hex bar, trap bar or EZ bar in its name. The Moves tab has a tick for it in the opened row of each move with a weight.
-  Not shown on purpose: at "next time" and in the line under Harder, as the card says it once the weight is his.
-  Proof: `smoke.js` passes (3 days, seed 1) with two new checks (`perSide`, `barTick`); in a hidden browser at 412 and 360 px an install of data version 25 got it, it went along with Harder, no row
-  too wide; in Node four of his own names with and without a bar, and the Coach putting a bar on, taking it off and refused a wrong one. Codex: no findings.
-  The patch for Back (For Matthew) no longer fitted: refitted, and `smoke.js` passes with it in (1 day, seed 2).
-  Not covered: his own list of moves, a real phone. That the Overhead press is done with a bar is by its 65 lb; a hex bar may weigh more than 45, which the Coach can set.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -235,6 +230,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - The step for routines of version 1 (`migrateRoutine`) stays: a backup of the first day would still load (v4.18.5).
 - Never built of the July plan for v4, and not asked for since: tricks (back tuck, aerial) as goals of their own kind that raise the weights of what they need,
   a strip with the week's impact, flexibility as a goal with a weight. `git show 9ec760c:REDESIGN.md`, sections 2.2 and 5.
+
+- The Coach's server is his Meal Planner's: model and effort (Opus, low) are set there. Should the Coach seem shallow, look there first (v4.21).
+- The plates per side: his "weight/2 -45" is read as (weight - 45) / 2, the bar off first (v4.20).
 
 **Dead ends, and what looks like a fault and is none**
 - A larger area to tap round the set dots and ticks: the browser helps a finger that lands beside already (a tick takes taps on
