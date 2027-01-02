@@ -69,6 +69,14 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-02, Check, simplify: how the screens are drawn (v4.22.6).** Free time: the queue was empty; this part had never been looked at for that. The three kinds of card had each a copy of the same
+  frame, tick and dots, the sliders four of theirs, the switches of the Moves tab four, its toggles four. One of each now (`renderFrame`, `renderSetDots`, `renderMemberLadders`, `renderSlider`,
+  `renderSwitch`, `renderRowTick`, `changeMove`): 214 lines less in `app.js`. He sees no difference.
+  Proof: the same 2,000 random taps on the old and the new `app.js`, three seeds, in Node with a stand-in for the page: header, tabs, page and stored data the same, letter by letter, at every step.
+  It caught a slip of mine first: the log lost the names of the warm-up cards. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2). Codex: no findings.
+  Not tapped in that comparison, only in `smoke.js` as far as it goes: adding and deleting a move, a new tag, the Coach's answers, the routine editor.
+  The change for Back (For Matthew) no longer fitted, for one line beside it: put right in its file, it fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
+
 - **2027-01-02, Check, bugs: the Coach's changes, by reading (v4.22.5).** Free time: the queue was empty. Read: what 12-30 had left out (the Coach's tools, the validator, `sw.js`), and again how an
   answer of the Coach is staged and applied, the history and the routine editor. Not read: the old migrations.
   Found: when the Coach changed only how a move gets harder, he stayed on the step of the same number, which on the new ladder is another dose, and the proposal did not say so. In Node on the seed:
@@ -183,29 +191,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   The patch for Back (For Matthew) no longer fitted: refitted, and `smoke.js` passes with it in (1 day, seed 2).
   Not covered: his own list of moves, a real phone. That the Overhead press is done with a bar is by its 65 lb; a hex bar may weigh more than 45, which the Coach can set.
 
-- **2026-12-28, free time: the phone's Back button (a question, no release).** The queue was empty. From the Menu.
-  The mend is made and waits (For Matthew): 20 lines in `app.js`. While there is a step to go back to, `render` keeps a `CloseWatcher`, the browser's own way to hear Back
-  (as his food tracker has for its dialogs); `backStep` says which step. No history entries, so nothing piles up behind Home. A browser without it does as now.
-  Proof, on a copy, by real presses of Esc, which the browser hands to the same watcher: in a hidden browser at 412 px, on v4.19.3 Esc does nothing on any tab; with the change the look ahead ends,
-  then the dots shut, then the Gym tab stays; Coach, Moves, Settings and Daily go to the Gym tab, at the place he left it, also right after a start without a tap. No error.
-  `smoke.js` passes with it (2 days, seed 1, beside it 1 day, seed 2), with new checks of Back that were not run on the old `app.js`.
-  Not covered: a real phone, so Back itself and the installed app: Chrome's notes say Android's Back goes to a CloseWatcher (developer.chrome.com/blog/new-in-chrome-120), none found speaks
-  of an installed app. That Back leaves today is by reading too: nothing in `app.js` listens to it.
-
-- **2026-12-28, Check, tests: what of the app does its own test never run (v4.19.3).** Free time: the queue was empty. Never measured before.
-  Chromium's own count of what ran, over `smoke.js` (2 days, seed 1): 435 of the 6,620 lines have something in them that did not. Most of those are old migrations and the deleting of a goal,
-  which the test runs in Node, where this does not count. Really never run: nearly every way a question to the Coach can fail, and wrong edits of the Coach's.
-  Now they are (`coachFails`, 13 ways: a key refused, no credit, a fault at OpenAI, an answer cut off, a wrong edit once and twice, edits without end...), and so is
-  a move taken out of today and put in again (`todayTweaks`). One fault came of it: OpenAI's reason ended in two full stops. All else did what it should.
-  Proof: `coachFails` failed on v4.19.2 at just that, and passes now; `smoke.js` passes whole (2 days, seed 1).
-  Left out on purpose, never run: a file that cannot be read, a browser without storage, the code of the superset bias.
-  How to measure again: in a copy of the folder, `Profiler.startPreciseCoverage` after `Page.enable`, and `takePreciseCoverage` before each reload and after each `test`,
-  added up by character: a reload loses what was not taken.
-  Not covered: the real OpenAI (no key here), so its true words in each case.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -271,7 +259,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: most of `app.js` read through 12-30 (v4.21.3, above), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
-- Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
+- Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
@@ -280,6 +268,11 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Never tried: a real phone, the real OpenAI, his own data.
 
 **Traps**
+- What of the app the test never runs, measured again: in a copy of the folder, `Profiler.startPreciseCoverage` after `Page.enable`, and `takePreciseCoverage` before each reload and after each `test`,
+  added up by character: a reload loses what was not taken.
+- A change that should change nothing: both versions in `vm` contexts of Node, with one fixed clock and a stand-in `document`, the buttons read out of the `innerHTML` and handed to `onClick` /
+  `onChange`; 2,000 taps take under a minute and need no browser.
+- Back: the waiting change goes by a `CloseWatcher`, tried with Esc only; that Android's Back reaches it in an installed app is not known.
 - `smoke.js` does the same clicks on two runs with one seed: a trace of old and new proves a change that should change nothing.
 - Looking for dead lines in the styles: putting a rule back by its own `cssText` loses a `border` with a `var()` in it: write back the text of the file.
 - `I:/go/stranger.py` crashed its page on a full PC; a short Playwright script of one's own did the look in seconds.
