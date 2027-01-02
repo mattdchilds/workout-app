@@ -4628,6 +4628,12 @@ function deleteGoal(routine, ident) {
   return { ok: true, id: id, name: g.name, kind: g.kind };
 }
 
+// The ladder step the trial has a move on, by its name before the edits (none: a new move). A move may be named "constructor".
+function trialStep(trial, old) {
+  if (!old) return 0;
+  return Object.prototype.hasOwnProperty.call(trial.steps, old) ? trial.steps[old] : currentLevel({ name: old });
+}
+
 // "3 × 10, now 3 × 14 reps": the unit once if it stays, the tempo only if it changes.
 function doseChange(was, is) {
   const text = (d) => formatDose(d) + (d.tempoNote && was.tempoNote !== is.tempoNote ? ', ' + d.tempoNote : '');
@@ -4669,7 +4675,7 @@ function applyCoachTool(name, args, trial, madeId) {
   const patchMove = (mv, patch, what) => {
     // The ladder step it is on goes by the name from before these edits. A new move is on the first.
     const old = trial.stepOf[mv.name];
-    const level = !old ? 0 : old in trial.steps ? trial.steps[old] : currentLevel({ name: old });
+    const level = trialStep(trial, old);
     const doseAt = (step) => Object.assign({ tempoNote: mv.dose.tempoNote }, ladderDose(mv, step));
     // The dose its card shows until then, where these fields can change it.
     const was = mv.dose && (patch.dose || ('progression' in patch && level)) ? doseAt(level) : null;
@@ -5546,8 +5552,7 @@ function coachApplyPending() {
   // or has the one these edits found for it.
   const steps = Object.assign({}, trial.steps);
   moveNames(trial.routine).forEach((n) => {
-    const old = trial.stepOf[n];
-    steps[n] = !old ? 0 : old in trial.steps ? trial.steps[old] : currentLevel({ name: old });
+    steps[n] = trialStep(trial, trial.stepOf[n]);
   });
   setSteps(steps);
   state.routine = trial.routine;
