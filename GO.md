@@ -23,11 +23,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
   Days with the back at Good stay exactly as they are. The price: at home with the back at Light a session has one move less. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-sore-back-20270102/change.patch`, then the release. Data schema 29, its migration is in it.
 
-- **Shall a move's sets and reps be yours to type on the Moves tab?** Now a wrong number takes the Coach, or Delete and the whole form again. 1. An opened row has boxes for sets, amount, unit and
-  weight. 2. A new move starts on reps, not seconds. 3. Once added it stands open and in view; now the list stays where it was. 4. The form says first that one goal needs a score.
-  A dose you type is step 1 of Harder again. Pictures, today and new: I:/go/data/shown/tumble-stranger-20270102. Yes, or which ones. (A minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-stranger-20270102/change.patch`, then the release. No data changes.
-
 ## Menu
 
 Candidate free-time work, one line each.
@@ -89,6 +84,12 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, his to-do 7f11: a move's sets and reps typed on the Moves tab (v4.24.0).** His yes to the question of the same day, all four points; the waiting change went in with one thing more:
+  half a number in a box ("2e") goes back to what it was, where it would have taken the weight away.
+  Proof: `smoke.js` passes (3 days, seed 1; with v4.23.1 in, 1 day, seed 2) with its new check `doseBoxes`. By hand at 360 px: each box typed over and read back from the store, also after a reload;
+  the tap into the next box keeps the keyboard there; 9 sets refused.
+  Known and left: the "45 lb bar" tick of a move that just got its first weight comes when the row is next drawn. Not covered: a real phone's keyboard.
 
 - **2027-01-02, his to-do 1fe6: an empty tick is an outline (v4.23.1).** His yes to the question of the same day; the waiting change went in as it was, styles only.
   Proof, in a hidden browser at 412 and 360 px: the Gym tab, the dots, an opened move, the Add form and the open part of Settings looked at; no tick there changes size or place when it is turned, no page too wide,

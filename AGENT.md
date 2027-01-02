@@ -70,7 +70,7 @@ only pick it up if the service-worker cache name was bumped.
   `renderDose` (both give the dose a move was completed at), never `effectiveDose` (the ladder step it is on now).
 - **Rendering**: Gym/Today tab (the check-in `renderGauges`, the dots at the end of its row `renderDots` and what they
   open `renderAdjustPanel`, block cards; `cardTags` / `renderTags` for the goal tags; `renderFrame` the frame of every card, `renderSetDots` its dots), cool-down/daily cards,
-  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderAddMoveForm` behind a button), Settings (`renderFold`: rows that open, `ui.openSettings` the ones opened; `renderSlider`, `renderSwitch`), Coach (chat with Claude on his PC, else OpenAI; context
+  Moves (`renderMoveRow`: one line a move, `ui.openMoves` the ones opened; `renderDoseBoxes` the dose to type over, saved by `setMoveDose` without a redraw; `renderAddMoveForm` behind a button), Settings (`renderFold`: rows that open, `ui.openSettings` the ones opened; `renderSlider`, `renderSwitch`), Coach (chat with Claude on his PC, else OpenAI; context
   builders summarize state into prose).
 - **Action dispatch**: one delegated click handler switching on `data-action`.
 - **Mutations**: `setReadiness`, mode cyclers, `finishSession` (logging,

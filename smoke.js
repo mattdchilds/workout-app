@@ -16,6 +16,7 @@
  *     slider says, and "next time" has its unit when that is another one (`wrongNumbers`);
  *   - a move with all its sets done is logged as done, also in a superset that was not finished (`setsLogged`);
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
+ *   - a dose typed in an opened row of the Moves tab is the move's, and one that cannot be is not (`doseBoxes`);
  *   - a slider, a gauge and a tick keep the keyboard after they redrew the page; the tick of another move does not
  *     get it, nor a box he types in (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
@@ -1715,6 +1716,43 @@ function inPage() {
       const added = state().routine.blocks.moves.find((m) => m.name === 'smoke added') || { dose: {}, goalScores: {} };
       if (added.dose.unit !== 'steps' || !Object.values(added.goalScores).includes(7)) errs.push('an added move is not what the form said');
       if (!this.hasMove('smoke added') || $('#mv-name').value || ticked().length || $('#mv-errors.show')) errs.push('a move with a name of its own was not added, or its form not emptied');
+      const box = $('.mv-dose-boxes');
+      if (!box || title(box.closest('.mv-row').querySelector('.mv-name')) !== 'smoke added') errs.push('the row of an added move is not open');
+      else if (box.getBoundingClientRect().top < 0 || box.getBoundingClientRect().bottom > innerHeight) errs.push('an added move is out of sight');
+      return errs;
+    },
+    // A dose typed in an opened row is the move's own from then on, and what cannot be one is taken back.
+    doseBoxes() {
+      const errs = [];
+      tab('moves');
+      const m = renderedMoves.find((x) => x.dose.weight && !x.disabled);
+      const was = JSON.stringify([m, state().intensity]);
+      state().intensity[m.name] = { level: 2 };
+      const line = () => $('.mv-line[data-idx="' + renderedMoves.indexOf(m) + '"]');
+      if (!ui.openMoves.has(m.name)) line().click();
+      const box = (key) => line().parentElement.querySelector('[data-field="' + key + '"]');
+      const put = (key, v) => { box(key).value = v; box(key).dispatchEvent(new Event('change', { bubbles: true })); };
+      const shows = () => formatDose(effectiveDose(m));
+      const before = effectiveDose(m);
+      put('sets', '7');
+      put('amount', '0');
+      put('weight', '-5');
+      if (shows() !== formatDose(before) || +box('sets').value !== before.sets || +box('amount').value !== before.amount) errs.push('a dose that cannot be was taken: ' + shows());
+      put('sets', '4');
+      const first = shows();
+      if (first !== formatDose(Object.assign({}, before, { sets: 4 }))) errs.push('a typed 4 sets makes ' + first + ' of ' + formatDose(before));
+      put('amount', '9');
+      put('weight', '100');
+      put('unit', 'steps');
+      if (shows() !== '4 × 9 steps @ 100 lb' || state().intensity[m.name]) errs.push('a typed dose is not the one of the move: ' + shows());
+      put('weight', '');
+      if (shows() !== '4 × 9 steps') errs.push('an emptied weight stays: ' + shows());
+      const [old, steps] = JSON.parse(was);
+      Object.keys(m).forEach((k) => delete m[k]);
+      Object.assign(m, old);
+      state().intensity = steps;
+      saveState();
+      line().click();
       return errs;
     },
     // Each move with a weight, and no other, has a tick for a bar, which puts it on and off.
@@ -2740,6 +2778,7 @@ async function main() {
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 360, height: 780, deviceScaleFactor: 1, mobile: true });
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
     await test('fits');
+    await test('doseBoxes');
     await test('barTick');
     await test('keyboard');
     await test('homeWay');

@@ -563,6 +563,9 @@ textarea {
 .mv-rated { flex: none; font-size: 13px; color: var(--accent); }
 .mv-dose { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .mv-more { padding: 0 2px 10px; }
+.mv-dose-boxes { display: flex; align-items: center; gap: 6px; margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+.moves-viewer .mv-dose-boxes input { width: 54px; padding: 10px 6px; text-align: center; }
+.moves-viewer .mv-dose-boxes select { flex: 0 1 112px; width: auto; min-width: 0; }
 .mv-meta { font-size: 13px; color: var(--muted); margin-top: 8px; }
 .mv-hearts { display: flex; margin: 6px 0 0 -10px; }
 .mv-heart { min-width: 44px; height: 44px; padding: 0 10px; background: none; border: 0; color: #5b6b84; font-family: inherit; cursor: pointer; }

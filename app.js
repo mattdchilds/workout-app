@@ -42,7 +42,7 @@ const DEFAULT_COACH_PROFILE =
 const GOAL_COLORS = ['purple', 'teal', 'coral', 'pink', 'gray', 'green', 'amber', 'blue', 'slate', 'orange', 'lime'];
 
 // Amount units the app understands. "sec/side" behaves like "sec".
-const UNITS = ['sec', 'sec/side', 'reps', 'reps/side', 'min', 'steps'];
+const UNITS = ['reps', 'reps/side', 'sec', 'sec/side', 'min', 'steps'];   // a new move starts on the first
 
 // The range of the "moves" slider if the routine omits structure.sliders.
 const DEFAULT_MOVES_RANGE = [3, 15];
@@ -3652,9 +3652,9 @@ function renderMoveRow(m, idx, training) {
     '<button class="mv-line" data-action="mv-open" data-idx="' + idx + '" aria-expanded="' + open + '">' +
       '<span class="mv-name">' + escapeHtml(m.name) + '</span>' +
       (enjoyment === ENJOYMENT_DEFAULT ? '' : '<span class="mv-rated">♥ ' + enjoymentLabel(enjoyment) + '</span>') +
-      '<span class="mv-dose">' + (disabled ? 'Off' : escapeHtml(formatDose(effectiveDose(m)))) + '</span>' +
+      (open && !disabled ? '' : '<span class="mv-dose">' + (disabled ? 'Off' : escapeHtml(formatDose(effectiveDose(m)))) + '</span>') +
     '</button>' +
-    '<div class="mv-more"' + (open ? '' : ' hidden') + '>' +
+    '<div class="mv-more"' + (open ? '' : ' hidden') + '>' + (open ? renderDoseBoxes(m, at) : '') +
       (m.why ? '<div class="mv-why">' + escapeHtml(m.why) + '</div>' : '') +
       (scoreChips || careChips ? '<div class="mv-scores">' + scoreChips + careChips + '</div>' : '') +
       (meta.length ? '<div class="mv-meta">' + meta.join(' · ') + '</div>' : '') +
@@ -3668,6 +3668,17 @@ function renderMoveRow(m, idx, training) {
         '<button class="btn small danger" data-action="mv-delete" data-idx="' + idx + '">Delete</button>' +
       '</div>' +
     '</div></div>';
+}
+
+// The dose of an opened row, to type over: what its card shows now.
+function renderDoseBoxes(m, at) {
+  const d = effectiveDose(m);
+  const box = (key, label, more) => '<input type="number" data-action="mv-dose" data-field="' + key + '" ' + at +
+    ' aria-label="' + label + '" value="' + escapeHtml(d[key] == null ? '' : d[key]) + '" ' + more + '>';
+  return '<div class="mv-dose-boxes">' + box('sets', 'Sets', 'min="1" max="6" step="1"') + '<span>×</span>' + box('amount', 'Amount', 'min="1" step="any"') +
+    '<select data-action="mv-dose" data-field="unit" ' + at + ' aria-label="Unit">' +
+      UNITS.map((u) => '<option' + (u === d.unit ? ' selected' : '') + '>' + u + '</option>').join('') + '</select>' +
+    box('weight', 'Weight', 'min="0" step="any" placeholder="—"') + '<span>lb</span></div>';
 }
 
 function renderAddMoveForm(training) {
@@ -3706,7 +3717,7 @@ function renderAddMoveForm(training) {
     '<div class="row"><input type="text" id="mv-new-tag" placeholder="New tag name"> ' +
       '<button class="btn small" data-action="mv-add-tag">Add tag</button></div>' +
     '</div>';
-  h += '<div class="field"><label>Goal scores (0–10)</label><div class="mv-goal-scores">' +
+  h += '<div class="field"><label>Goal scores (0–10), at least one</label><div class="mv-goal-scores">' +
     training.map((g) =>
       '<div class="mv-goal-field"><span class="chip c-' + escapeHtml(g.colorId || 'gray') + '">' +
         escapeHtml(g.name) + '</span>' +
@@ -3742,6 +3753,25 @@ function changeMove(i, change) {
   change(m);
   saveState();
   render();
+}
+
+// A dose typed in an opened row: the ladder starts anew from it, as from one of the Coach's. Nothing is drawn anew, or
+// the tap into the next box would miss it. What cannot be a dose is taken back.
+function setMoveDose(el) {
+  const m = renderedMoves[+el.dataset.idx];
+  if (!m) return;
+  const key = el.dataset.field;
+  const now = ladderDose(m, currentLevel(m));
+  const val = key === 'unit' ? el.value : +el.value;
+  const right = key === 'unit' || (key === 'weight' ? val >= 0 : key === 'sets' ? Number.isInteger(val) && val >= 1 && val <= 6 : val > 0);
+  if (!right || el.validity.badInput) { el.value = now[key] == null ? '' : now[key]; return; }
+  const dose = Object.assign({}, m.dose, { sets: now.sets, amount: now.amount, weight: now.weight, [key]: val });
+  if (!dose.weight) delete dose.weight;
+  if (key === 'unit') delete m.progression;      // its steps and its end are numbers of the old unit
+  m.dose = dose;
+  delete state.intensity[m.name];
+  completeFull();
+  saveState();
 }
 
 // How much he likes a move: 1 to 5, or 6 = Always (the hearts of its row). No field at the neutral 3, which
@@ -3825,8 +3855,10 @@ function addMove() {
   state.routine.blocks.moves.push(move);
   delete state.intensity[name];            // a deleted move of that name may have left its step
   ui.newMove = { boxes: {}, errors: [], open: false };
+  ui.openMoves.add(name);                  // it stands at the end of its section: open, and where he sees it
   saveState();
   render();
+  document.querySelector('.mv-line[data-idx="' + renderedMoves.indexOf(move) + '"]').scrollIntoView({ block: 'center' });
 }
 
 // v3.7: slugify a free-text tag name into a lowercase-hyphen id.
@@ -4979,7 +5011,8 @@ const COACH_SCREEN = [
   '- The button beside the title of the Warm-up, the Cool-down and the Daily block sets its length: Short, Standard, Long.',
   '- A tap on a card of the Gym tab opens it: "▼ Easier" and "▲ Harder" go one step along its ladder, "Explain" asks you.',
   '  The Daily tab has no Easier or Harder.',
-  '- A tap on a row of the Moves tab opens it: five hearts and "Always" (enjoyment), "On", "No superset", "Delete".',
+  '- A tap on a row of the Moves tab opens it: boxes for its sets, amount, unit and weight, five hearts and',
+  '  "Always" (enjoyment), "On", "No superset", "Delete".',
   '  Below the moves stand the cards of the warm-up: "On" in an opened one switches that card off for good, or on again.',
   '- Rows in Settings that open: "Coach" (the athlete profile), "Backup", "Routine history" (each of the last 10 routines has',
   '  "Roll back"; also the way to undo what was applied), "Routine editor".',
@@ -5601,6 +5634,8 @@ function onChange(e) {
     render();
   } else if (action === 'mv-toggle') {             // off: it stays listed, and no session picks it
     changeMove(+el.dataset.idx, (m) => toggleFlag(m, 'disabled'));
+  } else if (action === 'mv-dose') {
+    setMoveDose(el);
   } else if (action === 'mv-toggle-superset') {
     changeMove(+el.dataset.idx, (m) => toggleFlag(m, 'noSuperset'));
   } else if (action === 'mv-toggle-bar') {         // done with a bar: its card says what goes on each side (perSide)

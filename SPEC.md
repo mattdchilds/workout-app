@@ -3063,3 +3063,15 @@ The cache is `tumble-trainer-v4.23.1`; no data-schema change, styles only. Matth
 
 - **The empty ticks were white squares**, the brightest thing on every screen, brighter than the move. Now they are an outline in the grey of the small text, as the empty dots are outlines.
 - It holds for every tick: the cards, the dots, the Moves tab and its Add form, Settings. A ticked one is as it was, and nothing moves or changes size when one is ticked.
+
+## v4.24 — Type a move's sets and reps
+
+The cache is `tumble-trainer-v4.24.0`; no data-schema change. Matthew's yes of 2027-01-02.
+
+- **A wrong dose took the Coach, or Delete and the whole form again.** An opened row of the Moves tab now has boxes for sets, amount, unit and weight, in place of the dose at the end of its line
+  (`renderDoseBoxes`, `setMoveDose`). Each counts as soon as he leaves it.
+- A typed dose is step 1 of Harder, as one from the Coach is. Another unit takes the move's own `progression` out, whose numbers were of the old one. Sets go from 1 to 6, an amount is above 0, an
+  empty weight is none; what cannot be a dose goes back to what it was.
+- **A new move starts on reps**, not seconds, and the form says beforehand that it needs one goal score.
+- **Once added it stands open and in view.** Before, the list stayed where it was, and the move was at the end of its section.
+- The Coach knows of the boxes (`COACH_SCREEN`). `smoke.js` looks at them (`doseBoxes`).
