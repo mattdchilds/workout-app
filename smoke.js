@@ -81,6 +81,11 @@
  *     again (once);
  *   - a move renamed and changed for today in one go is changed so under its new name, also when it was changed for
  *     today before, and a move that takes the old name is not (once);
+ *   - ▲ in an opened superset steps the move it stands under and no other, and a warm-up row of the Moves tab opens on
+ *     its moves (`openedCards`, once);
+ *   - what is done today and then deleted stays done on its card, over a start too, and is logged (`doneDeleted`, once);
+ *   - what the Coach took out of today, put in or gave another weight stays so over a rename and a start, and it is told
+ *     so (`todayKept`, once);
  *   - a dose the Coach sets is what the card then shows, also on a move up its ladder, a warm-up module it renames
  *     stays done today, and a roll back undoes both (once);
  *   - a card the Coach cuts to the sets already done is done, a superset too, and stays so (once);
@@ -1383,6 +1388,112 @@ function inPage() {
       });
       return errs;
     },
+    // Nothing done today, and settings that make a superset. Returns what puts all back.
+    freshDay() {
+      const was = JSON.stringify(state());
+      Object.assign(state(), { checks: {}, setsDone: {}, doneToday: { gym: [], daily: [] }, sessionTweaks: null });
+      Object.keys(state().readiness).forEach((dial) => { state().readiness[dial] = 'good'; });
+      this.superset();
+      tab('today');
+      return () => this.back(was);
+    },
+    // What the next start makes of the state.
+    restarted() { this.back(JSON.stringify(normalizeState(copy(state())))); },
+    // An opened superset has the ladder of each of its moves, and its buttons change that one only. A warm-up row of the
+    // Moves tab opens on the moves in it.
+    openedCards() {
+      const errs = [];
+      const undone = this.freshDay();
+      const card = () => $$('.card').find((el) => el.querySelector('.ss-move'));
+      if (!card()) return ['no superset today, so an opened one was not tried'];
+      if (!card().querySelector('.ss-prog')) card().querySelector('[data-action="expand"]').click();
+      const names = members(card());
+      const rows = () => $$('.ss-prog-move', card());
+      const doses = () => $$('.ss-move-dose', card()).map((el) => el.textContent);
+      const ladders = rows().map((el) => title(el.querySelector('.ss-prog-name')));
+      if (!same(ladders, names)) errs.push('the superset ' + names + ' opens with the ladders of ' + ladders);
+      let steps = 0;
+      ladders.forEach((name, i) => {
+        const before = doses();
+        const up = rows()[i].querySelector('[data-dir="1"]');
+        if (up.disabled) return;
+        steps++;
+        up.click();
+        const now = doses();
+        const moved = names.filter((n, k) => now[k] !== before[k]);
+        if (!same(moved, [name])) errs.push('▲ on "' + name + '" in a superset changed the dose of ' + (moved.join(' and ') || 'none'));
+        rows()[i].querySelector('[data-dir="-1"]').click();
+      });
+      if (!steps) errs.push('no move of the superset has a step to go, so ▲ in one was not tried');
+      tab('moves');
+      state().routine.blocks.warmupModules.forEach((m, i) => {
+        const row = () => $$('[data-action="wu-open"]')[i];
+        const shown = () => (row().nextElementSibling.hidden ? '' : row().nextElementSibling.querySelector('.mv-why').textContent);
+        if (shown()) row().click();
+        row().click();
+        if (shown() !== m.moves.map((mv) => mv.name).join(', ')) errs.push('the warm-up row "' + m.name + '" opens on "' + shown() + '"');
+        row().click();
+        if (shown()) errs.push('the warm-up row "' + m.name + '" does not shut');
+      });
+      undone();
+      return errs;
+    },
+    // A move of a superset done today, and a warm-up card done today, are deleted: both stay done on screen, also over a
+    // start, the log has them, and the next day has neither.
+    doneDeleted() {
+      const errs = [];
+      const undone = this.freshDay();
+      const find = (name) => $$('.card').find((el) => members(el).includes(name));
+      const group = $$('.card').find((el) => el.querySelector('.ss-move'));
+      const warm = state().routine.blocks.warmupModules.find((m) => m.name === session().blocks[0].exercises[0].group);
+      if (!group || !warm) return ['no superset or no warm-up today, so deleting what is done was not tried'];
+      const names = members(group);
+      [names[0], warm.name].forEach((name) => find(name).querySelector('[data-action="check"]').click());
+      coachDoes([['delete_move', { name: names[1] }], ['delete_module', { block: 'warmup', moduleId: warm.id }]]);
+      if (this.hasMove(names[1]) || state().routine.blocks.warmupModules.some((m) => m.id === warm.id)) errs.push('the Coach did not delete "' + names[1] + '" and "' + warm.name + '"');
+      const look = (when) => {
+        tab('today');
+        const card = find(names[1]);
+        if (!card || !isDone(card) || !same(members(card), names)) errs.push('a superset done today fell apart when "' + names[1] + '" was deleted' + when);
+        if (!find(warm.name) || !isDone(find(warm.name))) errs.push('the warm-up card "' + warm.name + '", done today and then deleted, is gone' + when);
+      };
+      look('');
+      this.restarted();
+      look(', after a start');
+      state().dayStamp = '2000-01-01';
+      tab('today');
+      const logged = state().log[state().log.length - 1].exercises.filter((ex) => ex.done).map((ex) => ex.name);
+      const lost = names.concat(warm.name).filter((n) => !logged.includes(n));
+      if (lost.length) errs.push('done today, and not in the log after one of them was deleted: ' + lost);
+      if (find(names[1]) || find(warm.name)) errs.push('a deleted move or warm-up card is there on the next day');
+      undone();
+      return errs;
+    },
+    // What the Coach took out of today, put in, or gave another weight stays so over two renames and a start, and it is told so.
+    todayKept() {
+      const errs = [];
+      const undone = this.freshDay();
+      const [out, heavy] = [toDo().find((ex) => !ex.dose.weight), toDo().find((ex) => ex.dose.weight)];
+      const spare = state().routine.blocks.moves.find((m) => !m.disabled && !mainMoves().some((ex) => ex.name === m.name));
+      if (!out || !heavy || !spare) return ['no move to take out, put in or make lighter today, so that was not tried'];
+      coachDoes([['tweak_today_remove', { name: out.name }], ['tweak_today_add', { name: spare.name }], doseToday(heavy.name, { amount: 4, weight: 55 })]);
+      coachDoes([rename(out.name, 'smoke out'), rename(spare.name, 'smoke in')]);
+      const look = (when) => {
+        const now = mainMoves();
+        if (now.some((ex) => ex.name === 'smoke out')) errs.push('a move the Coach took out of today is back' + when);
+        if (!now.some((ex) => ex.name === 'smoke in')) errs.push('a move the Coach put in today is gone' + when);
+        const dose = (now.find((ex) => ex.name === heavy.name) || {}).tweakDose || {};
+        if (dose.weight !== 55 || dose.amount !== 4) errs.push('the dose of 4 reps at 55 lb the Coach set for today is ' + JSON.stringify(dose) + when);
+      };
+      look(' after a rename');
+      this.restarted();
+      look(' after a start');
+      const line = coachSystemPrompt().split('\n').find((l) => l.startsWith('Coach tweaks active today')) || '';
+      ['drops [smoke out]', 'adds [smoke in]', heavy.name + ': 2 × 4 reps @ 55 lb'].filter((t) => !line.includes(t))
+        .forEach((t) => errs.push('of what it changed for today the Coach is not told "' + t + '" but "' + line + '"'));
+      undone();
+      return errs;
+    },
     // The Coach gives a move that is up its ladder the dose of step 1, and another name to a warm-up module done today.
     coachDose() {
       const NEW = 'smoke module';
@@ -2633,6 +2744,9 @@ async function main() {
     await whole('after names taken over were rolled back');
     await test('todayRenamed');
     await test('todayDeleted');
+    await test('openedCards');
+    await test('doneDeleted');
+    await test('todayKept');
     trail.push('(the Coach renamed two moves and changed them for today, rolled back)');
     await whole('after a rename with a change for today was rolled back');
     await test('coachDose');

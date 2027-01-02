@@ -69,6 +69,14 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-02, Check, tests: what the test never runs, measured again (no release).** Free time: the queue was empty, and much is new since the last time (v4.19.3). `smoke.js` (2 days, seed 1) runs
+  all but 4,300 of the 349,000 characters of `app.js`. What is left is guards against data that cannot be, old migrations of routines no version in git has, the superset bias, and some corners. Those were tried
+  by hand in a hidden browser: an opened superset with each ▲, Reset and round dots; the warm-up rows; what is done and then deleted; the Coach deleting, adding and renaming modules, its changes for today over renames
+  and a start, cut off, refusing, without end; a Short warm-up with all its cards off. No fault in the app but one too rare to mend (under **Open**).
+  An opened superset and a finished move then deleted came up in `smoke.js` by luck only, or never. Now they have checks: `openedCards`, `doneDeleted`, `todayKept`, each seen to fail once on a copy with a fault put in.
+  Proof: `smoke.js` passes with them (2 days, seed 1, beside it 1 day, seed 2); without them also with two seeds never used, 11 and 12, 4 days of 200 clicks each.
+  `app.js` is as it was, so the change for Back (For Matthew) fits as before. Not covered: a real phone, the real Coach, his own data.
+
 - **2027-01-02, Check, simplify: how the screens are drawn (v4.22.6).** Free time: the queue was empty; this part had never been looked at for that. The three kinds of card had each a copy of the same
   frame, tick and dots, the sliders four of theirs, the switches of the Moves tab four, its toggles four. One of each now (`renderFrame`, `renderSetDots`, `renderMemberLadders`, `renderSlider`,
   `renderSwitch`, `renderRowTick`, `changeMove`): 214 lines less in `app.js`. He sees no difference.
@@ -246,6 +254,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   rolled back too. Then the one that took the name has the other's step (seen 12-30).
 - ▲ on a card not yet done sets the dose of today: a move of a superset with all its sets done, then ▲ before the last round, is logged at the harder dose. So it was before v4.22.4
   too, with the superset finished (seen 2027-01-01).
+- A card done at 4 sets, then Reset or ▼ to a step of 3, and then its last dot tapped: it shows 3 of 3 filled and no tick. The tick still works, and the log has it as done (seen 2027-01-02).
 - Two copies of the app that save within some 20 ms of each other: the later save undoes the earlier (seen 2027-01-01).
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
@@ -261,7 +270,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
-- Tests: what the test never runs, measured (v4.19.3), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
+- Tests: what the test never runs, measured (v4.19.3) and again 2027-01-02 (above), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
 - A year of training (no fault but the ladders that ran out, mended in v4.19), ten days on the Daily tab alone, and both tabs in any order (v4.19.1): 12-28.
 - Larger text, 130 and 150 % (v4.18.8), and the contrast of all text (v4.18.10): 12-28. The request to OpenAI against its docs: 12-28 (v4.18.7).
@@ -269,7 +278,8 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 
 **Traps**
 - What of the app the test never runs, measured again: in a copy of the folder, `Profiler.startPreciseCoverage` after `Page.enable`, and `takePreciseCoverage` before each reload and after each `test`,
-  added up by character: a reload loses what was not taken.
+  added up by character: a reload loses what was not taken. The tests in Node count too: `NODE_V8_COVERAGE=folder`. Give each character to the innermost
+  function, or an outer one that ran hides an inner one that did not.
 - A change that should change nothing: both versions in `vm` contexts of Node, with one fixed clock and a stand-in `document`, the buttons read out of the `innerHTML` and handed to `onClick` /
   `onChange`; 2,000 taps take under a minute and need no browser.
 - Back: the waiting change goes by a `CloseWatcher`, tried with Esc only; that Android's Back reaches it in an installed app is not known.
