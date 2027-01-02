@@ -2898,30 +2898,15 @@ function render(changed) {
   const y = window.scrollY;
   renderTabs();
   const view = document.getElementById('view');
-  if (state.view === 'settings') {
-    renderedExercises = [];
-    view.innerHTML = renderSettings();
-    if (ui.routineDraft) document.getElementById('routine-json').scrollTop = ui.routineDraft.scroll;
-    renderHeader(null, 'Settings');
-  } else if (state.view === 'daily') {
-    view.innerHTML = renderDaily();   // populates renderedExercises
-    renderHeader(null, 'Daily');
-  } else if (state.view === 'moves') {
-    renderedExercises = [];
-    view.innerHTML = renderMoves();   // populates renderedMoves
-    fillAddMoveForm();
-    renderHeader(null, 'Moves');
-  } else if (state.view === 'coach') {
-    renderedExercises = [];
-    view.innerHTML = renderCoach();
-    renderHeader(null, 'Coach');
-    coachScrollToBottom();
-  } else {
-    const build = buildFutureSession(state, previewOffset);   // offset 0 = today
-    view.innerHTML = renderToday(build);   // populates renderedExercises
-    renderHeader(build, inPreview());
-  }
-  view.classList.toggle('is-preview', state.view === 'today' && inPreview());
+  renderedExercises = [];            // putCard fills it
+  const build = state.view === 'today' ? buildFutureSession(state, previewOffset) : null;   // offset 0 = today
+  view.innerHTML = build ? renderToday(build)
+    : { settings: renderSettings, daily: renderDaily, moves: renderMoves, coach: renderCoach }[state.view]();
+  if (state.view === 'settings' && ui.routineDraft) document.getElementById('routine-json').scrollTop = ui.routineDraft.scroll;
+  if (state.view === 'moves') fillAddMoveForm();
+  renderHeader(build);
+  if (state.view === 'coach') coachScrollToBottom();
+  view.classList.toggle('is-preview', !!build && inPreview());
   showSaveError();
   syncRestTicker();
   window.scrollTo(0, y);
@@ -2947,9 +2932,8 @@ function restElapsed(startedAt) {
 }
 
 function tickRest() {
-  if (typeof document === 'undefined') return;
   const clocks = document.querySelectorAll('.rest-clock');
-  if (!clocks.length) { stopRestTicker(); return; }
+  if (!clocks.length) syncRestTicker();
   clocks.forEach((el) => {
     const target = +el.dataset.target;
     const elapsed = restElapsed(+el.dataset.started);
@@ -2959,20 +2943,14 @@ function tickRest() {
   });
 }
 
-function startRestTicker() { if (!restTicker) restTicker = setInterval(tickRest, 1000); }
-function stopRestTicker() { if (restTicker) { clearInterval(restTicker); restTicker = null; } }
-
 function syncRestTicker() {
-  if (typeof document === 'undefined') return;
-  if (document.querySelector('.rest-clock')) startRestTicker();
-  else stopRestTicker();
+  const on = !!document.querySelector('.rest-clock');
+  if (on && !restTicker) restTicker = setInterval(tickRest, 1000);
+  if (!on && restTicker) { clearInterval(restTicker); restTicker = null; }
 }
 
 // m:ss formatting and the "Rest 0:47 / 1:30" / "Go 1:35 / 1:30" label.
-function mmss(sec) {
-  const m = Math.floor(sec / 60), s = sec % 60;
-  return m + ':' + (s < 10 ? '0' + s : s);
-}
+function mmss(sec) { return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
 function restClockText(elapsed, target, done) {
   return (done ? 'Go ' : 'Rest ') + mmss(elapsed) + ' / ' + mmss(target);
 }
@@ -3010,16 +2988,16 @@ function onHome(e) {
     !confirm('Leave? What you have not saved is lost.')) e.preventDefault();
 }
 
-function renderHeader(build, subtitleOrPreview) {
+// `build`: the session on the Gym tab, today's or that of a look ahead. The other tabs have none.
+function renderHeader(build) {
   const h = document.getElementById('app-header');
   if (state.view === 'daily') {
     h.innerHTML = '<div class="head-row">' + renderHome() + '<div class="title">Daily</div></div>';
     return;
   }
-  // Preview mode: session/day only, no live progress bar (read-only future peek).
-  if (!build || subtitleOrPreview === true) {
+  if (!build || inPreview()) {
     h.innerHTML = '<div class="head-name">' + renderHome() + '<div><div class="title">Tumble Trainer</div><div class="sub">' +
-      (build ? 'Preview · Session ' + build.session + ' · Day ' + build.day : escapeHtml(subtitleOrPreview || 'Settings')) + '</div></div></div>';
+      (build ? 'Preview · Session ' + build.session + ' · Day ' + build.day : escapeHtml(TABS.find((t) => t.id === state.view).label)) + '</div></div></div>';
     return;
   }
   const total = renderedExercises.length;
@@ -3138,7 +3116,6 @@ function renderWarmupCards(exercises) {
 }
 
 function renderToday(build) {
-  renderedExercises = [];
   const preview = inPreview();
   // What can be pressed for today is not there on a look ahead.
   let html = preview ? renderPreviewBar(build)
@@ -3212,68 +3189,67 @@ function tagsColor(tags) { return tags.length ? goalColor(tags[0].id) : 'gray'; 
  */
 function warmupGroups(exercises) {
   const items = [];
-  let cur = null;
+  let cur = null;                    // the card under way
   (exercises || []).forEach((ex) => {
     const g = ex && ex.group;
     if (!g) { cur = null; items.push({ kind: 'single', ex: ex }); return; }
     if (cur && cur.groupName === g) { cur.moves.push(ex); return; }
-    cur = { kind: 'group', groupName: g, moves: [ex] };
-    items.push(cur);
-  });
-  items.forEach((it) => {
-    if (it.kind !== 'group') return;
-    it.card = { name: 'warmup:' + it.groupName, isWarmupGroup: true, groupName: it.groupName, moves: it.moves };
+    cur = { name: 'warmup:' + g, isWarmupGroup: true, groupName: g, moves: [ex] };
+    items.push({ kind: 'group', card: cur });
   });
   return items;
 }
 
-// One card for a whole warm-up module: union chips, module name as the title, a compact
-// "Name — dose[, tempoNote]" line per move, and a single group checkbox. v4.3: the dose on each
-// line reflects the persisted ladder (renderDose), a raised move shows a "modified" marker,
-// and a module carrying real ladders (calf raise, pogos) becomes tap-to-expand, revealing the
-// standard progression controls per laddered move — the same mechanism the cool-down uses
-// (dose reflects state.intensity), reusing renderProgression via a member index like supersets.
-function renderWarmupGroupCard(card, idx) {
-  const preview = inPreview();
-  const tags = cardTags(card.moves);
-  const done = !preview && !!state.checks[card.name];
-  const list = card.moves.map((m) => {
-    const tempo = (m.dose && m.dose.tempoNote) ? ', ' + m.dose.tempoNote : '';
-    const over = !preview && currentLevel(m) > 0;
-    return '<li class="wu-move">' + escapeHtml(m.name) + ' — ' + renderDose(m, tempo) +
-      (over ? ' <span class="mod">modified</span>' : '') + '</li>';
-  }).join('');
-  // Moves with a real ladder (more than the base step) get progression controls behind expand.
-  // v4.8.5: the unified Daily tab (state.view === 'daily') hides progression entirely, so the
-  // warm-up group card there is non-expandable too (the gym Today tab keeps its ladders).
-  const ladderMoves = (preview || state.view === 'daily') ? [] : card.moves
-    .map((m, i) => ({ m: m, i: i }))
-    .filter((o) => progressionLadder(o.m).length > 1);
-  const expandable = ladderMoves.length > 0;
-  const expanded = expandable && ui.expanded.has(card.name);
-  const mainAttrs = (preview || !expandable) ? '' : ' data-action="expand" data-idx="' + idx + '"';
-  const check = preview ? '' :
-    '<input type="checkbox" class="check" data-action="check" data-idx="' + idx + '"' +
-      (done ? ' checked' : '') + ' aria-label="Mark ' + escapeHtml(card.groupName) + ' done">';
-  const prog = expanded ? '<div class="ss-prog">' + ladderMoves.map((o) =>
-    '<div class="ss-prog-move">' +
-      '<div class="ss-prog-name">' + escapeHtml(o.m.name) + '</div>' +
-      renderProgression(o.m, idx, o.i) +
-      explainMoveBtn(o.m.name) +                   // v4.8.6: per-member Explain
-    '</div>').join('') + '</div>' : '';
-
-  return '' +
-    '<div class="card cat-' + escapeHtml(tagsColor(tags)) + (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
-      '<div class="card-main"' + mainAttrs + '>' +
-        '<div class="card-body">' +
-          renderTags(tags) +
-          '<div class="card-name">' + escapeHtml(card.groupName) + '</div>' +
-          '<ul class="wu-list">' + list + '</ul>' +
-        '</div>' +
-        check +
+/*
+ * The frame of every card: its tags (`extra`: more chips beside them), `body`, the tick at its right (`mark`: what it marks),
+ * and `more`, drawn below once a tap has opened it. `opens` false: no tap does. A look ahead has no tick and opens nothing.
+ */
+function renderFrame(card, idx, { cls = '', tags, extra, body, mark, opens = true, more }) {
+  const live = !inPreview();
+  const done = live && !!state.checks[card.name];
+  const open = live && opens && ui.expanded.has(card.name);
+  return '<div class="card' + cls + ' cat-' + escapeHtml(tagsColor(tags)) + (done ? ' is-done' : '') + (open ? ' is-open' : '') + '">' +
+      '<div class="card-main"' + (live && opens ? ' data-action="expand" data-idx="' + idx + '"' : '') + '>' +
+        '<div class="card-body">' + renderTags(tags, extra) + body + '</div>' +
+        (live ? '<input type="checkbox" class="check" data-action="check" data-idx="' + idx + '"' + (done ? ' checked' : '') +
+          ' aria-label="Mark ' + escapeHtml(mark) + '">' : '') +
       '</div>' +
-      prog +
+      (open ? more() : '') +
     '</div>';
+}
+function renderModified(ex) { return currentLevel(ex) > 0 ? ' <span class="mod">modified</span>' : ''; }
+
+// Below an opened card of several moves: the ladder and Explain of each. `ladder(move, i)`: what stands between its name
+// and Explain, or nothing for a move that is left out.
+function renderMemberLadders(card, ladder) {
+  return '<div class="ss-prog">' + card.moves.map((ex, i) => {
+    const html = ladder(ex, i);
+    return html && '<div class="ss-prog-move"><div class="ss-prog-name">' + escapeHtml(ex.name) + '</div>' + html + explainMoveBtn(ex.name) + '</div>';
+  }).join('') + '</div>';
+}
+
+// The dots of a card, one a set (`what` 'set') or a round ('round'), filled up to those done; none on a look ahead.
+function renderSetDots(total, done, idx, what, attrs) {
+  if (inPreview() || total < 1) return '';
+  const label = what === 'set' ? 'Set ' : 'Round ';
+  return '<div class="sets-row">' + Array.from({ length: total }, (_, k) =>
+    '<button class="set-dot' + (k < done ? ' filled' : '') + '" data-action="' + what + '-done" data-idx="' + idx + '" data-' + what + '="' + k + '"' +
+      (attrs || '') + ' aria-label="' + label + (k + 1) + '"></button>').join('') + '</div>';
+}
+
+// One card for a whole warm-up module: a line a move, "Name — dose, tempo", and one tick. It opens when a move of it has a
+// ladder of more than one step (calf raise, pogos), on the Gym tab only: the Daily tab shows no ladders (v4.8.5).
+function renderWarmupGroupCard(card, idx) {
+  const hasLadder = (m) => progressionLadder(m).length > 1;
+  return renderFrame(card, idx, {
+    tags: cardTags(card.moves),
+    mark: card.groupName + ' done',
+    body: '<div class="card-name">' + escapeHtml(card.groupName) + '</div>' +
+      '<ul class="wu-list">' + card.moves.map((m) => '<li class="wu-move">' + escapeHtml(m.name) + ' — ' +
+        renderDose(m, m.dose && m.dose.tempoNote ? ', ' + m.dose.tempoNote : '') + (inPreview() ? '' : renderModified(m)) + '</li>').join('') + '</ul>',
+    opens: state.view !== 'daily' && card.moves.some(hasLadder),
+    more: () => renderMemberLadders(card, (m, i) => (hasLadder(m) ? renderProgression(m, idx, i) : ''))
+  });
 }
 
 /* --- v2.5 Auto Superset -------------------------------------------------- *
@@ -3320,18 +3296,8 @@ function groupSupersets(members) {
       if (large > 1) return false;                                               // >1 large equipment
       return true;
     };
-    // Pass 1 (v4.8.5 equal-sets preference): a compatible group where every member matches mySets.
-    let target = null;
-    for (let gi = 0; gi < groups.length; gi++) {
-      const g = groups[gi];
-      if (canJoin(g) && g.members.every((x) => baseSets(x.ex) === mySets)) { target = g; break; }
-    }
-    // Pass 2 (fallback): any compatible group, first-fit — the pre-v4.8.5 behaviour.
-    if (!target) {
-      for (let gi = 0; gi < groups.length; gi++) {
-        if (canJoin(groups[gi])) { target = groups[gi]; break; }
-      }
-    }
+    // First a group whose moves all have as many sets (v4.8.5), else the first that can take it.
+    const target = groups.find((g) => canJoin(g) && g.members.every((x) => baseSets(x.ex) === mySets)) || groups.find(canJoin);
     if (target) target.members.push(m);
     else groups.push({ location: loc, members: [m] });
   });
@@ -3355,11 +3321,7 @@ function wouldSuperset(entries, cand, routine) {
     .sort((a, b) => a.i - b.i)
     .map((o) => o.move);
   const floor = orderByPhase(routine, poolOrdered).map((ex) => ({ ex: ex, block: 'floor' }));
-  const groups = groupSupersets(floor);
-  for (let gi = 0; gi < groups.length; gi++) {
-    if (groups[gi].members.some((m) => m.ex === cand.move)) return groups[gi].members.length >= 2;
-  }
-  return false;
+  return groupSupersets(floor).some((g) => g.members.length >= 2 && g.members.some((m) => m.ex === cand.move));
 }
 
 /*
@@ -3427,21 +3389,13 @@ function startedSuperset(name, setsDone) {
 // Max of the members' individual rest targets (each in its own block's terms).
 // null if none of the members carry a rest target.
 function supersetRestTarget(card) {
-  let max = null;
-  card.members.forEach((m) => {
-    const t = restTarget(m.ex, m.block);
-    if (typeof t === 'number' && (max == null || t > max)) max = t;
-  });
-  return max;
+  const targets = card.members.map((m) => restTarget(m.ex, m.block)).filter((t) => t != null);
+  return targets.length ? Math.max(...targets) : null;
 }
 
 // Rounds for a superset card = the most sets any member does (members may differ,
 // e.g. a 2× move paired with two 3× moves). One round taps every member once.
-function supersetRounds(card) {
-  let max = 0;
-  card.moves.forEach((ex) => { const s = cardDose(ex).sets; if (s > max) max = s; });
-  return max;
-}
+function supersetRounds(card) { return Math.max(...card.moves.map((ex) => cardDose(ex).sets)); }
 
 // Rounds done: the fewest sets done by a member that has sets left (all rounds when none has).
 function roundsDone(card) {
@@ -3449,130 +3403,38 @@ function roundsDone(card) {
   return left.length ? Math.min.apply(null, left.map((ex) => state.setsDone[ex.name] || 0)) : supersetRounds(card);
 }
 
-// One combined card for a superset group (mirrors renderWarmupGroupCard): union
-// chips, a Superset/Giant-set label, one "Name — dose" row per member (each
-// carries its own per-move progression via renderDose), an alternate-rounds
-// hint, and a single group check-off. No steppers/set-circles (like warm-up).
+// One card for a superset: a line a move, the dots of its rounds and one tick.
 function renderSupersetCard(card, idx) {
-  const preview = inPreview();
-  const tags = cardTags(card.moves);
-  const done = !preview && !!state.checks[card.name];
-  const expanded = !preview && ui.expanded.has(card.name);
-  const rows = card.moves.map((ex) => {
-    const over = currentLevel(ex) > 0;
-    return '<li class="ss-move">' +
-      '<span class="ss-move-name">' + escapeHtml(ex.name) +
-        (over ? ' <span class="mod">modified</span>' : '') + '</span>' +
-      '<span class="ss-move-dose">' + renderDose(ex) + '</span>' +
-      '</li>';
-  }).join('');
-  const mainAttrs = preview ? '' : ' data-action="expand" data-idx="' + idx + '"';
-  const check = preview ? '' :
-    '<input type="checkbox" class="check" data-action="check" data-idx="' + idx + '"' +
-      (done ? ' checked' : '') + ' aria-label="Mark ' + escapeHtml(card.label) + ' done">';
-
-  return '' +
-    '<div class="card ss-card cat-' + escapeHtml(tagsColor(tags)) +
-      (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
-      '<div class="card-main"' + mainAttrs + '>' +
-        '<div class="card-body">' +
-          renderTags(tags) +
-          '<div class="card-name"><span class="ss-label">' + escapeHtml(card.label) + '</span></div>' +
-          '<ul class="ss-list">' + rows + '</ul>' +
-          '<div class="ss-hint">Alternate moves, rest after each round</div>' +
-          renderRoundDots(card, idx) +
-          renderRestClock(card.moves, supersetRestTarget(card), roundsDone(card) < supersetRounds(card)) +
-        '</div>' +
-        check +
-      '</div>' +
-      (expanded ? renderSupersetProgression(card, idx) : '') +
-    '</div>';
-}
-
-// Whole-superset round dots (mirror renderSetCircles): one tappable dot per round,
-// filled up to the rounds done.
-function renderRoundDots(card, idx) {
-  if (inPreview()) return '';               // read-only preview: no set/round tracking
-  const total = supersetRounds(card);
-  if (total < 1) return '';
-  const done = roundsDone(card);
-  let dots = '';
-  for (let k = 0; k < total; k++) {
-    dots += '<button class="set-dot' + (k < done ? ' filled' : '') + '" ' +
-      'data-action="round-done" data-idx="' + idx + '" data-round="' + k + '" ' +
-      'aria-label="Round ' + (k + 1) + '"></button>';
-  }
-  return '<div class="sets-row">' + dots + '</div>';
-}
-
-// Per-member progression controls, shown when the superset card is expanded.
-// Reuses renderProgression (with a member index so the shared prog/reset handlers
-// resolve the member off the card), one indented block per member.
-function renderSupersetProgression(card, idx) {
-  return '<div class="ss-prog">' + card.members.map((m, i) =>
-    '<div class="ss-prog-move">' +
-      '<div class="ss-prog-name">' + escapeHtml(m.ex.name) + '</div>' +
-      renderTags(cardTags([m.ex])) +               // v4.13: the card's own tags average its members
-      renderProgression(m.ex, idx, i) +
-      explainMoveBtn(m.ex.name) +                  // v4.8.6: per-member Explain
-    '</div>').join('') + '</div>';
+  const done = roundsDone(card), total = supersetRounds(card);
+  return renderFrame(card, idx, {
+    cls: ' ss-card',
+    tags: cardTags(card.moves),
+    mark: card.label + ' done',
+    body: '<div class="card-name"><span class="ss-label">' + escapeHtml(card.label) + '</span></div>' +
+      '<ul class="ss-list">' + card.moves.map((ex) => '<li class="ss-move">' +
+        '<span class="ss-move-name">' + escapeHtml(ex.name) + renderModified(ex) + '</span>' +
+        '<span class="ss-move-dose">' + renderDose(ex) + '</span></li>').join('') + '</ul>' +
+      '<div class="ss-hint">Alternate moves, rest after each round</div>' +
+      renderSetDots(total, done, idx, 'round') +
+      renderRestClock(card.moves, supersetRestTarget(card), done < total),
+    more: () => renderMemberLadders(card, (ex, i) => renderTags(cardTags([ex])) + renderProgression(ex, idx, i))   // the card's own tags average its moves
+  });
 }
 
 function renderCard(ex, idx, blockKey) {
-  const preview = inPreview();
-  const eff = cardDose(ex);
-  const tags = cardTags([ex]);
-  const done = !preview && !!state.checks[ex.name];
-  const overridden = currentLevel(ex) > 0;
-  const expanded = !preview && ui.expanded.has(ex.name);
-  // v4.4/v4.5: cool-down and daily-practice cards expose the ladder behind expand (splits 5→8 min;
-  // tibialis raises, handstand hold). Warm-up moves still surface their ladder via the group card.
-  // v4.8.5: the unified Daily tab hides the Easier/Harder ladder entirely — no card there shows
-  // progression controls (the gym Today tab keeps them).
-  const showProg = expanded && blockKey !== 'warmup' && state.view !== 'daily';
-
-  // v4.8.8: a coach today-only tweak (added move or dose override) flags the card with a "today" chip.
-  const chips = renderTags(tags, ex.tweaked ? '<span class="chip tweak-chip">today</span>' : '');
-  const mainAttrs = preview ? '' : ' data-action="expand" data-idx="' + idx + '"';
-  const check = preview ? '' :
-    '<input type="checkbox" class="check" data-action="check" data-idx="' + idx + '"' +
-      (done ? ' checked' : '') + ' aria-label="Mark done">';
-
-  return '' +
-    '<div class="card cat-' + escapeHtml(tagsColor(tags)) +
-      (done ? ' is-done' : '') + (expanded ? ' is-open' : '') + '">' +
-      '<div class="card-main"' + mainAttrs + '>' +
-        '<div class="card-body">' +
-          chips +
-          '<div class="card-name">' + escapeHtml(ex.name) +
-            (overridden ? ' <span class="mod">modified</span>' : '') + '</div>' +
-          '<div class="dose">' + renderDose(ex) + '</div>' +
-          renderSetCircles(ex, idx, blockKey, eff) +
-          renderRestClock([ex], restTarget(ex, blockKey), (state.setsDone[ex.name] || 0) < eff.sets) +
-        '</div>' +
-        check +
-      '</div>' +
-      (showProg ? renderProgression(ex, idx) : '') +
-      // v4.8.6: Explain button lives in the expanded detail area (Gym + Daily tabs), never in preview.
-      (expanded ? explainMoveBtn(ex.name) : '') +
-    '</div>';
-}
-
-// Per-set tracking circles (Feature E). Warm-up shows them only for multi-set
-// moves (e.g. the slow-eccentric calf raise); single-set warm-ups just check.
-function renderSetCircles(ex, idx, blockKey, eff) {
-  if (inPreview()) return '';               // read-only preview: no set tracking
-  const total = eff.sets;
-  if (blockKey === 'warmup' && total <= 1) return '';
-  if (total < 1) return '';
-  const done = state.setsDone[ex.name] || 0;
-  let dots = '';
-  for (let k = 0; k < total; k++) {
-    dots += '<button class="set-dot' + (k < done ? ' filled' : '') + '" ' +
-      'data-action="set-done" data-idx="' + idx + '" data-set="' + k + '" ' +
-      'data-block="' + escapeHtml(blockKey) + '" aria-label="Set ' + (k + 1) + '"></button>';
-  }
-  return '<div class="sets-row">' + dots + '</div>';
+  const sets = cardDose(ex).sets, done = state.setsDone[ex.name] || 0;
+  const warmup = blockKey === 'warmup';
+  return renderFrame(ex, idx, {
+    tags: cardTags([ex]),
+    extra: ex.tweaked ? '<span class="chip tweak-chip">today</span>' : '',      // added or given another dose by the Coach, for today
+    mark: 'done',
+    body: '<div class="card-name">' + escapeHtml(ex.name) + renderModified(ex) + '</div>' +
+      '<div class="dose">' + renderDose(ex) + '</div>' +
+      (warmup && sets === 1 ? '' : renderSetDots(sets, done, idx, 'set', ' data-block="' + escapeHtml(blockKey) + '"')) +
+      renderRestClock([ex], restTarget(ex, blockKey), done < sets),
+    // No ladder on a warm-up card (its group card has it), nor on the Daily tab (v4.8.5).
+    more: () => (warmup || state.view === 'daily' ? '' : renderProgression(ex, idx)) + explainMoveBtn(ex.name)
+  });
 }
 
 // The rest clock is one for the whole app, started by a set or a round under the name of its card. Is it that of a
@@ -3669,35 +3531,13 @@ function renderSuggestions() {
  * for the same warm-up / cool-down items, so a daily item stays checked across both tabs.
  */
 function renderDaily() {
-  renderedExercises = [];
-  // The same top as the Gym tab's: the dials gate the three builders below (readinessCaps), the goal
-  // weights the daily practice (dailyMovePassesGoals).
-  let html = renderGauges() + renderAdjustPanel();
-
-  const startIdx = renderedExercises.length;
-  let inner = '';
-
-  // Warm-up — same grouped-card rendering / check-off as the Gym view. v4.3: the Daily tab uses
-  // the 'daily' context (pinned care + posture + core; standard/long add a rotating slot). v4.8.5:
-  // its length now comes from the single daily-mode toggle (buildWarmup reads dailyMode for 'daily').
-  inner += renderWarmupCards(buildWarmup(state, 'daily'));
-
-  // v4.5: the daily practice moves — assembled by buildDaily (pinned jump stim + shin armor;
-  // standard/long add the handstand touch). Flat per-move cards keyed by move name (so "Tuck
-  // jumps" stays checked across sessions). Keeps the 'daily' blockKey.
-  buildDaily(state).forEach((ex) => { inner += putCard(renderCard, ex, 'daily'); });
-
-  // Cool-down — v4.4: assembled by buildCooldown in the 'daily' context (pinned splits + calf/
-  // plantar + pec/thoracic; standard/long add a rotating flex/care slot). v4.8.5: its length now
-  // comes from the single daily-mode toggle too. Keeps the 'cooldown' blockKey.
-  buildCooldown(state, 'daily').forEach((ex) => { inner += putCard(renderCard, ex, 'cooldown'); });
-
-  // v4.8.5: ONE block wraps the whole tab, with the single daily-length toggle on its header.
-  if (inner) {
-    html += renderBlock('daily', 'Daily', inner, renderedExercises.slice(startIdx), renderLengthToggle('daily-mode', 'dailyMode', 'Daily practice'));
-  }
-
-  return html;
+  const inner = renderWarmupCards(buildWarmup(state, 'daily')) +
+    buildDaily(state).map((ex) => putCard(renderCard, ex, 'daily')).join('') +
+    buildCooldown(state, 'daily').map((ex) => putCard(renderCard, ex, 'cooldown')).join('');
+  // The same top as the Gym tab's: the dials gate the three builders (readinessCaps), the goal weights the daily
+  // practice (dailyMovePassesGoals).
+  return renderGauges() + renderAdjustPanel() + (inner &&
+    renderBlock('daily', 'Daily', inner, renderedExercises, renderLengthToggle('daily-mode', 'dailyMode', 'Daily practice')));
 }
 
 /* --- Move viewer (browse / add / delete the generator's move pool) -------- */
@@ -3737,8 +3577,7 @@ function renderWarmupRow(m, i) {
       '<span class="mv-name">' + escapeHtml(m.name) + '</span>' + (m.disabled ? '<span class="mv-dose">Off</span>' : '') + '</button>' +
     '<div class="mv-more"' + (open ? '' : ' hidden') + '>' +
       '<div class="mv-why">' + m.moves.map((mv) => escapeHtml(mv.name)).join(', ') + '</div>' +
-      '<div class="mv-row-actions"><label class="mv-enable"><input type="checkbox" data-action="wu-toggle" data-i="' + i + '"' +
-        (m.disabled ? '' : ' checked') + '><span>On</span></label></div>' +
+      '<div class="mv-row-actions">' + renderRowTick('wu-toggle', 'data-i="' + i + '"', !m.disabled, 'On') + '</div>' +
     '</div></div>';
 }
 function toggleWarmupRow(i) {
@@ -3747,11 +3586,18 @@ function toggleWarmupRow(i) {
   render();
 }
 function toggleWarmupModule(i) {
-  const m = moduleList(state.routine, 'warmupModules')[i];
-  if (m.disabled) delete m.disabled;
-  else m.disabled = true;
+  toggleFlag(moduleList(state.routine, 'warmupModules')[i], 'disabled');
   saveState();
   render();
+}
+// A field that is there only while it is on, so that an untouched move stays as it was in a backup.
+function toggleFlag(o, key, on = true) {
+  if (o[key]) delete o[key];
+  else o[key] = on;
+}
+// A tick in an opened row of the Moves tab; `at`: which row, as an attribute.
+function renderRowTick(action, at, on, text) {
+  return '<label class="mv-enable"><input type="checkbox" data-action="' + action + '" ' + at + (on ? ' checked' : '') + '><span>' + text + '</span></label>';
 }
 
 function renderMoveRow(m, idx, training) {
@@ -3776,10 +3622,7 @@ function renderMoveRow(m, idx, training) {
     meta.push('<span class="mv-tag">' + escapeHtml(t ? t.name : id) + '</span>');
   });
   const disabled = !!m.disabled;
-  // v4.8.1: the "No superset" toggle only matters for Floor moves with a muscle — those are
-  // the only moves supersetPairOk/sessionMoveCost ever group. Show it just for them.
-  const supersetable = (m.section || 'floor') === 'floor' && !!m.muscle;
-  const noSuperset = !!m.noSuperset;
+  const at = 'data-idx="' + idx + '"';
   const enjoyment = moveEnjoyment(m);   // v4.9: 1–5 or 6 = Always, missing/invalid → 3
   const always = isAlwaysMove(m);
   const open = ui.openMoves.has(m.name);
@@ -3799,12 +3642,10 @@ function renderMoveRow(m, idx, training) {
       '<div class="mv-hearts">' + [1, 2, 3, 4, 5].map((n) => heart(n, !always && n <= enjoyment, '♥')).join('') +
         heart(ENJOYMENT_ALWAYS, always, 'Always') + '</div>' +
       '<div class="mv-row-actions">' +
-        '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle" data-idx="' + idx + '"' +
-          (disabled ? '' : ' checked') + '><span>On</span></label>' +
-        (supersetable ? '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle-superset" data-idx="' + idx + '"' +
-          (noSuperset ? ' checked' : '') + '><span>No superset</span></label>' : '') +
-        (m.dose && m.dose.weight ? '<label class="mv-enable"><input type="checkbox" data-action="mv-toggle-bar" data-idx="' + idx + '"' +
-          (m.bar ? ' checked' : '') + '><span>' + escapeHtml(m.bar || BAR_LB) + ' lb bar</span></label>' : '') +
+        renderRowTick('mv-toggle', at, !disabled, 'On') +
+        // Only a Floor move with a muscle can be in a superset at all (supersetPairOk).
+        ((m.section || 'floor') === 'floor' && m.muscle ? renderRowTick('mv-toggle-superset', at, m.noSuperset, 'No superset') : '') +
+        (m.dose && m.dose.weight ? renderRowTick('mv-toggle-bar', at, m.bar, escapeHtml(m.bar || BAR_LB) + ' lb bar') : '') +
         '<button class="btn small danger" data-action="mv-delete" data-idx="' + idx + '">Delete</button>' +
       '</div>' +
     '</div></div>';
@@ -3875,51 +3716,22 @@ function fillAddMoveForm() {
   });
 }
 
-// v3.4: enable/disable a move without deleting it. A disabled move stays listed in
-// the Moves tab (dimmed) but is excluded from the generator pool (see selectMoves).
-// Stored as `disabled: true` on the move (the flag is omitted when enabled). `m` is a
-// live reference into state.routine.blocks.moves, so mutating it persists.
-function toggleMoveDisabled(i) {
+// A change of a move from its row on the Moves tab: `change` gets the move in the routine itself.
+function changeMove(i, change) {
   const m = renderedMoves[i];
   if (!m) return;
-  if (m.disabled) delete m.disabled;
-  else m.disabled = true;
+  change(m);
   saveState();
   render();
 }
 
-// v4.8.1: toggle a move's noSuperset flag (kept out of every superset — see supersetPairOk).
-// Stored as `noSuperset: true` on the move; the flag is deleted when off (absent = false).
-// `m` is a live reference into state.routine.blocks.moves, so mutating it persists.
-function toggleMoveNoSuperset(i) {
-  const m = renderedMoves[i];
-  if (!m) return;
-  if (m.noSuperset) delete m.noSuperset;
-  else m.noSuperset = true;
-  saveState();
-  render();
-}
-
-// Is a move done with a bar? Then its card says what goes on each side (perSide).
-function toggleMoveBar(i) {
-  const m = renderedMoves[i];
-  if (!m) return;
-  if (m.bar) delete m.bar;
-  else m.bar = BAR_LB;
-  saveState();
-  render();
-}
-
-// How much he likes a move: 1 to 5, or 6 = Always (the hearts of its row). The field is DELETED at the neutral 3
-// so untouched moves stay clean in backups (moveEnjoyment reads a missing value back as 3). `m` is a live
-// reference into state.routine.blocks.moves, so mutating it persists.
+// How much he likes a move: 1 to 5, or 6 = Always (the hearts of its row). No field at the neutral 3, which
+// moveEnjoyment reads back.
 function setMoveEnjoyment(i, level) {
-  const m = renderedMoves[i];
-  if (!m) return;
-  if (level === ENJOYMENT_DEFAULT) delete m.enjoyment;
-  else m.enjoyment = level;
-  saveState();
-  render();
+  changeMove(i, (m) => {
+    if (level === ENJOYMENT_DEFAULT) delete m.enjoyment;
+    else m.enjoyment = level;
+  });
 }
 
 function toggleMoveRow(i) {
@@ -4045,27 +3857,26 @@ function movesRange(routine) {
   const range = sliders && sliders.moves;
   return Array.isArray(range) && range.length === 2 ? range : DEFAULT_MOVES_RANGE;
 }
+// A slider with its name and what it stands at; `attrs`: its data-action, and what that goes by.
+function renderSlider(label, attrs, lo, hi, val, text) {
+  return '<div class="field"><label>' + label + ' <span class="val">' + escapeHtml(text == null ? val : text) + '</span></label>' +
+    '<input type="range" ' + attrs + ' min="' + lo + '" max="' + hi + '" step="1" value="' + val + '"></div>';
+}
+function renderSwitch(id, label, action, on) {
+  return '<div class="field toggle"><label for="' + id + '">' + label + '</label>' +
+    '<input type="checkbox" id="' + id + '" data-action="' + action + '"' + (on ? ' checked' : '') + '></div>';
+}
+
 function renderMovesSlider() {
   const [lo, hi] = movesRange(state.routine);
-  const val = clamp(state.settings.moves, lo, hi);
-  return '<div class="field">' +
-    '<label>Number of moves <span class="val">' + val + '</span></label>' +
-    '<input type="range" data-action="setting" data-key="moves" min="' + lo + '" max="' + hi + '" step="1" value="' + val + '">' +
-    '</div>';
+  return renderSlider('Number of moves', 'data-action="setting" data-key="moves"', lo, hi, clamp(state.settings.moves, lo, hi));
 }
 
 // A 0–10 weight slider per TRAINING goal (0 = off).
 function renderGoalWeightSliders() {
-  return trainingGoals(state.routine).map((g) => {
-    const w = typeof g.weight === 'number' ? g.weight : 0;
-    return '<div class="field">' +
-      '<label>' +
-        '<span class="chip c-' + escapeHtml(g.colorId || 'gray') + '">' + escapeHtml(g.name) + '</span> ' +
-        '<span class="val">' + w + '</span></label>' +
-      '<input type="range" data-action="goal-weight" data-goal="' + escapeHtml(g.id) + '" ' +
-        'min="0" max="10" step="1" value="' + w + '">' +
-    '</div>';
-  }).join('');
+  return trainingGoals(state.routine).map((g) => renderSlider(
+    '<span class="chip c-' + escapeHtml(g.colorId || 'gray') + '">' + escapeHtml(g.name) + '</span>',
+    'data-action="goal-weight" data-goal="' + escapeHtml(g.id) + '"', 0, 10, typeof g.weight === 'number' ? g.weight : 0)).join('');
 }
 
 // v3.7: one 1–5 priority slider per non-auto routine tag (auto "day" tags get none).
@@ -4074,16 +3885,10 @@ function renderGoalWeightSliders() {
 function renderTagPriorityFields() {
   // v4.7: gym-only is excluded — it's the At gym / At home toggle (renderAtGymField), not a slider.
   const tags = ((state.routine && state.routine.tags) || []).filter((t) => t && t.id && !t.auto && t.id !== 'gym-only');
-  if (!tags.length) return '';
   return tags.map((t) => {
     const raw = state.settings.tagPriority && state.settings.tagPriority[t.id];
     const val = clamp(typeof raw === 'number' ? raw : 3, 1, 5);
-    return '<div class="field">' +
-      '<label>' + escapeHtml(t.name) +
-        ' <span class="val">' + escapeHtml(TAG_LEVEL_LABEL[val] || String(val)) + '</span></label>' +
-      '<input type="range" data-action="tag-priority" data-tag="' + escapeHtml(t.id) + '" ' +
-        'min="1" max="5" step="1" value="' + val + '">' +
-    '</div>';
+    return renderSlider(escapeHtml(t.name), 'data-action="tag-priority" data-tag="' + escapeHtml(t.id) + '"', 1, 5, val, TAG_LEVEL_LABEL[val] || val);
   }).join('');
 }
 
@@ -4101,14 +3906,7 @@ function renderAtGymField() {
     '</div>';
 }
 
-// Auto-superset toggle.
-function renderAutoSupersetField() {
-  return '<div class="field toggle">' +
-    '<label for="auto-superset">Auto superset</label>' +
-    '<input type="checkbox" id="auto-superset" data-action="toggle-superset"' +
-      (state.autoSuperset ? ' checked' : '') + '>' +
-    '</div>';
-}
+function renderAutoSupersetField() { return renderSwitch('auto-superset', 'Auto superset', 'toggle-superset', state.autoSuperset); }
 
 // Superset-bias slider (v3.5; range widened to 0–30 in v3.7): higher = the generator
 // prefers moves that pair into supersets (applies only while Auto superset is on). Range
@@ -4119,17 +3917,11 @@ function renderAutoSupersetField() {
 // are kept intact so the setting can be re-surfaced later without rebuilding it.
 function renderSupersetBiasField() {
   const val = clamp(typeof state.settings.supersetBias === 'number' ? state.settings.supersetBias : 5, 0, 30);
-  return '<div class="field">' +
-    '<label>Superset bias <span class="val">' + val + '</span></label>' +
-    '<input type="range" data-action="setting" data-key="supersetBias" min="0" max="30" step="1" value="' + val + '">' +
-    '</div>';
+  return renderSlider('Superset bias', 'data-action="setting" data-key="supersetBias"', 0, 30, val);
 }
 
 // Is there a gymnastics class this week? Then a session has a smaller impact budget (fewer landing/jump moves).
-function renderWeeklyClassesField() {
-  return '<div class="field toggle"><label for="class-week">Gymnastics this week</label>' +
-    '<input type="checkbox" id="class-week" data-action="toggle-class"' + (weeklyClasses(state.settings) ? ' checked' : '') + '></div>';
-}
+function renderWeeklyClassesField() { return renderSwitch('class-week', 'Gymnastics this week', 'toggle-class', weeklyClasses(state.settings)); }
 
 /* --- Settings view -------------------------------------------------------- */
 
@@ -5662,14 +5454,8 @@ function onClick(e) {
   const action = el.dataset.action;
   const idx = el.dataset.idx != null ? +el.dataset.idx : null;
   const ex = idx != null ? renderedExercises[idx] : null;
-  // Superset member actions carry data-member; resolve the member off the card
-  // (members aren't in renderedExercises — only the synthetic card is).
-  const memberIdx = el.dataset.member != null ? +el.dataset.member : null;
-  // Superset cards carry members ({ex,block}); v4.3 warm-up group cards carry a flat `moves`
-  // array. Either way, a member index resolves the individual move off the synthetic card.
-  const progEx = (memberIdx != null && ex)
-    ? (ex.members ? ex.members[memberIdx].ex : (ex.moves ? ex.moves[memberIdx] : ex))
-    : ex;
+  // On a card of several moves (a superset, a warm-up group) the ladder buttons say which of them they are for.
+  const progEx = ex && el.dataset.member != null ? ex.moves[+el.dataset.member] : ex;
 
   switch (action) {
     case 'check': return;                       // handled by onChange
@@ -5788,12 +5574,12 @@ function onChange(e) {
     }
     saveState();
     render();
-  } else if (action === 'mv-toggle') {
-    toggleMoveDisabled(+el.dataset.idx);         // v3.4 Moves-tab enable/disable
+  } else if (action === 'mv-toggle') {             // off: it stays listed, and no session picks it
+    changeMove(+el.dataset.idx, (m) => toggleFlag(m, 'disabled'));
   } else if (action === 'mv-toggle-superset') {
-    toggleMoveNoSuperset(+el.dataset.idx);       // v4.8.1 Moves-tab no-superset flag
-  } else if (action === 'mv-toggle-bar') {
-    toggleMoveBar(+el.dataset.idx);
+    changeMove(+el.dataset.idx, (m) => toggleFlag(m, 'noSuperset'));
+  } else if (action === 'mv-toggle-bar') {         // done with a bar: its card says what goes on each side (perSide)
+    changeMove(+el.dataset.idx, (m) => toggleFlag(m, 'bar', BAR_LB));
   } else if (action === 'coach-profile') {
     coachSaveProfile(el);                        // v3.9 persist the athlete profile on edit (no re-render)
   } else if (action === 'import') {
@@ -6119,7 +5905,7 @@ function localDayKey() {
 // renders and checks (v2.4.1), an ungrouped move of it by itself.
 function loggedWarmup(exercises) {
   return warmupGroups(exercises).map((item) => (item.kind === 'group'
-    ? { name: item.groupName, category: 'warmup', done: !!state.checks[item.card.name] }
+    ? { name: item.card.groupName, category: 'warmup', done: !!state.checks[item.card.name] }
     : { name: item.ex.name, goals: (item.ex.goals || []).slice(), done: !!state.checks[item.ex.name] }));
 }
 // A move with all its sets done is done, also without a tick: in a superset that was not finished, or after ▼ (v4.22.4).

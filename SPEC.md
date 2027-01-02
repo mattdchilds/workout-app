@@ -2998,3 +2998,11 @@ The cache is `tumble-trainer-v4.22.5`; no data-schema change.
 - The Coach is told so (`COACH_PATCH_NOTE`). A dose it gives still starts the ladder again at step 1.
 - Left: the same change typed in the routine editor still leaves the number of the step alone, as a dose typed there does.
 - `smoke.js` looks at it (`ladderChanged`).
+
+## v4.22.6 — One frame for every card
+
+The cache is `tumble-trainer-v4.22.6`; no data-schema change. Nothing looks or works differently: some 210 lines less in `app.js`.
+
+- **The three kinds of card (a move, a warm-up group, a superset) had each their own copy of the same frame**, tick and set dots. Now `renderFrame` draws the frame, `renderSetDots` the dots
+  and `renderMemberLadders` what opens below a card of several moves. Likewise `renderSlider`, `renderSwitch` and `renderRowTick` for the controls, `changeMove` for a tap in a row of the Moves tab.
+- `renderHeader` goes by the tab and the look ahead itself, and no longer wants to be told.
