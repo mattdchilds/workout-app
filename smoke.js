@@ -1352,12 +1352,17 @@ function inPage() {
       const NEW = 'smoke today';
       const [a, b] = toDo().map((ex) => ex.name);
       if (!b) return ['no two moves left to do, so a rename with a change for today was not tried'];
+      // On Always, or the second may lose its place today with its new name: the log has that as done lately.
+      const loved = [a, b].map(poolMove).map((m) => [m.name, m.enjoyment]);
+      loved.forEach(([n]) => { poolMove(n).enjoyment = 6; });
       coachDoes([doseToday(a, { amount: 5 })]);
       coachDoes([rename(a, NEW), doseToday(NEW, { amount: 7 }), rename(b, a), doseToday(a, { amount: 9 })]);
       const amount = (n) => ((mainMoves().find((ex) => ex.name === n) || {}).tweakDose || {}).amount;
       const errs = [[NEW, 7], [a, 9]].filter(([n, want]) => amount(n) !== want)
         .map(([n, want]) => 'renamed and set to ' + want + ' for today in one go, "' + n + '" is at ' + amount(n));
       undo();
+      loved.forEach(([n, was]) => { if (was) poolMove(n).enjoyment = was; else delete poolMove(n).enjoyment; });
+      saveState();
       return errs;
     },
     // A move the Coach changed for today is deleted, on the Moves tab and in the raw editor: the change goes with it.
