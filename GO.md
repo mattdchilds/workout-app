@@ -69,6 +69,16 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-02, Check, bugs: the Coach's changes, by reading (v4.22.5).** Free time: the queue was empty. Read: what 12-30 had left out (the Coach's tools, the validator, `sw.js`), and again how an
+  answer of the Coach is staged and applied, the history and the routine editor. Not read: the old migrations.
+  Found: when the Coach changed only how a move gets harder, he stayed on the step of the same number, which on the new ladder is another dose, and the proposal did not say so. In Node on the seed:
+  the deadlift at 165 lb went to 195 (rises of 20), or 150 (rises of 5). Mended: the same dose, else the step just under it, and the proposal says it. Whether the Coach ever did that to him is not known.
+  Proof: eight such changes in Node before and after; in a hidden browser at 360 px the proposal looked at and applied; `smoke.js` passes (3 days, seed 1; after the last mend 2 days, seed 1, beside it
+  1 day, seed 2) with a new check `ladderChanged`, not run on the old `app.js`.
+  Codex on the commit: one find, true, mended before the push: with a move named "constructor" the new code lost its step, or stopped (seen in Node). No check of that in `smoke.js`.
+  Looked for dead code after v4.22 by names used once: only the superset bias, kept on purpose.
+  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, the real Coach on its new line, his own data.
+
 - **2027-01-01, a lead of ChatGPT's: numbers that said two things (v4.22.4).** The queue was empty. Codex looked through the app for faults of numbers and named three. Each tried in a hidden
   browser on v4.22.3 first, all three true, all three mended: in a superset left unfinished the moves with all their sets done were logged as not done (sets of 3, 3 and 4, three rounds done: none of
   them in the log, now two); a goal weight of 20 typed in the routine editor counted as 20 while the slider said 10; "next time 1 × 300" after "1 × 5 min" had no unit.
@@ -193,26 +203,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   added up by character: a reload loses what was not taken.
   Not covered: the real OpenAI (no key here), so its true words in each case.
 
-- **2026-12-28, free time: what is done on one tab is done so on the other (v4.19.2).** The queue was empty. A lead from the /gos, and both halves of it were true.
-  A warm-up card ticked on the Gym tab that came to the Daily tab only after a tap on Harder said 11 reps there, 10 at the gym: `syncDone` took the moves along but not their dose.
-  And since v4.19 the stretch that takes turns (Straddle & hips) could be another one on each tab, so that one done was asked for again: on the real functions in Node, over 6 sessions,
-  0 to 3 Daily days, Standard and Long, ticked on either tab: in 48 of 96, now in 0 (`moduleMoves` counts what is done on either tab). Before v4.19 both tabs had the same one.
-  Proof: both seen on v4.19.1 and gone after; `smoke.js` passes (2 days, seed 1) with new checks of both in `steers`, which were not run on the old `app.js`. Codex: no findings.
-  Not covered: a real phone, his own modules.
-
-- **2026-12-28, Check, bugs: v4.19 gone over once more (v4.19.1).** Free time: the queue was empty. Six changes had gone out in one release.
-  Found by playing it: the Daily tab still repeated. Sessions and Daily days since the last one were added up, so the last rest day before a gym day and the first after it were alike. On the
-  real functions in Node, 56 days of eight weekly patterns, days the same as the Daily day before: two rest days and a gym day in turns 18 of 38, both tabs every other day 27 of 56, now 0 in all eight.
-  The turn is now the number of Daily days logged. (The dead end in the entry on the Daily tab below was that number added to the sessions, not by itself.)
-  And a weight that rises in fractions (2.2 lb) showed "60.400000000000006 lb" from its seventh rise on: rounded (`tidy`); the 41 ladders of the seed are the same as before.
-  Proof: `smoke.js` passes (2 days, seed 1) with new checks in `steers` and `wrongNumbers`, which were not run on the old `app.js`. In a hidden browser 40 random days before the mend and 15 after it, on
-  both tabs, with ticks, dials, lengths and intents in any order: no ticked card lost or changed on either tab, no error.
-  Looked at with it, by reading, nothing found: the five warm-up moves with loads, Find a harder move, the rows of Settings, the numbers beside the sliders.
-  Not covered: the real OpenAI, his own data, a real phone.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
@@ -269,13 +262,14 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Two names that differ only by a space or a capital count as two moves. A `why` that is an object is drawn as "[object Object]" (raw editor only).
 - A half-typed key or routine edit is gone when the phone ends the app. A proposal for today is refused after the clock went back.
 - Where the raw editor and a slider changed the same thing, the editor wins.
+- Another `progression` typed in the raw editor leaves the number of the step alone, so the dose he is at jumps (v4.22.5 mended it for the Coach only).
 - With the phone's clock set back during a rest, a backup chosen for import and then cancelled in that same rest begins the rest anew: `canDraw` draws the backup, and `restSeen`
   then is of its rest (seen 2027-01-01, v4.22.2).
 - A step up, tried and taken back on the same day, leaves no trace in the log, so the dot on Harder stays on (v4.17.2). A routine edit undone by hand still counts as unsaved.
 
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
-- Bugs: most of `app.js` read through 12-30 (v4.21.3, above).
+- Bugs: most of `app.js` read through 12-30 (v4.21.3, above), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28.
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
