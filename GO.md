@@ -90,6 +90,15 @@ Candidate free-time work, one line each.
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
 
+- **2027-01-02, Check, bugs: what the Coach is told, against the app since v4.22 (v4.22.9).** Free time: the queue was empty, and the Coach had last been asked for real on v4.21.1. Read: its
+  instructions, what it is told of the settings, the session and the log, its tools, and `structure`, each against the code. Then eight questions to the real Claude (the way under **Traps**), on the seed with a made-up month.
+  Found: asked whether the number of moves set behind the dots stays, it said "Only for today", which is wrong: its notes had "Settings has the same controls for good". And it could not see the lengths of the
+  warm-up, the cool-down and the Daily tab, and guessed. Both mended, in what it is told only. Right at the first try: no core activation and why, a warm-up card off for good or only for today,
+  an easy day for the legs, where the Daily tab is and that it does not steer the gym sessions.
+  Proof: the two questions asked again, both right, and a third, on what he must set again tomorrow. `smoke.js` passes (2 days, seed 1, beside it 1 day, seed 2); its new check in `coachTold`, on the lengths, was seen
+  to fail with the `app.js` of v4.22.8. No check looks at what it says of the dots. Codex: no findings.
+  All four waiting changes still fit, each alone (`git apply --check`), not tested anew. Not covered: OpenAI, which gets the same text; his own data, his phone.
+
 - **2027-01-02, Check, bugs: the keyboard on the PC (v4.22.8).** Free time: the queue was empty. Read for faults: the planner, the cards, ticks and log, the Moves and Settings tabs, backup, history, how the
   Coach is reached and its tools; nothing found there by reading. What no go had tried: the keys. Each control draws the page anew, and the one that had the keyboard was gone with it.
   Seen in a hidden browser on v4.22.7: three presses of an arrow moved a slider once, the second Enter on a gauge and the second Space on a tick did nothing. Mended in `render`.
@@ -291,7 +300,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: most of `app.js` read through 12-30 (v4.21.3, above), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
 - Bugs: the loads of the main moves against the dials 2027-01-02 (above).
-- Bugs: the keyboard on the PC 2027-01-02 (v4.22.8, above). The Coach asked for real, 26 questions to Claude 12-29 (v4.21.1).
+- Bugs: the keyboard on the PC 2027-01-02 (v4.22.8, above). The Coach asked for real, 26 questions to Claude 12-29 (v4.21.1). What it is told, against v4.22, 2027-01-02 (v4.22.9, above).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2: nothing ran, nothing changed without Apply; that server turns "@" into " at ", so a move with "@" in its name is missed at the first try). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
 - Design: every screen 2027-01-02 (v4.22.7, above).
