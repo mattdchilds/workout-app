@@ -18,6 +18,10 @@ What waits on your eyes or a decision. Delete an entry once answered.
   One you leave undone does not push harder for it. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-turns-20270102/change.patch`, then the release. No data changes.
 
+- **Shall an empty tick be an outline in place of a white square?** The white squares are the brightest thing on every screen, brighter than the move. An outline looks like the empty dots
+  do. Ticked ones stay as they are. Picture, left now, right new: I:/go/data/shown/tumble-ticks-20270102. Yes or no. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-ticks-20270102/change.patch`, then the release. Styles only.
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -69,9 +73,23 @@ Candidate free-time work, one line each.
 - [low] **A change the Coach fails to make is explained in code.** After two wrong tries he reads "I could not build a valid change: set_goal_weight: no goal ...". Seen by running
   it. Plain words, or only that it did not work: a proposal.
 
+- [low] **A new move starts at 10 seconds, not 10 reps.** The form of Add move opens on 3, 10 and "sec", the first of the units; left alone, the move is 3 × 10 sec. Seen on screen. Mend: "reps"
+  first in `UNITS`, as the form takes the first. He would notice: a proposal.
+- [low] **The Coach's empty page says the same thing twice.** "Ephemeral chat · edits need your Apply" stands above "nothing changes until you tap Apply", 30 words in all; `I:/go/DESIGN.md`
+  wants six. Seen on screen. A proposal.
+
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, Check, design: every screen looked at (v4.22.7).** Free time: the queue was empty, and v4.22 had changed much since the last look. All tabs, the dots, the dials, the look ahead, an opened
+  card and superset, the rest clock, the Coach with a talk, Settings all open, the Add form: at 412 px after six made-up days, some at 360 and 1600 px.
+  Mended, styles only: "Explain" in an opened superset or warm-up card stood 6 px further in than the buttons above it, two ticks in Settings and behind the dots 9 px short of the edge.
+  The white squares of the empty ticks are a question now (For Matthew), two smaller things are on the Menu.
+  Proof: pictures before and after at 412 px; `smoke.js` passes (3 days, seed 1). The waiting change for the ticks: looked at in a copy, nothing moves when one is ticked in the Add form, `smoke.js`
+  passes there (1 day, seed 2). `color-scheme: dark` was tried for it first: it fills them a muddy brown-grey, so no.
+  It fits with each of the other two waiting changes alone on today's app (`git apply --check`); together they were not tried. No Codex review, as `app.js` is as it was.
+  Not covered: a proposal of the Coach's on screen, the offer of a move more or fewer, a real phone (its own empty ticks may look a little different), his own data.
 
 - **2027-01-02, Menu: why some moves never come up (no release, a question).** Free time: the queue was empty. The bonus for waiting stops at six sessions (x 1.6), so a move whose goals
   score under some two thirds of its rivals never wins a place. In the waiting change it goes on to 30 sessions (x 4), counted from when the move last stood in a session; from when it was
@@ -267,6 +285,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 - Bugs: most of `app.js` read through 12-30 (v4.21.3, above), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2, above). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
+- Design: every screen 2027-01-02 (v4.22.7, above).
 - Stranger: the Gym tab, its dots and the look ahead 12-27 (Claude and Codex, five errands each; what they stumbled on is on the Menu).
 - Tests: what the test never runs, measured (v4.19.3) and again 2027-01-02 (above), a start that fails and both buttons for unreadable data 12-28 (v4.18.4); the rules of a session, new day, backups 12-24; what steers a session (`steers`) and 21 mended faults put back, all caught, 12-27. Simplify: the Coach's tools 12-24. Design: the Moves tab 12-25 (in since v4.17), Settings 12-28 (in since v4.19). Free time on the layout at
   412 and 360 px, old data versions, odd values in every stored field, markup in every stored field: 12-24 and 12-25.
