@@ -18,11 +18,6 @@ What waits on your eyes or a decision. Delete an entry once answered.
   One you leave undone does not push harder for it. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-turns-20270102/change.patch`, then the release. No data changes.
 
-- **Shall a sore back keep bridge push-ups and the overhead press out too?** With the back at Light the arch holds and the deadlift stay away, bridge push-ups do not: at home they came in
-  all 60 of 60 sessions, at the gym in 20. With the back at Skip the overhead press still came in 45 of 60. Yes: no bridges at Light or Skip, no overhead press at Skip.
-  Days with the back at Good stay exactly as they are. The price: at home with the back at Light a session has one move less. Your own goals and hearts may give other numbers. No: all stays. (Half a minute.)
-  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-sore-back-20270102/change.patch`, then the release. Data schema 29, its migration is in it.
-
 ## Menu
 
 Candidate free-time work, one line each.
@@ -84,6 +79,14 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, his to-do 405c: a sore back keeps bridge push-ups and the overhead press out (v4.25.0).** His yes to the question of the same day; the waiting change went in as it was, data schema 29.
+  Proof, old and new app in Node on the seed, 60 sessions each, 6 and 10 moves: bridges with the back at Light, at home 60 before, at the gym with 10 moves 20, now 0; the overhead press with the back at Skip 30 and
+  45 before, now 0. With the back at Good every session the same. The price as told: at home, Light, 10 moves, one move less a session. The migration keeps other loads and a deleted move stays gone.
+  `smoke.js` passes (3 days, seed 1; with v4.24.0 in, 2 days, seed 1, and 1 day, seed 2), the old data versions updated, with a new check in `oldInstalls`.
+  Codex on the commit: one find, true (seen in Node), mended before the push: the two moves under a name the Coach gave them kept the old loads. The other two waiting changes still fit, each alone
+  (`git apply --check`), not tested anew.
+  Left: the big jumps with a sore back (Menu). Not covered: his own routine and log, a screen looked at.
 
 - **2027-01-02, his to-do 7f11: a move's sets and reps typed on the Moves tab (v4.24.0).** His yes to the question of the same day, all four points; the waiting change went in with one thing more:
   half a number in a box ("2e") goes back to what it was, where it would have taken the weight away.
@@ -211,28 +214,9 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Not tapped in that comparison, only in `smoke.js` as far as it goes: adding and deleting a move, a new tag, the Coach's answers, the routine editor.
   The change for Back (For Matthew) no longer fitted, for one line beside it: put right in its file, it fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
 
-- **2027-01-02, Check, bugs: the Coach's changes, by reading (v4.22.5).** Free time: the queue was empty. Read: what 12-30 had left out (the Coach's tools, the validator, `sw.js`), and again how an
-  answer of the Coach is staged and applied, the history and the routine editor. Not read: the old migrations.
-  Found: when the Coach changed only how a move gets harder, he stayed on the step of the same number, which on the new ladder is another dose, and the proposal did not say so. In Node on the seed:
-  the deadlift at 165 lb went to 195 (rises of 20), or 150 (rises of 5). Mended: the same dose, else the step just under it, and the proposal says it. Whether the Coach ever did that to him is not known.
-  Proof: eight such changes in Node before and after; in a hidden browser at 360 px the proposal looked at and applied; `smoke.js` passes (3 days, seed 1; after the last mend 2 days, seed 1, beside it
-  1 day, seed 2) with a new check `ladderChanged`, not run on the old `app.js`.
-  Codex on the commit: one find, true, mended before the push: with a move named "constructor" the new code lost its step, or stopped (seen in Node). No check of that in `smoke.js`.
-  Looked for dead code after v4.22 by names used once: only the superset bias, kept on purpose.
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, the real Coach on its new line, his own data.
-
-- **2027-01-01, a lead of ChatGPT's: numbers that said two things (v4.22.4).** The queue was empty. Codex looked through the app for faults of numbers and named three. Each tried in a hidden
-  browser on v4.22.3 first, all three true, all three mended: in a superset left unfinished the moves with all their sets done were logged as not done (sets of 3, 3 and 4, three rounds done: none of
-  them in the log, now two); a goal weight of 20 typed in the routine editor counted as 20 while the slider said 10; "next time 1 × 300" after "1 × 5 min" had no unit.
-  With it a move whose last dots were filled by ▼ is logged as done too. Days logged before stay as they are. Still so: such a move can be planned away by a dial before its superset is finished, and is
-  then not in the log (by reading; decided earlier for moves with only some sets done).
-  Proof: the same script before and after; the card looked at, 412 px; `smoke.js` passes (3 days, seed 1) with new checks (`setsLogged`, two in `wrongNumbers`), not run on the old `app.js`.
-  Codex on the commit: one find, true (seen in Node), left: under **Open, too rare to mend**.
-  The change for Back (For Matthew) still fits (`git apply --check`), not tested anew. Not covered: a real phone, his own data.
-
 ## In short: 2026-12-19 to 12-27
 
-39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`, two (the Coach's way through the PC v4.21.2, the Coach asked for real v4.21.1): `git show 755dca1:GO.md`, two (v4.21.3, v4.21.4): `git show 3556529:GO.md`, two (v4.22.0 as he uses it, v4.22.1 where the dots stand): `git show 1e3429d:GO.md`, one (the rest clock with the clock set back, v4.22.2): `git show 4a67725:GO.md`, one (what changes under a half-done edit, v4.22.3): `git show 27a851c:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
+39 entries, folded on 2026-12-27, in full: `git show 3cbfa1e:GO.md`; two more (v4.15.0, v4.15.1) on 12-28: `git show 6ad6910:GO.md`, two (v4.15.2, v4.15.3): `git show 37cddb6:GO.md`, two (v4.15.4, v4.15.5): `git show 0015bbd:GO.md`, two (v4.15.6, v4.15.7): `git show 8fb2f95:GO.md`, and two (the notes made short, the newest checks tried on 21 old faults): `git show f81e364:GO.md`, two (v4.15.8, v4.15.9): `git show 0a3c66c:GO.md`, two (v4.16, v4.17): `git show 807128c:GO.md`, two (v4.17.1, v4.17.2): `git show dd4eccb:GO.md`, two (v4.18, v4.18.1): `git show 6d44689:GO.md`, two (the look ahead against what comes, the test without Edge): `git show defcf23:GO.md`, two (dead lines in the styles, his key and data): `git show 592a56d:GO.md`, one (the start when things go wrong, v4.18.4): `git show 79e3f8f:GO.md`, two (the Settings tab, the dials at Skip): `git show 9ec760c:GO.md`, two (v4.18.5, v4.18.6): `git show cbf0bd0:GO.md`, two (v4.18.7, v4.18.8): `git show 86837fb:GO.md`, two (a release arrives whole, `smoke.js` made shorter): `git show 615395a:GO.md`, two (the notes true or outdated, v4.18.9): `git show 0835b34:GO.md`, two (what a question to the Coach costs, the contrast of all text, v4.18.10): `git show 501cfbf:GO.md`, two (the Daily tab day after day, a year of training): `git show 5d55090:GO.md`, two (v4.18.11, v4.19.0): `git show c1b20a2:GO.md`, two (v4.19.1, v4.19.2): `git show d6d4899:GO.md`, two (the phone's Back button, what the test never runs): `git show d294a0e:GO.md`, two (the plates per side v4.20, the Coach by Claude v4.21): `git show c55e444:GO.md`, two (the Coach's way through the PC v4.21.2, the Coach asked for real v4.21.1): `git show 755dca1:GO.md`, two (v4.21.3, v4.21.4): `git show 3556529:GO.md`, two (v4.22.0 as he uses it, v4.22.1 where the dots stand): `git show 1e3429d:GO.md`, one (the rest clock with the clock set back, v4.22.2): `git show 4a67725:GO.md`, one (what changes under a half-done edit, v4.22.3): `git show 27a851c:GO.md`, two (numbers that said two things v4.22.4, the Coach's changes by reading v4.22.5): `git show 7228b9f:GO.md`; what each release changed, and why: `SPEC.md`, under its version.
 
 **Settled by Matthew (do not propose again)**
 - The day ends at 00:00, also in the middle of a session (68cc: it won't happen).
