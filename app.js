@@ -3782,6 +3782,7 @@ function setMoveDose(el) {
   if (!dose.weight) delete dose.weight;
   if (key === 'unit') delete m.progression;      // its steps and its end are numbers of the old unit
   m.dose = dose;
+  keepStep(m.name);
   delete state.intensity[m.name];
   completeFull();
   syncDone();                        // a move that this made done is done at this dose, whatever he types next
@@ -3868,7 +3869,8 @@ function addMove() {
   state.routine.blocks = state.routine.blocks || {};
   state.routine.blocks.moves = state.routine.blocks.moves || [];
   state.routine.blocks.moves.push(move);
-  delete state.intensity[name];            // a deleted move of that name may have left its step
+  keepStep(name);                          // a deleted move of that name may have left its step
+  delete state.intensity[name];
   ui.newMove = { boxes: {}, errors: [], open: false };
   ui.openMoves.add(name);                  // it stands at the end of its section: open, and where he sees it
   saveState();
@@ -5419,6 +5421,7 @@ function coachApplyPending() {
   moveNames(trial.routine).forEach((n) => {
     steps[n] = trialStep(trial, trial.stepOf[n]);
   });
+  Object.keys(trial.steps).forEach(keepStep);
   setSteps(steps);
   state.routine = trial.routine;
   renameModules(before);
@@ -6232,15 +6235,19 @@ function pushHistory() {
 // v4.13.12: put moves on these steps of their ladders ({ name: level }, 0 = the first). The newest history entry
 // keeps the steps they leave, so that a roll back to it brings those back.
 function setSteps(steps) {
-  const left = {};
   Object.keys(steps).forEach((name) => {
-    const level = currentLevel({ name: name });
-    if (level === steps[name]) return;
-    left[name] = level;
+    if (currentLevel({ name: name }) === steps[name]) return;
+    keepStep(name);
     if (steps[name]) state.intensity[name] = { level: steps[name] };
     else delete state.intensity[name];
   });
-  if (Object.keys(left).length) state.routineHistory[0].steps = left;
+}
+
+// v4.25.1: the newest history entry keeps the step this move is on, unless it has one of it from before. For whatever gives a
+// move another dose, also from step 1: what he climbs after it is of the new dose.
+function keepStep(name) {
+  const last = state.routineHistory[0];
+  if (last) last.steps = Object.assign({ [name]: currentLevel({ name: name }) }, last.steps);
 }
 
 // Take a whole routine from the history or the raw editor. Like a stored one it goes through

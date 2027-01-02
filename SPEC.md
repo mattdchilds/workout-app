@@ -3087,3 +3087,12 @@ The cache is `tumble-trainer-v4.25.0`; data schema 29. Matthew's yes of 2027-01-
 - With the back at Good the seed's sessions are the same as before. At home with the back at Light and 10 moves a session has one move less.
 - `migrateRoutineV29` changes the two moves in a routine that is there already, also when the Coach renamed them, but not where other loads were set.
   `smoke.js` looks at it (`oldInstalls`).
+
+## v4.25.1 — A roll back gives the step back too
+
+The cache is `tumble-trainer-v4.25.1`; no data-schema change.
+
+- **A dose typed on the Moves tab (v4.24), then a roll back of something else, put the move on step 1** of the dose that came back: the deadlift at 3 × 12 @ 145 lb fell to 3 × 10 @ 135. The step
+  he left was kept nowhere. Now the newest history entry keeps it (`keepStep`), as it does for a dose of the Coach's. So it does for a move he deleted and added anew under its name.
+- **A step climbed on the new dose stayed on the old one.** With a move on step 1, a dose of the Coach's, two taps on ▲ and a roll back: step 3 of the old dose, which he never did. Step 1 is kept as well now.
+- `smoke.js` looks at all four ways (`doseUndone`).

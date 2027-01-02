@@ -17,6 +17,8 @@
  *   - a move with all its sets done is logged as done, also in a superset that was not finished (`setsLogged`);
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
  *   - a dose typed in an opened row of the Moves tab is the move's, and one that cannot be is not (`doseBoxes`);
+ *   - a roll back puts a move on the step it was on with the dose that comes back, also when he typed another dose since, the
+ *     Coach gave it one and he went on from there, or he deleted it and added one of that name (`doseUndone`);
  *   - a slider, a gauge and a tick keep the keyboard after they redrew the page; the tick of another move does not
  *     get it, nor a box he types in (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
@@ -1755,6 +1757,52 @@ function inPage() {
       line().click();
       return errs;
     },
+    // What gives a move another dose starts its ladder anew. Rolled back, it is on the step it was on.
+    doseUndone() {
+      const errs = [];
+      const [m, other] = state().routine.blocks.moves.filter((x) => x.dose.weight && !x.disabled);
+      const name = m.name;
+      const now = () => (currentLevel({ name }) + 1) + ': ' + formatDose(effectiveDose(poolMove(name)));
+      const row = () => {
+        tab('moves');
+        ui.openMoves.add(name);
+        render();
+        return $('.mv-line[data-idx="' + renderedMoves.findIndex((x) => x.name === name) + '"]').parentElement;
+      };
+      const typed = () => {
+        const box = row().querySelector('[data-field="sets"]');
+        box.value = +box.value === 2 ? 3 : 2;
+        box.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      const again = () => {
+        row().querySelector('[data-action="mv-delete"]').click();
+        tap('[data-action="mv-form"]');
+        type('#mv-name', name);
+        type('#mv-score-' + trainingGoal().id, '5');
+        tap('[data-action="mv-add"]');
+      };
+      const change = ['update_move', { name: other.name, patch: { why: 'another reason' } }];
+      const dose = ['update_move', { name, patch: { dose: { sets: 2, amount: 6, unit: 'reps', weight: 50 } } }];
+      const harder = () => { stepLevel({ name }, 1); stepLevel({ name }, 1); };
+      const step = copy(state().intensity);
+      const tries = [['a typed dose', 5, change, typed], ['a typed dose, then \u25b2', 0, change, () => { typed(); harder(); }],
+        ['a move added anew', 3, change, again], ['a dose of the Coach\'s, then \u25b2', 0, dose, harder]];
+      tries.forEach(([what, level, call, then]) => {
+        if (level) state().intensity[name] = { level };
+        else delete state().intensity[name];
+        const before = now();
+        coachDoes([call]);
+        then();
+        const changed = now();
+        undo();
+        if (changed === before || now() !== before) errs.push(what + ', rolled back, is step ' + now() + ', was step ' + before + ' (between: ' + changed + ')');
+      });
+      state().intensity = step;
+      ui.openMoves.delete(name);
+      saveState();
+      render();
+      return errs;
+    },
     // Each move with a weight, and no other, has a tick for a bar, which puts it on and off.
     barTick() {
       const errs = [];
@@ -2886,7 +2934,8 @@ async function main() {
     await whole('after a dose was rolled back');
     await test('ladderChanged');
     await test('stepsBack');
-    trail.push('(steps rolled back over a rename and an edit)');
+    await test('doseUndone');
+    trail.push('(steps rolled back over a rename, an edit and other doses)');
     await whole('after ladder steps were rolled back');
     await test('cutToDone');
     trail.push('(the Coach cut two cards to the sets done, cleared)');
