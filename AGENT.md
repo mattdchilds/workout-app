@@ -183,6 +183,7 @@ it leaves such a rule, and a line that a later one replaces goes out.
 **The Coach**
 - A button or label that moves or gets another name: change it in `COACH_SCREEN` too, from which the Coach says where things are (v4.21.1). `structure` in the
   seed goes to the Coach as well: after a change of its text `migrateRoutineV28` takes the new version's number.
+- A ladder step is a number: on another ladder it is another dose. What gives a move another `progression` finds it its step anew (`stepUnder`, v4.22.5).
 - A new field of a move or module goes in `COACH_FIELDS` too, else the Coach is refused it (v4.13.16).
 - What you change in the planner or the log, change in `coachSystemPrompt` and the `coach...Context` functions too (v4.13.14).
 - What the Coach is told goes in the first message of `input`, never in the field `instructions`: the model charges that in full in every round (v4.19).

@@ -2987,3 +2987,14 @@ The cache is `tumble-trainer-v4.22.4`; no data-schema change. Three finds of Cod
 - **A goal weight above 10, typed in the routine editor, counted in full while its slider said 10.** It is brought to the slider's range, 0 to 10, on saving and at each start.
 - **"Next time" left out the unit when that had changed**: "1 × 5 min, next time 1 × 300" now ends in "sec".
 - `smoke.js` looks at all three (`setsLogged`, `wrongNumbers`).
+
+## v4.22.5 — Another ladder does not move the weight
+
+The cache is `tumble-trainer-v4.22.5`; no data-schema change.
+
+- **When the Coach changed only how a move gets harder (its `progression`), the dose he was at jumped**, and the proposal did not say so: he stayed on the step of the same number, which is another
+  dose on another ladder. The Hex bar deadlift at 165 lb went to 195 with rises of 20 lb instead of 10, and to 150 with rises of 5. Now he stays at what he does; has the new ladder no such step, he
+  goes to the one just under it (`stepUnder`), and the proposal says "3 × 11 @ 165 lb, now 3 × 12 reps @ 155 lb". A roll back brings the old step back.
+- The Coach is told so (`COACH_PATCH_NOTE`). A dose it gives still starts the ladder again at step 1.
+- Left: the same change typed in the routine editor still leaves the number of the step alone, as a dose typed there does.
+- `smoke.js` looks at it (`ladderChanged`).

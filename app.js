@@ -2768,8 +2768,12 @@ function effectiveDose(ex) {
     if (t.weight != null) out.weight = t.weight;
     return out;
   }
+  return ladderDose(ex, currentLevel(ex));
+}
+
+// The dose of a move on this step of its ladder (0 = the first, which is its own dose).
+function ladderDose(ex, level) {
   const d = ex.dose;
-  const level = currentLevel(ex);
   if (!level) return { sets: d.sets, amount: d.amount, unit: d.unit, weight: d.weight };
   const ladder = progressionLadder(ex);
   const useLevel = clamp(level, 0, ladder.length - 1);
@@ -2834,6 +2838,19 @@ function renderDose(ex, note) {
 // the Coach's for today only, which has no ladder).
 function ladderMove(ex) {
   return findExerciseByName(state.routine, ex.name) || Object.assign({}, ex, { tweakDose: null });
+}
+
+// The highest step of the move's ladder that asks no more than this dose, which it has the unit of. A ladder rises in
+// weight, then sets, then amount.
+function stepUnder(ex, dose) {
+  const parts = (d) => [d.weight || 0, d.sets, d.amount];
+  const most = parts(dose);
+  const above = progressionLadder(ex).findIndex((step) => {
+    const at = parts(step);
+    const i = at.findIndex((v, k) => v !== most[k]);
+    return i >= 0 && at[i] > most[i];
+  });
+  return above < 0 ? progressionLadder(ex).length - 1 : Math.max(0, above - 1);
 }
 
 // Move up (dir +1 = harder) or down the ladder; level 0 clears the override.
@@ -4360,7 +4377,8 @@ const COACH_MODULE_SCHEMA = {
 
 // v4.13.12: said of every tool that patches a move.
 const COACH_PATCH_NOTE = 'A dose is exactly what the athlete does from then on: the progression ladder starts again at it, so ' +
-  'leave dose out unless it is to change, and give all of it, a weight and tempoNote it has too. null takes an optional field off.';
+  'leave dose out unless it is to change, and give all of it, a weight and tempoNote it has too. Another progression alone ' +
+  'leaves the athlete at what they do now, or at the step just under it. null takes an optional field off.';
 
 // v4.13.16: the fields the Coach may give. The app reads no others, so one more changed nothing, and "Applied" was untrue.
 const COACH_FIELDS = {
@@ -4556,7 +4574,7 @@ function coachTrialBase() {
     // v4.15.8: whose ladder step each move has, by the name before these edits. A move that is new is not in it, also
     // when it has the name of one deleted or renamed.
     stepOf: Object.fromEntries(moveNames(state.routine).map((n) => [n, n])),
-    dosed: [],                             // v4.13.12: the moves given a dose, by the name they have before these edits
+    steps: {},                             // v4.13.12: the ladder step these edits put a move on, by its name before them
     calls: [],                             // v4.13.1: the accepted tool calls, in order: { name, args, summary, id }
     day: state.dayStamp,                   // the day the today-only tweaks are for
     // v4.8.8: today-only session tweaks the coach may add to (see the tweak_today_* tools). Carry the
@@ -4649,16 +4667,12 @@ function applyCoachTool(name, args, trial, madeId) {
   };
   // Returns the line for the proposal.
   const patchMove = (mv, patch, what) => {
-    let was;
-    if (patch.dose) {
-      // The dose its card shows until then: the ladder step it is on goes by the name from before these edits.
-      const old = trial.stepOf[mv.name];
-      if (mv.dose) {
-        was = Object.assign({ tempoNote: mv.dose.tempoNote },
-          trial.dosed.includes(old) ? mv.dose : effectiveDose(Object.assign({}, mv, { name: old })));
-      }
-      if (old) trial.dosed.push(old);
-    }
+    // The ladder step it is on goes by the name from before these edits. A new move is on the first.
+    const old = trial.stepOf[mv.name];
+    const level = !old ? 0 : old in trial.steps ? trial.steps[old] : currentLevel({ name: old });
+    const doseAt = (step) => Object.assign({ tempoNote: mv.dose.tempoNote }, ladderDose(mv, step));
+    // The dose its card shows until then, where these fields can change it.
+    const was = mv.dose && (patch.dose || ('progression' in patch && level)) ? doseAt(level) : null;
     if (patch.name && patch.name !== mv.name) {
       trial.renames.push([mv.name, patch.name]);
       if (trial.stepOf[mv.name]) trial.stepOf[patch.name] = trial.stepOf[mv.name];
@@ -4667,8 +4681,14 @@ function applyCoachTool(name, args, trial, madeId) {
       mv.was = loggedNames(mv);
     }
     patchOn(mv, patch);
-    const fields = Object.keys(patch).filter((k) => !was || k !== 'dose').join(', ');
-    return was ? args.name + ': ' + doseChange(was, mv.dose) + (fields && ' (also ' + fields + ')') : what + ': ' + args.name + ' (' + fields + ')';
+    // v4.22.5: a dose starts the ladder again. Another ladder alone leaves him at what he does now, or just under it: on
+    // the step of the same number the deadlift went from 165 to 195 lb.
+    const step = was && !patch.dose ? stepUnder(mv, was) : 0;
+    if (old && (was || patch.dose)) trial.steps[old] = step;
+    const is = patch.dose || (was && doseAt(step));
+    const told = was && (patch.dose || formatDose(is) !== formatDose(was));
+    const fields = Object.keys(patch).filter((k) => !told || k !== 'dose').join(', ');
+    return told ? args.name + ': ' + doseChange(was, is) + (fields && ' (also ' + fields + ')') : what + ': ' + args.name + ' (' + fields + ')';
   };
   // The modules of the block a ..._module... tool names, and the move it names in one of them.
   const mods = { warmup: 1, cooldown: 1, daily: 1 }[args.block] && trial.routine.blocks[args.block + 'Modules'];
@@ -5522,11 +5542,12 @@ function coachApplyPending() {
   }
   pushHistory();
   const before = state.routine;
-  // Step 1 for a new move, and for one given a dose: that dose is what its card must show. Any other keeps its own step.
-  const steps = Object.fromEntries(trial.dosed.map((n) => [n, 0]));
+  // Step 1 for a new move, and for one given a dose: that dose is what its card must show. Any other keeps its own step,
+  // or has the one these edits found for it.
+  const steps = Object.assign({}, trial.steps);
   moveNames(trial.routine).forEach((n) => {
     const old = trial.stepOf[n];
-    steps[n] = old && !trial.dosed.includes(old) ? currentLevel({ name: old }) : 0;
+    steps[n] = !old ? 0 : old in trial.steps ? trial.steps[old] : currentLevel({ name: old });
   });
   setSteps(steps);
   state.routine = trial.routine;

@@ -1412,6 +1412,36 @@ function inPage() {
       if (!doneOnce(was) || cards(NEW).length) errs.push('a warm-up module renamed back is asked for again');
       return errs;
     },
+    // The Coach gives a move that is up its ladder another ladder, and no dose: it stays at what he does now, else on the
+    // step just under it, which the proposal says. Rolled back, it is on the step it had.
+    ladderChanged() {
+      const errs = [];
+      const free = (m) => !state().checks[m.name] && !state().setsDone[m.name] && !(m.dose.amount % 1);
+      const moves = state().routine.blocks.moves.filter(free);
+      const heavy = moves.find((m) => m.dose.weight);
+      const light = moves.find((m) => !m.dose.weight);
+      if (!heavy || !light) return ['no move with a weight and one without left to do, so another ladder was not tried'];
+      const { sets, amount, weight, unit } = heavy.dose;
+      const few = light.dose;
+      [[heavy, { step: 1, max: amount + 1, weightStep: 10 }, 5, { step: 1, max: amount + 1, weightStep: 5 }, { sets, amount: amount + 1, unit, weight: weight + 20 }],
+        [heavy, { step: 1, max: amount + 1, weightStep: 10 }, 5, { step: 1, max: amount + 1, weightStep: 15 }, { sets, amount: amount + 1, unit, weight: weight + 15 }],
+        [light, { step: 1, max: few.amount + 4, maxSets: few.sets }, 3, { step: 2, max: few.amount + 4, maxSets: few.sets }, { sets: few.sets, amount: few.amount + 2, unit: few.unit }]
+      ].forEach(([move, ladder, level, other, want]) => {
+        const now = () => findExerciseByName(state().routine, move.name);
+        now().progression = ladder;
+        state().intensity[move.name] = { level };
+        const was = fmt(effectiveDose(now()));
+        const call = ['update_move', { name: move.name, patch: { progression: other } }];
+        const line = applyCoachTool(call[0], call[1], coachTrialBase()).summary;
+        coachDoes([call]);
+        const is = fmt(effectiveDose(now()));
+        if (is !== fmt(want)) errs.push('another ladder took "' + move.name + '" from ' + was + ' to ' + is + ', not ' + fmt(want));
+        if (line.includes(', now ' + is) !== (is !== was)) errs.push('from ' + was + ' to ' + is + ' the proposal says "' + line + '"');
+        undo();
+        if (fmt(effectiveDose(now())) !== was) errs.push('another ladder rolled back left "' + move.name + '" at ' + fmt(effectiveDose(now())) + ', it was ' + was);
+      });
+      return errs;
+    },
     // A move up its ladder is renamed, then given its first dose again; and its ladder is cut short in the routine editor.
     // Rolled back, it is on the step it had, and forward again on the one after.
     stepsBack() {
@@ -2608,6 +2638,7 @@ async function main() {
     await test('coachDose');
     trail.push('(the Coach set a dose and renamed a module, rolled back)');
     await whole('after a dose was rolled back');
+    await test('ladderChanged');
     await test('stepsBack');
     trail.push('(steps rolled back over a rename and an edit)');
     await whole('after ladder steps were rolled back');
