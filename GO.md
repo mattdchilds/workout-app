@@ -98,6 +98,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
   Proof, old and new `app.js` in Node on the seed, 60 sessions each: moves on the hands with no Wrists card, 6 moves 15 before, the shins at Skip 30, the foot at Skip at home 30, on Short 60; now 0 in all. On
   Standard as many cards as before, on Short one more, the main moves the same in every session. `smoke.js` passes (3 days, seed 1), with the rule in `broken`. Looked at on 360 px, Standard and Short.
   The notes in `structure` (seed) do not name the rule, as that takes a data version; the Coach has it in its instructions.
+  Codex on the commit: no findings. The other five waiting changes still fit, each alone (`git apply --check`), not tested anew.
   Left: the Daily tab (Menu). Not covered: his own routine: a wrist module of his with another id than `wrists` does not come in.
 
 - **2027-01-02, Check, bugs: does a restart, a backup or a roll back change anything (no release).** Free time: the queue was empty. Random taps in Node with a stand-in for the page, on the Gym, Daily, Moves and
