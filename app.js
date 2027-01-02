@@ -3153,11 +3153,12 @@ function renderToday(build) {
   let html = preview ? renderPreviewBar(build)
     : renderGauges() + renderAdjustPanel() + renderSuggestions() + renderTweaksBar();
 
-  // v3.0 safety note: warn when goal weights leave no scored moves to select.
+  // v3.0 safety note: say why there is no main move, all goals at 0 or all moves off, deleted or kept out (v4.25.2).
   const hasMoves = build.blocks.some((bl) =>
     (bl.key === 'floor' || bl.key === 'weights' || bl.key === 'machines') && bl.exercises.length);
   if (!hasMoves) {
-    html += '<p class="muted skill-empty">No moves selected — raise a goal weight in Settings.</p>';
+    html += '<p class="muted skill-empty">No moves selected — ' + (trainingGoals(state.routine).some((g) => g.weight > 0)
+      ? 'all are switched off or kept out.' : 'raise a goal weight in Settings.') + '</p>';
   }
 
   // v2.5: when Auto Superset is on, plan the Floor supersets up front so a grouped
@@ -6276,10 +6277,18 @@ function adoptRoutine(routine, tagPriority, undone) {
   }));
   setSteps(back);
   // The entry just made keeps each step that is another now, by the name the move has in it: a ladder that got shorter
-  // lowers one too (normalizeState).
+  // lowers one too (normalizeState). And the step of a move whose ladder is another, also where the number is the same: what he
+  // climbs from here on is of the new one (v4.25.2).
+  const ladder = (r, n) => {
+    const m = findExerciseByName(r, n);
+    return m && JSON.stringify([(m.dose || {}).unit, progressionLadder(m)]);
+  };
   const left = Object.assign({}, state.routineHistory[0].steps);
   Object.values(renamed).forEach((n) => { delete left[n]; });
-  steps.forEach(([n, level]) => { if (currentLevel({ name: renamed[n] || n }) !== level) left[n] = level; });
+  steps.forEach(([n, level]) => {
+    const name = renamed[n] || n;
+    if (currentLevel({ name: name }) !== level || ladder(before, n) !== ladder(state.routine, name)) left[n] = level;
+  });
   if (Object.keys(left).length) state.routineHistory[0].steps = left;
   else delete state.routineHistory[0].steps;
   // v4.18.1: what the Coach changed for today of a move that is gone would go to a new move of its name.

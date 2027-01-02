@@ -18,7 +18,9 @@
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
  *   - a dose typed in an opened row of the Moves tab is the move's, and one that cannot be is not (`doseBoxes`);
  *   - a roll back puts a move on the step it was on with the dose that comes back, also when he typed another dose since, the
- *     Coach gave it one and he went on from there, or it was deleted and one of that name added, or renamed before (`doseUndone`);
+ *     Coach gave it one and he went on from there, or it was deleted and one of that name added, or renamed before, and
+ *     when the dose came from the routine editor or from a roll back (`doseUndone`);
+ *   - with no move left the Gym tab says why: all off, or all goals at 0 (`noMoves`);
  *   - a slider, a gauge and a tick keep the keyboard after they redrew the page; the tick of another move does not
  *     get it, nor a box he types in (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
@@ -1803,11 +1805,52 @@ function inPage() {
         name = old;
         if (changed === before || now() !== before) errs.push(what + ', rolled back, is step ' + now() + ', was step ' + before + ' (between: ' + changed + ')');
       });
+      // A dose he types in the routine editor leaves the step alone, and so does a roll back where it is the same on both doses.
+      delete state().intensity[name];
+      const first = now();
+      tab('settings');
+      const text = JSON.parse($('#routine-json').value);
+      text.blocks.moves.find((x) => x.name === name).dose = { sets: 2, amount: 6, unit: 'reps', weight: 50 };
+      type('#routine-json', JSON.stringify(text));
+      tap('[data-action="save-routine"]');
+      const edited = now();
+      harder();
+      undo();
+      if (edited === first || now() !== first) errs.push('a dose of the routine editor, then \u25b2, rolled back, is step ' + now() + ', was step ' + first);
+      delete state().intensity[name];
+      coachDoes([dose]);
+      undo();
+      harder();
+      const climbed = now();
+      undo();
+      if (now() !== edited) errs.push('a roll back, then \u25b2, rolled back, is step ' + now() + ', was step ' + edited);
+      undo();
+      if (now() !== climbed) errs.push('that one rolled back too is step ' + now() + ', was step ' + climbed);
       state().intensity = step;
       ui.openMoves.delete(name);
       saveState();
       render();
       return errs;
+    },
+    // With no move left the Gym tab says so, and speaks of the goals only when they are all at 0.
+    noMoves() {
+      const undone = this.freshDay();
+      const before = copy(state().routine);
+      const says = (change) => {
+        state().routine = copy(before);
+        change(state().routine);
+        render();
+        return ($('.skill-empty') || { textContent: '' }).textContent;
+      };
+      const usual = says(() => {});
+      const off = says((r) => r.blocks.moves.forEach((m) => { m.disabled = true; }));
+      const zero = says((r) => {
+        r.blocks.moves.forEach((m) => { delete m.enjoyment; });             // one on Always needs no goal
+        r.goals.forEach((g) => { if (g.kind === 'training') g.weight = 0; });
+      });
+      undone();
+      return !usual && /switched off/.test(off) && !/goal/.test(off) && /goal weight/.test(zero) ? []
+        : ['with every move off the Gym tab says "' + off + '", with every goal at 0 "' + zero + '", else "' + usual + '"'];
     },
     // Each move with a weight, and no other, has a tick for a bar, which puts it on and off.
     barTick() {
@@ -2941,6 +2984,7 @@ async function main() {
     await test('ladderChanged');
     await test('stepsBack');
     await test('doseUndone');
+    await test('noMoves');
     trail.push('(steps rolled back over a rename, an edit and other doses)');
     await whole('after ladder steps were rolled back');
     await test('cutToDone');

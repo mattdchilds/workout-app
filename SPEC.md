@@ -3096,3 +3096,13 @@ The cache is `tumble-trainer-v4.25.1`; no data-schema change.
   he left was kept nowhere. Now the newest history entry keeps it (`keepStep`), as it does for a dose of the Coach's. So it does for a move he deleted and added anew under its name.
 - **A step climbed on the new dose stayed on the old one.** With a move on step 1, a dose of the Coach's, two taps on ▲ and a roll back: step 3 of the old dose, which he never did. Step 1 is kept as well now.
 - It holds also for a move renamed in between, and for one the Coach deleted and added anew in one go. `smoke.js` looks at all six ways (`doseUndone`).
+
+## v4.25.2 — A step stays with its dose, whoever changed the dose
+
+The cache is `tumble-trainer-v4.25.2`; no data-schema change.
+
+- **A dose changed in the routine editor, two taps on ▲, a roll back:** the deadlift stood at 145 lb, step 3 of the old dose, where it had been on step 1 at 135. The history kept a step only when its
+  number changed, and the editor leaves the number alone. The same after a roll back that was itself rolled back, with ▲ tapped in between.
+- Now `adoptRoutine` keeps the step of each move whose ladder is another, also when the number is the same. A move whose dose did not change keeps the step he is on, as before.
+- **With every move off the Gym tab said "raise a goal weight in Settings"**, which does not help then. It says "all are switched off or kept out" now, and speaks of the goals only when all are at 0.
+- `smoke.js` looks at both (`doseUndone`, `noMoves`).
