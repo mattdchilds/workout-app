@@ -2888,6 +2888,12 @@ function restTarget(ex, blockKey) {
 
 /* --- 6. Rendering --------------------------------------------------------- */
 
+// v4.22.8: a redraw makes every control anew, and the one that had the keyboard is gone: an arrow key moved a slider once
+// and then did nothing. Which one it was, by what it does (`data-...`), or '' for none and for a box he types in, whose
+// cursor would jump.
+const KEYED = 'button, input[type="range"], input[type="checkbox"]';
+function controlKey(el) { return el && el.matches(KEYED) ? el.id + JSON.stringify(Object.assign({}, el.dataset)) : ''; }
+
 function render(changed) {
   if (typeof document === 'undefined') return;   // no-op under Node (smoke tests call mutators directly)
   // v4.8.1: roll over a stale calendar day before drawing (cheap string compare on the common
@@ -2896,6 +2902,7 @@ function render(changed) {
   // v4.18.11: `render(true)` saves too, once for the tap and what syncDone makes of it. A save writes the whole history.
   if (syncDone() || changed) saveState();
   const y = window.scrollY;
+  const keyed = controlKey(document.activeElement);
   renderTabs();
   const view = document.getElementById('view');
   renderedExercises = [];            // putCard fills it
@@ -2909,6 +2916,8 @@ function render(changed) {
   view.classList.toggle('is-preview', !!build && inPreview());
   showSaveError();
   syncRestTicker();
+  const again = keyed && Array.from(document.querySelectorAll(KEYED)).find((el) => controlKey(el) === keyed);
+  if (again) again.focus({ preventScroll: true });      // the browser draws a ring round it after a key only, not after a tap
   window.scrollTo(0, y);
 }
 

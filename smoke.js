@@ -16,6 +16,7 @@
  *     slider says, and "next time" has its unit when that is another one (`wrongNumbers`);
  *   - a move with all its sets done is logged as done, also in a superset that was not finished (`setsLogged`);
  *   - a move with a bar says on its card what goes on each side (`perSide`), and has a tick for it on the Moves tab (`barTick`);
+ *   - a slider, a gauge and a tick keep the keyboard after they redrew the page, and a box he types in does not get it back (`keyboard`);
  *   - with more sets done than a dose made easier has, the last dot still takes one back (`fewerSets`);
  *   - with a dose for today only on the card, the line under ▲ says the dose of the step (`todayOnly`);
  *   - a move the Coach takes out of today's session or puts in is out or in, also the other way round after, and goes when
@@ -1715,6 +1716,31 @@ function inPage() {
       if (other === was || !!bar() !== was) errs.push('the tick for a bar on "' + name + '" does not put it on and off');
       return errs;
     },
+    // What has the keyboard still has it after the redraw that its own key made.
+    keyboard() {
+      const errs = [];
+      const stays = (sel, use) => {
+        const el = $(sel);
+        el.focus();
+        use(el);
+        if ($(sel) === el) errs.push(sel + ' was not drawn anew: nothing was tried');
+        else if (document.activeElement !== $(sel)) errs.push('after one key on ' + sel + ' the next one goes nowhere');
+      };
+      tab('settings');
+      const moves = state().settings.moves;
+      stays('[data-key="moves"]', (el) => slide(el, moves > 5 ? moves - 1 : moves + 1));
+      slide($('[data-key="moves"]'), moves);
+      tab('today');
+      for (let i = 0; i < 3; i++) stays('[data-region="knee"]', (el) => el.click());
+      for (let i = 0; i < 2; i++) stays('.card .check', (el) => el.click());
+      tab('moves');
+      tap('[data-action="mv-form"]');
+      $('#mv-name').focus();
+      render();
+      if (document.activeElement === $('#mv-name')) errs.push('a box he types in gets the keyboard back, its cursor at another place');
+      tap('[data-action="mv-form"]');
+      return errs;
+    },
     // A key and a routine edit half typed in Settings, while a slider, a heart and a delete change the routine.
     settingsBoxes() {
       const errs = [];
@@ -2654,6 +2680,7 @@ async function main() {
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: 48 } });
     await test('fits');
     await test('barTick');
+    await test('keyboard');
     await test('homeWay');
     check(await ev('scrollTo(0, 0), __smoke.places()'));
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: {} });

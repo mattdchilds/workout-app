@@ -3013,3 +3013,13 @@ The cache is `tumble-trainer-v4.22.7`; no data-schema change. Styles only.
 
 - **"Explain" in an opened superset or warm-up card stood 6 px further in** than the Easier and Harder above it. Now they share an edge, as on a card of one move.
 - **The ticks "Gymnastics this week" and "Auto superset" stood 9 px short of the right edge** the buttons and numbers around them keep: the box is drawn in the middle of its 44 px. The 44 px stay, for the finger.
+
+## v4.22.8 — A second key press does something
+
+The cache is `tumble-trainer-v4.22.8`; no data-schema change.
+
+- **With the keyboard, on the PC, a control worked once.** An arrow key moved a slider one step, Enter turned a gauge once, Space ticked a card, and the next press did nothing: each of them
+  draws the page anew, and the control that had the keyboard was gone with the old one. `render` now gives it back to the same control (`controlKey`).
+- A box he types in does not get it back: its cursor would jump.
+- On the phone nothing looks different: the browser draws a ring round a control only after a key press.
+- `smoke.js` looks at it (`keyboard`).
