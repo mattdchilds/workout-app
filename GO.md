@@ -32,6 +32,11 @@ What waits on your eyes or a decision. Delete an entry once answered.
   A dose you type is step 1 of Harder again. Pictures, today and new: I:/go/data/shown/tumble-stranger-20270102. Yes, or which ones. (A minute.)
   For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-stranger-20270102/change.patch`, then the release. No data changes.
 
+- **Shall the wrists be warmed up before every handstand or bridge?** With the shins or the foot at Skip, every other session had handstands, bridge push-ups or shoulder taps with no Wrists card before them;
+  with the warm-up on Short all had. With no dial and 6 moves a session it is one in six, with 10 none. Yes: on such a day the Wrists card is always in.
+  The price: on Standard it takes the place of one other card (Shoulders, Ankles or Posture), on Short the warm-up is three small moves longer. Other days stay as they are. No: all stays. (Half a minute.)
+  For the go that reads his yes: `git apply --ignore-whitespace I:/go/data/shown/tumble-wrists-20270102/change.patch`, then the release. No data changes.
+
 ## Menu
 
 Candidate free-time work, one line each.
@@ -90,6 +95,15 @@ Candidate free-time work, one line each.
 ## Done and dead ends
 
 Newest first: date, item, what came of it. Older than that: **In short**, below.
+
+- **2027-01-02, Check, bugs: does the warm-up prepare for what follows (no release, a question).** Free time: the queue was empty. Looked at as a trainer would, in Node on the seed: the steps of Harder of every move,
+  which moves share a superset, and the warm-up against the main moves. The first two: nothing wrong seen.
+  The warm-up: the Wrists module is pinned on days with a jump only (v4.3); on the others it comes in its turn, whether or not there is a handstand. Moves with wrist load 2 and no Wrists card, in 60 sessions, Standard:
+  10 moves and no dial 0; 6 moves 10; the shins or the foot at Skip 30, at the gym and at home; on Short all 60. The overhead press alone does not count, it bears no weight on the hands.
+  In the waiting change: 0 in all of these, and on Standard the warm-up is as long as before.
+  Proof: `smoke.js` passes on a copy with it (2 days, seed 1, beside it 1 day, seed 2) with a new rule in `broken`, seen to fail on the app of now.
+  All six waiting changes together, for the first time: put on one after the other (stranger, sore back, turns, Back, ticks, wrists), each fits, and `smoke.js` passes with all in (2 days, seed 3, beside it 1 day, seed 2).
+  No Codex review, as `app.js` is as it was. Not covered: a screen looked at with it, his own routine (a wrist module of his with another id than the seed's stays as it is).
 
 - **2027-01-02, Check, stranger: the Moves and Settings tabs, and the way to Daily (no release, a question).** Free time: the queue was empty, and the strangers of 12-27 had seen the Gym tab only. Seven errands
   on a copy with the seed's data, at 412 px: never this move again, add one, correct it, a warm-up card off, handstands first, the daily practice, a new phone.
@@ -295,7 +309,7 @@ Newest first: date, item, what came of it. Older than that: **In short**, below.
 **What the checks have looked at** (12-27: the entries above)
 - Bugs: the Coach's tools in random batches 12-27 (v4.15.8, v4.15.9), storage and two copies 12-23, the talk with OpenAI 12-23, the generator 12-24, the Coach's tools 12-24, what the Coach is told 12-24, the rest clock 12-26, the Moves tab 12-28 (v4.17.1).
 - Bugs: most of `app.js` read through 12-30 (v4.21.3), the Coach's tools, the validator and `sw.js` 2027-01-02 (v4.22.5).
-- Bugs: the loads of the main moves against the dials 2027-01-02 (above).
+- Bugs: the loads of the main moves against the dials 2027-01-02 (above). The warm-up against the main moves, the steps of Harder, the supersets 2027-01-02 (above).
 - Bugs: the keyboard on the PC 2027-01-02 (v4.22.8, above). The Coach asked for real, 26 questions to Claude 12-29 (v4.21.1). What it is told, against v4.22, 2027-01-02 (v4.22.9, above).
 - Bugs: the look ahead against the sessions that then came, 1,000 compared, none differs; no mix of dials and intent leaves a session without main moves: 12-28.
 - Security: the way through the PC 12-30 (v4.21.2: nothing ran, nothing changed without Apply; that server turns "@" into " at ", so a move with "@" in its name is missed at the first try). And 12-28 (v4.18.2: `store: false`; markup in 255 stored fields, no key in any commit; all apps at this address can read the key, known and left). Simplify: the three block builders 12-27 (v4.15.6), the styles 12-28 (v4.18.3), the migrations (v4.18.5) and `smoke.js` 12-28, how the screens are drawn 2027-01-02 (v4.22.6).
