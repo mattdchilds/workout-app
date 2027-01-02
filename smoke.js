@@ -627,6 +627,10 @@ function inPage() {
       told('1/1 done - ' + move.name, 'a move done before by the name it has now');
       told('"smoke-id" (', 'the Daily modules as they are');
       told('counts as half', 'why a session can list more moves than the slider says');
+      const lengths = deepClone(st.settings);
+      Object.assign(st.settings, { warmupMode: 'short', cooldownMode: 'long', dailyMode: 'standard' });
+      told('Warm-up short, Cool-down long, Daily tab standard', 'how long the blocks are set to be');
+      st.settings = lengths;
       told('(3 days, incl. today so far)', 'that nothing is done today either');
       tap('[data-action="check"]');
       $$('.card:not(.is-done)').find((el) => el.querySelectorAll('.set-dot').length > 1).querySelector('.set-dot').click();

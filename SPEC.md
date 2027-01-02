@@ -3024,3 +3024,13 @@ The cache is `tumble-trainer-v4.22.8`; no data-schema change.
 - A box he types in does not get it back: its cursor would jump.
 - On the phone nothing looks different: the browser draws a ring round a control only after a key press.
 - `smoke.js` looks at it (`keyboard`).
+
+## v4.22.9 — The Coach knows what stays and what is for today
+
+The cache is `tumble-trainer-v4.22.9`; no data-schema change. Only what the Coach is told.
+
+- **Asked whether the number of moves set behind the dots stays, the Coach said "only for today"**: its notes had "Settings has the same controls for good", from the time when some behind the dots
+  were for one day. Now they say that both places set the same thing, which stays, and that only the gauges are for one day.
+- **It could not see how long the warm-up, the cool-down and the Daily tab are set to be**, though that decides which cards are in them. It is told all three now, and when Auto superset is off.
+- The description of `update_module` names `disabled` too.
+- `smoke.js` looks at the lengths (`coachTold`).

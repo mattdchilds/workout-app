@@ -4299,7 +4299,7 @@ const COACH_TOOLS = [
   },
   { type: 'function',
     name: 'update_module',
-    description: 'Update module structure (id, name, role, contexts, pinnedIn or pick). To edit its moves, use the module-move tools. Arrays replace wholesale; null takes an optional field off.',
+    description: 'Update module structure (id, name, role, contexts, pinnedIn, pick or disabled). To edit its moves, use the module-move tools. Arrays replace wholesale; null takes an optional field off.',
     parameters: { type: 'object', properties: {
       block: COACH_BLOCK_SCHEMA,
       moduleId: { type: 'string' },
@@ -4827,8 +4827,12 @@ function coachSettingsContext() {
     // v4.8.5: Superset bias hidden (pinned to 0) — no longer surfaced to the coach.
     'moves/session: ' + state.settings.moves +
     // v4.13.14: else a session that lists more moves than this looks like a fault of the planner.
-    (state.autoSuperset ? ' (Auto superset is on: a Floor move in a superset counts as half, so a session can list more)' : '') +
+    (state.autoSuperset ? ' (Auto superset is on: a Floor move in a superset counts as half, so a session can list more)' : ' (Auto superset is off)') +
     ' · gymnastics class this week: ' + (weeklyClasses(state.settings) ? 'yes' : 'no') + '\n' +
+    // v4.22.9: which modules are in goes by these, so without them the Coach could only guess why one is not.
+    'Lengths (short / standard / long, athlete-set): Warm-up ' + lengthMode(state.settings, 'warmupMode') +
+    ', Cool-down ' + lengthMode(state.settings, 'cooldownMode') +
+    ', Daily tab ' + lengthMode(state.settings, 'dailyMode') + ' (all its blocks)\n' +
     'Readiness (today, athlete-set): ' + (rParts.length ? rParts.join(', ') : 'all good');
 }
 
@@ -4964,7 +4968,8 @@ const COACH_SCREEN = [
   '- The three dots beside the gauges open what is set less often: "Number of moves", "Gymnastics this week"',
   '  (a tick), "Training location" (a tap changes At gym to At home) and the goal weights; also "Coach review", "Next session ▶",',
   '  which shows the sessions to come, and "Daily", the Daily tab. A tap on "Gym" leads back from there.',
-  '- Settings has the same controls for good, and "Auto superset", which is only there.',
+  '- Settings has the same controls, and "Auto superset", which is only there. Set in either place they stay as set, day after',
+  '  day, until the athlete changes them. Only the gauges are for one day: at midnight they are full again.',
   '- The button beside the title of the Warm-up, the Cool-down and the Daily block sets its length: Short, Standard, Long.',
   '- A tap on a card of the Gym tab opens it: "▼ Easier" and "▲ Harder" go one step along its ladder, "Explain" asks you.',
   '  The Daily tab has no Easier or Harder.',
